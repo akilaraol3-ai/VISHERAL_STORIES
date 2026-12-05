@@ -8,6 +8,7 @@
     <title>VISHERAL STORIES</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
     <header class="topbar">
@@ -19,9 +20,16 @@
     </header>
 
     <main>
+
         <section class="welcome">
             <p class="eyebrow">YOUR WORLD OF STORIES</p>
-            <h1>Истории,<br>в которых ты<br><span>главный герой.</span></h1>
+
+            <h1>
+                Истории,<br>
+                в которых ты<br>
+                <span>главный герой.</span>
+            </h1>
+
             <p class="welcome-text">
                 Выбирай свой мир. Принимай решения.
                 Узнавай, что ждёт тебя дальше.
@@ -30,6 +38,7 @@
 
         <section class="featured">
             <p class="section-label">НАЧНИ СВОЁ ПРИКЛЮЧЕНИЕ</p>
+
             <div class="featured-card">
                 <div class="featured-content">
                     <span class="tag">СКОРО</span>
@@ -40,26 +49,111 @@
             </div>
         </section>
 
-        <section class="catalog">
+        <section class="catalog" id="catalog">
+
             <div class="section-heading">
                 <h2>Мир историй</h2>
                 <span>КАТАЛОГ</span>
             </div>
 
-            <div class="empty-state">
-                <div class="empty-icon">✦</div>
-                <h3>Здесь начинается твоя история</h3>
-                <p>Скоро здесь появятся истории разных жанров.</p>
+            <p class="welcome-text">
+                Выбери жанр, чтобы найти свою историю.
+            </p>
+
+            <div class="genre-filters">
+
+                <button class="genre-button active" data-genre="all">
+                    Все
+                </button>
+
+                <button class="genre-button" data-genre="horror">
+                    Хоррор
+                </button>
+
+                <button class="genre-button" data-genre="detective">
+                    Детектив
+                </button>
+
+                <button class="genre-button" data-genre="romance">
+                    Романтика
+                </button>
+
+                <button class="genre-button" data-genre="drama">
+                    Драма
+                </button>
+
+                <button class="genre-button" data-genre="fantasy">
+                    Фэнтези
+                </button>
+
             </div>
+
+            <div class="stories-list">
+
+                <article class="story-card" data-genre="horror">
+                    <span class="tag">ХОРРОР</span>
+                    <h3>Последнее Рождество</h3>
+                    <p>
+                        Праздник, который должен был стать самым
+                        счастливым, превращается в кошмар.
+                    </p>
+                    <span class="story-status">СКОРО</span>
+                </article>
+
+                <article class="story-card" data-genre="detective">
+                    <span class="tag">ДЕТЕКТИВ</span>
+                    <h3>Тайна без ответа</h3>
+                    <p>
+                        Каждая улика приближает тебя к правде.
+                        Но можно ли ей доверять?
+                    </p>
+                    <span class="story-status">СКОРО</span>
+                </article>
+
+                <article class="story-card" data-genre="romance">
+                    <span class="tag">РОМАНТИКА</span>
+                    <h3>Между нами</h3>
+                    <p>
+                        Одна встреча может изменить всё,
+                        если решишься сделать первый шаг.
+                    </p>
+                    <span class="story-status">СКОРО</span>
+                </article>
+
+                <article class="story-card" data-genre="drama">
+                    <span class="tag">ДРАМА</span>
+                    <h3>Чужие секреты</h3>
+                    <p>
+                        У каждого есть прошлое.
+                        Но не каждый готов рассказать правду.
+                    </p>
+                    <span class="story-status">СКОРО</span>
+                </article>
+
+                <article class="story-card" data-genre="fantasy">
+                    <span class="tag">ФЭНТЕЗИ</span>
+                    <h3>За гранью миров</h3>
+                    <p>
+                        Необычное путешествие начинается
+                        с одного загадочного выбора.
+                    </p>
+                    <span class="story-status">СКОРО</span>
+                </article>
+
+            </div>
+
         </section>
+
     </main>
 
     <nav class="bottom-nav">
         <a href="#" class="active">Главная</a>
-        <a href="#">Истории</a>
+        <a href="#catalog">Истории</a>
         <a href="#">Мои игры</a>
         <a href="#">Профиль</a>
     </nav>
-<script src="script.js"></script>
+
+    <script src="script.js"></script>
+
 </body>
 </html>
