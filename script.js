@@ -1,14 +1,20 @@
 
 document.addEventListener("DOMContentLoaded", () => {
-  const navButtons = document.querySelectorAll(".nav-item");
+  const navLinks = document.querySelectorAll(".bottom-nav a");
 
-  navButtons.forEach((button) => {
-    button.addEventListener("click", () => {
-      navButtons.forEach((item) => {
+  navLinks.forEach((link) => {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+
+      navLinks.forEach((item) => {
         item.classList.remove("active");
       });
 
-      button.classList.add("active");
+      link.classList.add("active");
+
+      const section = link.textContent.trim();
+
+      alert("Раздел «" + section + "» скоро появится!");
     });
   });
 
@@ -20,7 +26,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  const storiesButton = document.querySelector(".featured-card button");
+  const storiesButton = document.querySelector(".main-button");
 
   if (storiesButton) {
     storiesButton.addEventListener("click", () => {
