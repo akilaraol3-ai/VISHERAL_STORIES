@@ -81,7 +81,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261206-16">
+    <link rel="stylesheet" href="style.css?v=20261206-17">
 </head>
 
 <body>
@@ -374,7 +374,9 @@
             <h3>Оформление группы</h3>
             <p class="chat-modal-note">Эти настройки видны только владельцу и администраторам.</p>
             <button id="chat-change-avatar" class="chat-setting-option" type="button">Изменить фото группы</button>
+            <button id="chat-remove-avatar" class="chat-setting-option chat-setting-danger" type="button" style="display:none;">Удалить фото группы</button>
             <button id="chat-change-wallpaper" class="chat-setting-option" type="button">Изменить обои чата</button>
+            <button id="chat-remove-wallpaper" class="chat-setting-option chat-setting-danger" type="button" style="display:none;">Удалить обои чата</button>
             <input id="chat-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
             <input id="chat-wallpaper-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
         </div>
@@ -398,6 +400,6 @@
     </nav>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=20261206-17"></script>
+    <script src="script.js?v=20261206-18"></script>
 </body>
 </html>
