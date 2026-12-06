@@ -685,7 +685,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const sender = document.createElement("strong"); sender.className = "chat-message-sender"; sender.textContent = senderName; senderLine.appendChild(sender);
             if (isStaffAdminRoom() && member) {
                 const isOwner = member.member_role === "owner"; const isAdmin = member.member_role === "admin";
-                const badgeText = isOwner ? "Владелец" : isAdmin ? (member.custom_tag || "Администратор") : member.custom_tag;
+                const badgeText = isOwner ? (member.custom_tag || "Владелец") : isAdmin ? (member.custom_tag || "Администратор") : member.custom_tag;
                 if (badgeText) {
                     const badge = document.createElement("span"); badge.className = "chat-message-role-badge " + (isOwner ? "owner" : isAdmin ? "admin" : "");
                     badge.textContent = badgeText; senderLine.appendChild(badge);
@@ -1191,10 +1191,11 @@ document.addEventListener("DOMContentLoaded", function () {
             const owner = members.find(item => item.member_role === "owner") || (currentChatMember?.member_role === "owner" ? {
                 user_id: currentChatMember.user_id,
                 member_role: "owner",
+                custom_tag: currentChatMember.custom_tag || null,
                 profile: { username: currentUser?.user_metadata?.username || currentUser?.username || "Мой аккаунт" }
             } : null);
             const admins = members.filter(item => item.member_role === "admin");
-            if (owner) list.appendChild(createStaffPersonButton(owner,"Владелец","owner",null));
+            if (owner) list.appendChild(createStaffPersonButton(owner,owner.custom_tag || "Владелец","owner",() => renderMemberProfile(owner.user_id)));
             if (!admins.length) {
                 const note = document.createElement("p"); note.className = "chat-empty-note"; note.textContent = "Администраторов пока нет."; list.appendChild(note);
             }
@@ -1312,8 +1313,8 @@ document.addEventListener("DOMContentLoaded", function () {
         const isOwner = member.member_role === "owner";
         const isAdmin = member.member_role === "admin";
         const tag = member.custom_tag || "";
-        const displayRole = isOwner ? "Владелец" : isAdmin ? (tag || "Администратор") : (tag || "Участник");
-        const canEditTag = isStaffOwner() && member.member_role === "player";
+        const displayRole = isOwner ? (tag || "Владелец") : isAdmin ? (tag || "Администратор") : (tag || "Участник");
+        const canEditTag = isStaffOwner() && (member.member_role === "player" || (isOwner && userId === currentUser?.id));
         const safeTag = escapeChatHtml(tag);
         const safeName = escapeChatHtml(profile.username || profile.pseudonym || "Участник");
         const safeRole = escapeChatHtml(displayRole);
@@ -1324,8 +1325,8 @@ document.addEventListener("DOMContentLoaded", function () {
         showChatGroupSubview("Профиль участника","Информация об участнике группы.",html);
         const save = document.getElementById("staff-member-tag-save");
         if (save) save.addEventListener("click",async function () {
-            const { error } = await supabaseClient.rpc("manage_staff_chat_member",{p_room_id:currentChatRoomId,p_user_id:userId,p_action:"update_member_tag",p_tag:document.getElementById("staff-member-tag").value.trim()});
-            if (error) { console.error(error); alert("Не удалось сохранить тег. Убедись, что это обычный участник."); return; }
+            const { error } = await supabaseClient.rpc("manage_staff_chat_member",{p_room_id:currentChatRoomId,p_user_id:userId,p_action:isOwner ? "update_owner_tag" : "update_member_tag",p_tag:document.getElementById("staff-member-tag").value.trim()});
+            if (error) { console.error(error); alert("Не удалось сохранить подпись. Попробуй ещё раз."); return; }
             renderMemberProfile(userId);
         });
         const remove = document.getElementById("staff-member-remove");
