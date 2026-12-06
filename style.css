@@ -1809,3 +1809,35 @@ input:focus-visible {
     stroke-linecap: round;
     stroke-linejoin: round;
 }
+
+
+/* Завершение временного чата игровой сессии */
+.chat-conversation-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.finish-session-chat-button {
+    flex: 0 0 auto;
+    border: 1px solid rgba(220, 160, 160, .35);
+    border-radius: 10px;
+    padding: 9px 11px;
+    background: rgba(150, 65, 75, .12);
+    color: #e7b9bf;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.finish-session-chat-button:disabled {
+    opacity: .5;
+}
+
+@media (max-width: 380px) {
+    .chat-conversation-title-row {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
