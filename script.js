@@ -313,7 +313,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 align-items: center;
                 justify-content: center;
                 padding: 22px;
-                background: rgba(8, 7, 15, 0.94);
+                background: rgba(10, 9, 12, 0.94);
                 backdrop-filter: blur(12px);
                 -webkit-backdrop-filter: blur(12px);
                 box-sizing: border-box;
@@ -324,22 +324,22 @@ document.addEventListener("DOMContentLoaded", function () {
                 max-width: 390px;
                 padding: 32px 24px;
                 box-sizing: border-box;
-                border: 1px solid rgba(190, 170, 230, 0.22);
+                border: 1px solid rgba(215, 203, 220, 0.22);
                 border-radius: 22px;
                 background: linear-gradient(
                     145deg,
-                    #211b32,
-                    #15121f 75%
+                    #29242e,
+                    #100e12 75%
                 );
                 box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
                 text-align: center;
-                color: #eee9f7;
+                color: #f5f2f7;
             }
 
             .pseudonym-symbol {
                 margin-bottom: 18px;
                 font-size: 30px;
-                color: #c9b8ec;
+                color: #d7cbdc;
             }
 
             .pseudonym-title {
@@ -347,14 +347,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 font-family: Georgia, serif;
                 font-size: 26px;
                 font-weight: normal;
-                color: #e8def8;
+                color: #f5f2f7;
             }
 
             .pseudonym-description {
                 margin: 0 0 25px;
                 font-size: 14px;
                 line-height: 1.6;
-                color: #aaa1ba;
+                color: #a39ba9;
             }
 
             .pseudonym-input {
@@ -364,32 +364,32 @@ document.addEventListener("DOMContentLoaded", function () {
                 padding: 0 15px;
                 margin-bottom: 12px;
                 box-sizing: border-box;
-                border: 1px solid rgba(190, 170, 230, 0.28);
+                border: 1px solid rgba(215, 203, 220, 0.25);
                 border-radius: 12px;
                 outline: none;
-                background: rgba(255, 255, 255, 0.055);
-                color: #f4efff;
+                background: rgba(255, 255, 255, 0.045);
+                color: #f5f2f7;
                 font-size: 16px;
                 text-align: center;
             }
 
             .pseudonym-input:focus {
-                border-color: #b7a0e3;
+                border-color: #d7cbdc;
             }
 
             .pseudonym-input::placeholder {
-                color: #817990;
+                color: #817986;
             }
 
             .pseudonym-hint {
                 min-height: 18px;
                 margin: 0 0 18px;
                 font-size: 12px;
-                color: #a69bb7;
+                color: #a39ba9;
             }
 
             .pseudonym-error {
-                color: #e8a1b5;
+                color: #d9a8b7;
             }
 
             .pseudonym-submit {
@@ -398,8 +398,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 min-height: 50px;
                 border: 0;
                 border-radius: 12px;
-                background: linear-gradient(110deg, #8f78b9, #68548e);
-                color: #fff;
+                background: linear-gradient(110deg, #d7cbdc, #b9aebe);
+                color: #17121a;
                 font-size: 15px;
                 font-weight: 600;
                 cursor: pointer;
