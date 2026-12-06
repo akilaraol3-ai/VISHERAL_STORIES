@@ -2332,3 +2332,50 @@ body:has(#chat-conversation-view[style*="display: flex"]) > #app-topbar {
     min-width: 0;
     max-width: 100%;
 }
+
+
+/* Жёсткая сетка заголовка чата: стрелка + карточка без горизонтального вылета */
+#chats-page {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 720px !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+}
+#chat-conversation-view {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+}
+#chat-conversation-view > .chat-conversation-topline {
+    display: grid !important;
+    grid-template-columns: 32px minmax(0, 1fr) !important;
+    column-gap: 7px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+}
+#chat-conversation-view > .chat-conversation-topline > #chat-back-to-list {
+    width: 32px !important;
+    min-width: 32px !important;
+    max-width: 32px !important;
+    box-sizing: border-box !important;
+}
+#chat-conversation-view > .chat-conversation-topline > #chat-group-info-trigger {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+}
+#chat-group-info-trigger .chat-conversation-title-row,
+#chat-group-info-trigger .chat-room-identity,
+#chat-group-info-trigger .chat-room-heading-text {
+    min-width: 0 !important;
+    max-width: 100% !important;
+}
