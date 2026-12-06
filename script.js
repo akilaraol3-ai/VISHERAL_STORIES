@@ -126,9 +126,20 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    function canUseChats() {
+        return ["owner", "admin", "actor"].includes(currentRole);
+    }
+
+    function updateChatNavVisibility() {
+        const chatsNavButton = document.getElementById("chats-nav-button");
+        if (chatsNavButton) {
+            chatsNavButton.style.display = canUseChats() ? "flex" : "none";
+        }
+    }
+
     async function showChats() {
-        if (!currentUser || !chatsPage) {
-            console.warn("Раздел чатов недоступен: пользователь не авторизован или блок чатов не найден.");
+        if (!currentUser || !chatsPage || !canUseChats()) {
+            console.warn("Раздел чатов доступен только владельцу, администрации и актёрам.");
             return;
         }
 
@@ -523,8 +534,19 @@ document.addEventListener("DOMContentLoaded", function () {
             throw new Error("Профиль пользователя не найден");
         }
 
+        const { data: roleRecord, error: roleError } = await supabaseClient
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", user.id)
+            .maybeSingle();
+
+        if (roleError) {
+            console.error("Ошибка загрузки роли:", roleError.message);
+            throw new Error("Не удалось проверить права пользователя");
+        }
+
         currentUser = user;
-        currentRole = profile.role || "user";
+        currentRole = roleRecord?.role || "user";
 
         updateProfileDisplay(profile);
 
@@ -561,6 +583,8 @@ document.addEventListener("DOMContentLoaded", function () {
             ownerPanelButton.style.display =
                 currentRole === "owner" ? "inline-flex" : "none";
         }
+
+        updateChatNavVisibility();
 
         const avatar = document.querySelector(".profile-avatar");
         if (avatar) {
@@ -889,6 +913,7 @@ document.addEventListener("DOMContentLoaded", function () {
         telegramAuthInProgress = true;
         currentUser = null;
         currentRole = "user";
+        updateChatNavVisibility();
 
         showAuth("Проверяем аккаунт Telegram...");
 
@@ -947,6 +972,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             currentUser = null;
             currentRole = "user";
+            updateChatNavVisibility();
 
             showAuth(error.message || "Ошибка авторизации");
 
@@ -965,6 +991,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (event === "SIGNED_OUT") {
             currentUser = null;
             currentRole = "user";
+            updateChatNavVisibility();
             showAuth("Открой приложение через Telegram.");
         }
     });
@@ -1151,19 +1178,17 @@ document.addEventListener("DOMContentLoaded", function () {
     const navLinks =
         document.querySelectorAll(".bottom-nav a");
 
-    const chatsNavButton = document.querySelector('.bottom-nav a[href="#chats"]');
-    if (chatsNavButton) {
-        chatsNavButton.addEventListener("click", function (event) {
-            event.preventDefault();
-            navLinks.forEach(function (item) { item.classList.remove("active"); });
-            chatsNavButton.classList.add("active");
-            showChats();
-        });
-    }
-
     navLinks.forEach(function (link, index) {
         link.addEventListener("click", function (event) {
             event.preventDefault();
+
+            if (link.id === "chats-nav-button") {
+                if (!canUseChats()) return;
+                navLinks.forEach(function (item) { item.classList.remove("active"); });
+                link.classList.add("active");
+                showChats();
+                return;
+            }
 
             navLinks.forEach(function (item) {
                 item.classList.remove("active");
@@ -1177,14 +1202,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (index === 1) {
                 showHome();
-
                 document.getElementById("catalog").scrollIntoView({
                     behavior: "smooth"
                 });
-            }
-
-            if (index === 2) {
-                return;
             }
 
             if (index === 3) {
