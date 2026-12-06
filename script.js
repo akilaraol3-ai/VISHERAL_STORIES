@@ -46,6 +46,15 @@ document.addEventListener("DOMContentLoaded", function () {
     let messageActionMenu = null;
     let messageLongPressTimer = null;
     let pendingGroupChanges = { title: null, avatarFile: null, wallpaperFile: null, removeAvatar: false, removeWallpaper: false };
+    let currentChatMember = null;
+    let currentChatPermissions = {
+        send_text: true, media_photo_video: true, media_voice: true,
+        media_video_note: true, media_music: true, media_files: true,
+        pin_messages: true, reactions_enabled: true,
+        allowed_reactions: ["❤️", "😂", "😡", "😢", "👍", "🔥"]
+    };
+    let staffMembersCache = [];
+    let adminEditorUserId = null;
 
     // =====================================
     // 3. ИСТОРИИ
@@ -462,6 +471,7 @@ document.addEventListener("DOMContentLoaded", function () {
         currentChatRoomId = room.id;
         currentChatRoomType = room.room_type;
         currentChatRoom = room;
+        await loadCurrentChatMembership(room.id);
         const finishButton = document.getElementById("finish-session-chat-button");
         if (finishButton) {
             finishButton.style.display =
@@ -587,6 +597,13 @@ document.addEventListener("DOMContentLoaded", function () {
         addAction("Скопировать", function () {
             return copyChatMessage(item);
         }, "▢");
+        if (isStaffAdminRoom() && canPinInStaffRoom()) {
+            addAction(item.pinned_at ? "Открепить сообщение" : "Закрепить сообщение", async function () {
+                const { error } = await supabaseClient.rpc("toggle_staff_chat_pin",{p_message_id:item.id});
+                if (error) { console.error(error); alert("Не удалось изменить закрепление сообщения."); return; }
+                await loadChatMessages(currentChatRoomId);
+            }, "⌖");
+        }
 
         if (item.sender_id === currentUser.id) {
             addAction("Изменить", async function () {
@@ -633,135 +650,109 @@ document.addEventListener("DOMContentLoaded", function () {
 
     async function loadChatMessages(roomId) {
         if (!chatMessages) return;
-        const { data, error } = await supabaseClient
-            .from("chat_messages")
-            .select("id, room_id, sender_id, body, reply_to, created_at, edited_at, deleted_at")
-            .eq("room_id", roomId)
-            .is("deleted_at", null)
-            .order("created_at", { ascending: true })
-            .limit(100);
-
+        const { data, error } = await supabaseClient.from("chat_messages")
+            .select("id, room_id, sender_id, body, reply_to, created_at, edited_at, deleted_at, pinned_at")
+            .eq("room_id",roomId).is("deleted_at",null).order("created_at",{ascending:true}).limit(100);
         chatMessages.textContent = "";
-
         if (error) {
-            console.error("Ошибка загрузки сообщений:", error);
-            const message = document.createElement("p");
-            message.className = "chat-empty-state";
-            message.textContent = "Не удалось загрузить сообщения.";
-            chatMessages.appendChild(message);
-            return;
+            console.error("Ошибка загрузки сообщений:",error);
+            const message = document.createElement("p"); message.className = "chat-empty-state"; message.textContent = "Не удалось загрузить сообщения."; chatMessages.appendChild(message); return;
         }
-
         if (!data || !data.length) {
-            const empty = document.createElement("p");
-            empty.className = "chat-empty-state";
-            empty.textContent = "Здесь пока тихо. Напиши первое сообщение.";
-            chatMessages.appendChild(empty);
-            return;
+            const empty = document.createElement("p"); empty.className = "chat-empty-state"; empty.textContent = "Здесь пока тихо. Напиши первое сообщение."; chatMessages.appendChild(empty); return;
         }
-
-        const senderIds = [...new Set(data.map(function (item) { return item.sender_id; }))];
-        const { data: profiles, error: profilesError } = await supabaseClient
-            .from("profiles")
-            .select("id, username")
-            .in("id", senderIds);
-
-        if (profilesError) {
-            console.warn("Не удалось загрузить имена участников чата:", profilesError);
-        }
-
-        const names = new Map((profiles || []).map(function (profile) {
-            return [profile.id, profile.username || "Участник"];
-        }));
-        const messagesById = new Map(data.map(function (item) { return [item.id, item]; }));
-
-        data.forEach(function (item) {
+        const senderIds = [...new Set(data.map(item => item.sender_id))];
+        const [profilesResult,membersResult,reactionsResult] = await Promise.all([
+            supabaseClient.from("profiles").select("id, username, pseudonym").in("id",senderIds),
+            supabaseClient.from("chat_members").select("user_id, member_role, custom_tag").eq("room_id",roomId).eq("is_active",true),
+            supabaseClient.from("chat_message_reactions").select("id, message_id, user_id, emoji").in("message_id",data.map(item => item.id))
+        ]);
+        if (profilesResult.error) console.warn(profilesResult.error);
+        if (membersResult.error) console.warn(membersResult.error);
+        if (reactionsResult.error) console.warn(reactionsResult.error);
+        const names = new Map((profilesResult.data || []).map(profile => [profile.id,profile.username || profile.pseudonym || "Участник"]));
+        const memberMap = new Map((membersResult.data || []).map(member => [member.user_id,member]));
+        const messagesById = new Map(data.map(item => [item.id,item]));
+        const reactions = reactionsResult.data || [];
+        data.forEach(item => {
             const own = item.sender_id === currentUser.id;
             const senderName = names.get(item.sender_id) || (own ? "Вы" : "Участник");
-            const wrapper = document.createElement("div");
-            wrapper.className = "chat-message-row" + (own ? " own" : "");
-
-            const bubble = document.createElement("div");
-            bubble.className = "chat-message-bubble";
+            const member = memberMap.get(item.sender_id);
+            const wrapper = document.createElement("div"); wrapper.className = "chat-message-row" + (own ? " own" : "");
+            const bubble = document.createElement("div"); bubble.className = "chat-message-bubble";
             if (!item.deleted_at) bubble.classList.add("chat-message-longpress");
-
-            const sender = document.createElement("strong");
-            sender.className = "chat-message-sender";
-            sender.textContent = senderName;
-            bubble.appendChild(sender);
-
+            const senderLine = document.createElement("div"); senderLine.className = "chat-message-sender-line";
+            const sender = document.createElement("strong"); sender.className = "chat-message-sender"; sender.textContent = senderName; senderLine.appendChild(sender);
+            if (isStaffAdminRoom() && member) {
+                const isOwner = member.member_role === "owner"; const isAdmin = member.member_role === "admin";
+                const badgeText = isOwner ? "Владелец" : isAdmin ? (member.custom_tag || "Администратор") : member.custom_tag;
+                if (badgeText) {
+                    const badge = document.createElement("span"); badge.className = "chat-message-role-badge " + (isOwner ? "owner" : isAdmin ? "admin" : "");
+                    badge.textContent = badgeText; senderLine.appendChild(badge);
+                }
+            }
+            bubble.appendChild(senderLine);
+            if (item.pinned_at) {
+                const pinned = document.createElement("div"); pinned.className = "chat-message-pinned"; pinned.textContent = "⌖ Закреплённое сообщение"; bubble.appendChild(pinned);
+            }
             if (item.reply_to) {
                 const replied = messagesById.get(item.reply_to);
-                const quote = document.createElement("div");
-                quote.className = "chat-message-quote";
-                const quoteName = document.createElement("strong");
-                quoteName.textContent = replied ? (names.get(replied.sender_id) || "Участник") : "Ответ на сообщение";
-                const quoteText = document.createElement("span");
-                quoteText.textContent = !replied || replied.deleted_at ? "Сообщение удалено" : replied.body;
-                quote.append(quoteName, quoteText);
-                if (replied) {
-                    quote.addEventListener("click", function () {
-                        const target = chatMessages.querySelector('[data-message-id="' + item.reply_to + '"]');
-                        if (target) {
-                            target.scrollIntoView({ behavior: "smooth", block: "center" });
-                            target.classList.add("chat-message-highlight");
-                            setTimeout(function () { target.classList.remove("chat-message-highlight"); }, 1200);
-                        }
-                    });
-                }
+                const quote = document.createElement("div"); quote.className = "chat-message-quote";
+                const quoteName = document.createElement("strong"); quoteName.textContent = replied ? (names.get(replied.sender_id) || "Участник") : "Ответ на сообщение";
+                const quoteText = document.createElement("span"); quoteText.textContent = !replied || replied.deleted_at ? "Сообщение удалено" : replied.body;
+                quote.append(quoteName,quoteText);
+                if (replied) quote.addEventListener("click",function () {
+                    const target = chatMessages.querySelector('[data-message-id="' + item.reply_to + '"]');
+                    if (target) { target.scrollIntoView({behavior:"smooth",block:"center"}); target.classList.add("chat-message-highlight"); setTimeout(() => target.classList.remove("chat-message-highlight"),1200); }
+                });
                 bubble.appendChild(quote);
             }
-
-            const body = document.createElement("p");
-            body.textContent = item.body;
-            bubble.appendChild(body);
-
-            const time = document.createElement("time");
-            time.className = "chat-message-time";
-            time.textContent = new Date(item.created_at).toLocaleTimeString("ru-RU", {
-                hour: "2-digit",
-                minute: "2-digit"
-            });
+            const body = document.createElement("p"); body.textContent = item.body; bubble.appendChild(body);
+            const messageReactions = reactions.filter(reaction => reaction.message_id === item.id);
+            if (messageReactions.length) {
+                const bar = document.createElement("div"); bar.className = "chat-message-reactions";
+                const counts = new Map();
+                messageReactions.forEach(reaction => {
+                    const value = counts.get(reaction.emoji) || {count:0,mine:false}; value.count += 1;
+                    if (reaction.user_id === currentUser.id) value.mine = true; counts.set(reaction.emoji,value);
+                });
+                counts.forEach((value,emoji) => {
+                    const chip = document.createElement("button"); chip.type = "button";
+                    chip.className = "chat-message-reaction" + (value.mine ? " mine" : "");
+                    chip.textContent = emoji + " " + value.count; chip.disabled = !canReactInStaffRoom();
+                    chip.addEventListener("click",async function () {
+                        const mine = messageReactions.find(reaction => reaction.emoji === emoji && reaction.user_id === currentUser.id);
+                        const result = mine
+                            ? await supabaseClient.from("chat_message_reactions").delete().eq("id",mine.id)
+                            : await supabaseClient.from("chat_message_reactions").insert({message_id:item.id,user_id:currentUser.id,emoji});
+                        if (result.error) { console.warn("Не удалось изменить реакцию:",result.error); return; }
+                        await loadChatMessages(roomId);
+                    });
+                    bar.appendChild(chip);
+                });
+                bubble.appendChild(bar);
+            }
+            const time = document.createElement("time"); time.className = "chat-message-time";
+            time.textContent = new Date(item.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
             if (item.edited_at && !item.deleted_at) time.textContent += " · изменено";
             bubble.appendChild(time);
-
             wrapper.dataset.messageId = item.id;
             if (!item.deleted_at) {
-                const showMenu = function (event) {
-                    if (event) {
-                        event.preventDefault();
-                        event.stopPropagation();
-                    }
-                    openMessageActionMenu(item, senderName);
-                };
-                bubble.addEventListener("contextmenu", showMenu);
-                bubble.addEventListener("pointerdown", function (event) {
+                const showMenu = function(event) { if (event) {event.preventDefault();event.stopPropagation();} openMessageActionMenu(item,senderName); };
+                bubble.addEventListener("contextmenu",showMenu);
+                bubble.addEventListener("pointerdown",function(event) {
                     if (event.pointerType === "mouse" && event.button !== 0) return;
-                    clearTimeout(messageLongPressTimer);
-                    messageLongPressTimer = setTimeout(function () {
-                        showMenu(event);
-                    }, 500);
+                    clearTimeout(messageLongPressTimer); messageLongPressTimer = setTimeout(() => showMenu(event),500);
                 });
-                bubble.addEventListener("pointermove", function (event) {
-                    if (Math.abs(event.movementX || 0) + Math.abs(event.movementY || 0) > 10) {
-                        clearTimeout(messageLongPressTimer);
-                    }
-                });
-                ["pointerup", "pointerleave", "pointercancel"].forEach(function (eventName) {
-                    bubble.addEventListener(eventName, function () {
-                        clearTimeout(messageLongPressTimer);
-                    });
-                });
+                bubble.addEventListener("pointermove",function(event) { if (Math.abs(event.movementX || 0)+Math.abs(event.movementY || 0)>10) clearTimeout(messageLongPressTimer); });
+                ["pointerup","pointerleave","pointercancel"].forEach(name => bubble.addEventListener(name,() => clearTimeout(messageLongPressTimer)));
             }
-
-            wrapper.appendChild(bubble);
-            chatMessages.appendChild(wrapper);
+            wrapper.appendChild(bubble); chatMessages.appendChild(wrapper);
         });
-
         chatMessages.scrollTop = chatMessages.scrollHeight;
     }
 
-    function subscribeToChat(roomId) {
+        function subscribeToChat(roomId) {
         stopChatRealtime();
         chatRealtimeChannel = supabaseClient
             .channel("chat-" + roomId)
@@ -871,7 +862,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     async function savePendingGroupChanges() {
-        if (!currentChatRoom || !currentChatRoomId || !["owner", "admin"].includes(currentRole)) return;
+        if (!currentChatRoom || !currentChatRoomId || !canEditStaffGroupProfile()) return;
         const saveButton = document.getElementById("chat-group-save-changes");
         const cancelButton = document.getElementById("chat-group-cancel-changes");
         if (saveButton) { saveButton.disabled = true; saveButton.textContent = "Сохраняем…"; }
@@ -959,67 +950,391 @@ document.addEventListener("DOMContentLoaded", function () {
         if (heading) heading.textContent = "Участники (" + total + ")";
     }
 
+    function isStaffAdminRoom() {
+        return currentChatRoomType === "staff_admin" || currentChatRoom?.room_type === "staff_admin";
+    }
+    function isStaffOwner() { return Boolean(currentChatMember && currentChatMember.member_role === "owner"); }
+    function isStaffAdmin() { return Boolean(currentChatMember && currentChatMember.member_role === "admin"); }
+    function staffHasProtection() {
+        return isStaffOwner() || (isStaffAdmin() && currentChatMember.admin_protection === true);
+    }
+    function canManageStaffPermission(permission) {
+        if (!isStaffAdminRoom()) return ["owner", "admin"].includes(currentRole);
+        if (isStaffOwner()) return true;
+        return isStaffAdmin() && Boolean(currentChatMember.admin_permissions?.[permission]);
+    }
+    function canEditStaffGroupProfile() {
+        return !isStaffAdminRoom() ? ["owner", "admin"].includes(currentRole) : canManageStaffPermission("manage_group_profile");
+    }
+    function canAddStaffMembers() {
+        return isStaffAdminRoom() ? canManageStaffPermission("add_members") : ["owner", "admin"].includes(currentRole);
+    }
+    function canRemoveStaffMembers() {
+        return isStaffAdminRoom() ? canManageStaffPermission("remove_members") : ["owner", "admin"].includes(currentRole);
+    }
+    function canSendStaffText() {
+        return !isStaffAdminRoom() || staffHasProtection() || currentChatPermissions.send_text !== false;
+    }
+    function canReactInStaffRoom() {
+        return !isStaffAdminRoom() || staffHasProtection() || currentChatPermissions.reactions_enabled !== false;
+    }
+    function canPinInStaffRoom() {
+        return !isStaffAdminRoom() || staffHasProtection() || currentChatPermissions.pin_messages !== false;
+    }
+
+    async function loadCurrentChatMembership(roomId) {
+        currentChatMember = null;
+        currentChatPermissions = {
+            send_text: true, media_photo_video: true, media_voice: true,
+            media_video_note: true, media_music: true, media_files: true,
+            pin_messages: true, reactions_enabled: true,
+            allowed_reactions: ["❤️", "😂", "😡", "😢", "👍", "🔥"]
+        };
+        if (!currentUser || !roomId) return;
+        const { data: member, error: memberError } = await supabaseClient
+            .from("chat_members")
+            .select("user_id, member_role, custom_tag, admin_permissions, admin_protection")
+            .eq("room_id", roomId).eq("user_id", currentUser.id).eq("is_active", true).maybeSingle();
+        if (memberError) console.warn("Не удалось загрузить права участника чата:", memberError);
+        currentChatMember = member || null;
+        if (currentChatRoomType === "staff_admin") {
+            const { data: permissions, error } = await supabaseClient
+                .from("chat_room_permissions")
+                .select("send_text, media_photo_video, media_voice, media_video_note, media_music, media_files, pin_messages, reactions_enabled, allowed_reactions")
+                .eq("room_id", roomId).maybeSingle();
+            if (error && error.code !== "PGRST116") console.warn("Не удалось загрузить разрешения группы:", error);
+            if (permissions) currentChatPermissions = { ...currentChatPermissions, ...permissions };
+        }
+    }
+
+    function showChatGroupSubview(title, description, contentHtml) {
+        const main = document.getElementById("chat-group-main-content");
+        const subview = document.getElementById("chat-group-subview");
+        const content = document.getElementById("chat-subview-content");
+        if (!main || !subview || !content) return;
+        main.style.display = "none";
+        subview.style.display = "block";
+        content.innerHTML = (title ? '<h2 class="chat-subview-title">' + title + '</h2>' : '') +
+            (description ? '<p class="chat-subview-description">' + description + '</p>' : '') + (contentHtml || "");
+    }
+    function returnToChatGroupMain() {
+        const main = document.getElementById("chat-group-main-content");
+        const subview = document.getElementById("chat-group-subview");
+        if (main) main.style.display = "block";
+        if (subview) subview.style.display = "none";
+        const content = document.getElementById("chat-subview-content");
+        if (content) content.textContent = "";
+        loadChatMembers();
+    }
+    function appendSettingsToggle(container, label, key, value, onChange) {
+        const row = document.createElement("div");
+        row.className = "chat-settings-row";
+        const text = document.createElement("label");
+        text.textContent = label;
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = Boolean(value);
+        input.addEventListener("change", function () { onChange(key, input.checked); });
+        row.append(text, input);
+        container.appendChild(row);
+        return input;
+    }
+
+    async function renderParticipantPermissions() {
+        if (!isStaffOwner()) return;
+        const defaults = { ...currentChatPermissions };
+        const contentHtml = '<div class="chat-settings-card" id="staff-permissions-card">' +
+            '<div id="staff-permission-toggles"></div><div class="chat-settings-divider"></div>' +
+            '<button type="button" class="chat-accordion-trigger" id="staff-media-accordion"><span>Отправка медиа</span><span id="staff-media-chevron">⌄</span></button>' +
+            '<div class="chat-media-permissions" id="staff-media-permissions"></div><div class="chat-settings-divider"></div>' +
+            '<div id="staff-pin-toggle"></div><div class="chat-settings-divider"></div><div id="staff-reactions-toggle"></div>' +
+            '<div class="chat-settings-section-label">Доступные реакции</div><div class="chat-reaction-choices" id="staff-reaction-choices"></div></div>' +
+            '<button type="button" class="chat-primary-action" id="staff-save-permissions">Сохранить разрешения</button>';
+        showChatGroupSubview("Разрешения участников", "Правила действуют на всех участников, включая администраторов. Владелец всегда имеет иммунитет.", contentHtml);
+        const values = { ...defaults, allowed_reactions: [...(defaults.allowed_reactions || [])] };
+        appendSettingsToggle(document.getElementById("staff-permission-toggles"), "Отправка текстовых сообщений", "send_text", values.send_text, (key, val) => values[key] = val);
+        const media = document.getElementById("staff-media-permissions");
+        [["Фото и видео","media_photo_video"],["Аудиосообщения","media_voice"],["Видеосообщения","media_video_note"],["Музыка","media_music"],["Файлы","media_files"]]
+            .forEach(([label,key]) => appendSettingsToggle(media, label, key, values[key], (name,val) => values[name] = val));
+        document.getElementById("staff-media-accordion").addEventListener("click", function () {
+            media.classList.toggle("open");
+            document.getElementById("staff-media-chevron").textContent = media.classList.contains("open") ? "⌃" : "⌄";
+        });
+        appendSettingsToggle(document.getElementById("staff-pin-toggle"), "Закрепление сообщений", "pin_messages", values.pin_messages, (key,val) => values[key] = val);
+        appendSettingsToggle(document.getElementById("staff-reactions-toggle"), "Реакции на сообщения", "reactions_enabled", values.reactions_enabled, (key,val) => values[key] = val);
+        const choices = document.getElementById("staff-reaction-choices");
+        ["❤️","😂","😡","😢","👍","🔥"].forEach(emoji => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "chat-reaction-choice" + (values.allowed_reactions.includes(emoji) ? " selected" : "");
+            button.textContent = emoji;
+            button.addEventListener("click", function () {
+                if (values.allowed_reactions.includes(emoji)) {
+                    values.allowed_reactions = values.allowed_reactions.filter(item => item !== emoji);
+                    button.classList.remove("selected");
+                } else {
+                    values.allowed_reactions.push(emoji);
+                    button.classList.add("selected");
+                }
+            });
+            choices.appendChild(button);
+        });
+        document.getElementById("staff-save-permissions").addEventListener("click", async function () {
+            const button = this;
+            button.disabled = true; button.textContent = "Сохраняем…";
+            const { error } = await supabaseClient.rpc("save_staff_chat_permissions", { p_room_id: currentChatRoomId, p_settings: values });
+            button.disabled = false; button.textContent = "Сохранить разрешения";
+            if (error) { console.error(error); alert("Не удалось сохранить разрешения. Попробуй ещё раз."); return; }
+            currentChatPermissions = { ...values };
+            alert("Разрешения группы сохранены.");
+            returnToChatGroupMain();
+        });
+    }
+
+    async function loadStaffRoster() {
+        const { data: members, error } = await supabaseClient.from("chat_members")
+            .select("user_id, member_role, joined_at, custom_tag, admin_permissions, admin_protection")
+            .eq("room_id", currentChatRoomId).eq("is_active", true).order("joined_at", { ascending: true });
+        if (error) throw error;
+        const ids = (members || []).map(item => item.user_id);
+        let profiles = [];
+        if (ids.length) {
+            const result = await supabaseClient.from("profiles")
+                .select("id, username, pseudonym, avatar_url, telegram_username").in("id", ids);
+            if (result.error) throw result.error;
+            profiles = result.data || [];
+        }
+        const byId = new Map(profiles.map(profile => [profile.id, profile]));
+        staffMembersCache = (members || []).map(member => ({ ...member, profile: byId.get(member.user_id) || { id: member.user_id, username: "Участник" } }));
+        return staffMembersCache;
+    }
+    function createStaffPersonButton(member, badgeText, badgeClass, handler) {
+        const button = document.createElement("button");
+        button.type = "button"; button.className = "chat-admin-person";
+        const avatar = document.createElement("span"); avatar.className = "chat-member-avatar";
+        if (member.profile?.avatar_url) avatar.style.backgroundImage = "url('" + member.profile.avatar_url + "')";
+        else avatar.textContent = (member.profile?.username || "У").slice(0,1).toUpperCase();
+        const details = document.createElement("span"); details.className = "chat-admin-person-details";
+        const name = document.createElement("strong"); name.textContent = member.profile?.username || member.profile?.pseudonym || "Участник";
+        const badge = document.createElement("span"); badge.className = "chat-role-tag " + (badgeClass || ""); badge.textContent = badgeText;
+        details.append(name,badge);
+        const arrow = document.createElement("span"); arrow.textContent = "›";
+        button.append(avatar,details,arrow);
+        if (handler) button.addEventListener("click",handler);
+        return button;
+    }
+
+    async function renderAdministration() {
+        if (!isStaffOwner()) return;
+        showChatGroupSubview("Администрация", "Управление администраторами и их индивидуальными полномочиями.", '<div id="staff-admin-list"></div><button type="button" class="chat-primary-action" id="staff-add-admin">＋ Добавить администратора</button>');
+        const list = document.getElementById("staff-admin-list");
+        list.innerHTML = '<p class="chat-empty-note">Загружаем администрацию…</p>';
+        try {
+            const members = await loadStaffRoster();
+            list.textContent = "";
+            const owner = members.find(item => item.member_role === "owner");
+            const admins = members.filter(item => item.member_role === "admin");
+            if (owner) list.appendChild(createStaffPersonButton(owner,"Владелец","owner",null));
+            if (!admins.length) {
+                const note = document.createElement("p"); note.className = "chat-empty-note"; note.textContent = "Администраторов пока нет."; list.appendChild(note);
+            }
+            admins.forEach(admin => list.appendChild(createStaffPersonButton(admin,admin.custom_tag || "Администратор","admin",() => renderAdminEditor(admin.user_id,false))));
+            document.getElementById("staff-add-admin").addEventListener("click",renderAdminPicker);
+        } catch (error) {
+            console.error(error); list.innerHTML = '<p class="chat-empty-note">Не удалось загрузить список администрации.</p>';
+        }
+    }
+
+    async function renderAdminPicker() {
+        if (!isStaffOwner()) return;
+        showChatGroupSubview("Добавить администратора", "Выбери участника, который уже состоит в этой группе.", '<div id="staff-admin-picker"></div>');
+        const picker = document.getElementById("staff-admin-picker");
+        picker.innerHTML = '<p class="chat-empty-note">Загружаем участников…</p>';
+        try {
+            const members = await loadStaffRoster();
+            const candidates = members.filter(item => item.member_role === "player");
+            picker.textContent = "";
+            if (!candidates.length) { picker.innerHTML = '<p class="chat-empty-note">Сначала добавь человека в группу через «Добавить участников».</p>'; return; }
+            candidates.forEach(member => picker.appendChild(createStaffPersonButton(member,"Участник","",() => renderAdminEditor(member.user_id,true))));
+        } catch (error) { console.error(error); picker.innerHTML = '<p class="chat-empty-note">Не удалось загрузить участников.</p>'; }
+    }
+
+    async function renderAdminEditor(userId, isNew) {
+        if (!isStaffOwner()) return;
+        const roster = staffMembersCache.length ? staffMembersCache : await loadStaffRoster();
+        const member = roster.find(item => item.user_id === userId);
+        if (!member) return;
+        adminEditorUserId = userId;
+        const permissions = isNew ? {} : { ...(member.admin_permissions || {}) };
+        const keys = [
+            ["Изменение профиля группы","manage_group_profile"],["Добавление участников","add_members"],
+            ["Удаление участников","remove_members"],["Выдача поощрений","give_rewards"],["Выдача наказаний","give_punishments"]
+        ];
+        const html = '<div class="chat-settings-card"><div id="staff-admin-permission-toggles"></div><div class="chat-settings-divider"></div><div id="staff-admin-protection-toggle"></div><div class="chat-settings-divider"></div><label class="chat-settings-section-label" for="staff-admin-tag">Тег администратора</label><input id="staff-admin-tag" class="chat-form-input" maxlength="32" placeholder="Например, Старший админ"></div>' +
+            '<button type="button" class="chat-primary-action" id="staff-admin-save">' + (isNew ? "Назначить администратора" : "Сохранить изменения") + '</button>' +
+            (isNew ? "" : '<button type="button" class="chat-danger-action" id="staff-admin-demote" style="margin-top:10px;">Снять с должности администратора</button>');
+        showChatGroupSubview(isNew ? "Назначение администратора" : "Настройки администратора", "Права и тег этого администратора управляются только владельцем.", html);
+        keys.forEach(([label,key]) => appendSettingsToggle(document.getElementById("staff-admin-permission-toggles"),label,key,Boolean(permissions[key]),(name,value) => permissions[name] = value));
+        let protectionValue = isNew ? false : Boolean(member.admin_protection);
+        appendSettingsToggle(document.getElementById("staff-admin-protection-toggle"),"Защита от разрешений участников","admin_protection",protectionValue,(name,value) => protectionValue = value);
+        document.getElementById("staff-admin-tag").value = isNew ? "" : (member.custom_tag || "");
+        document.getElementById("staff-admin-save").addEventListener("click",async function () {
+            const button = this; button.disabled = true; button.textContent = "Сохраняем…";
+            const { error } = await supabaseClient.rpc("manage_staff_chat_member",{
+                p_room_id:currentChatRoomId,p_user_id:userId,p_action:isNew ? "promote_admin" : "update_admin",
+                p_tag:document.getElementById("staff-admin-tag").value.trim(),p_admin_permissions:permissions,p_admin_protection:protectionValue
+            });
+            button.disabled = false; button.textContent = isNew ? "Назначить администратора" : "Сохранить изменения";
+            if (error) { console.error(error); alert("Не удалось сохранить настройки администратора."); return; }
+            await loadStaffRoster(); alert(isNew ? "Администратор назначен." : "Настройки администратора сохранены."); renderAdministration();
+        });
+        const demote = document.getElementById("staff-admin-demote");
+        if (demote) demote.addEventListener("click",async function () {
+            if (!window.confirm("Снять этого человека с должности администратора?")) return;
+            const { error } = await supabaseClient.rpc("manage_staff_chat_member",{p_room_id:currentChatRoomId,p_user_id:userId,p_action:"demote_admin"});
+            if (error) { console.error(error); alert("Не удалось снять администратора."); return; }
+            await loadStaffRoster(); renderAdministration();
+        });
+    }
+
+    async function renderAddMembers() {
+        if (!canAddStaffMembers()) return;
+        showChatGroupSubview("Добавить участников","Выбери пользователей VISHERAL STORIES, которых нужно добавить в эту группу.",'<input id="staff-member-search" class="chat-form-input" placeholder="Поиск по нику"><div id="staff-member-picker" style="margin-top:12px;"></div>');
+        const picker = document.getElementById("staff-member-picker");
+        picker.innerHTML = '<p class="chat-empty-note">Загружаем пользователей…</p>';
+        try {
+            const members = await loadStaffRoster();
+            const existing = new Set(members.map(item => item.user_id));
+            const { data: profiles, error } = await supabaseClient.from("profiles")
+                .select("id, username, pseudonym, avatar_url").order("created_at",{ascending:false});
+            if (error) throw error;
+            const candidates = (profiles || []).filter(profile => !existing.has(profile.id));
+            const search = document.getElementById("staff-member-search");
+            const draw = function () {
+                picker.textContent = "";
+                const query = (search.value || "").trim().toLowerCase();
+                const filtered = candidates.filter(profile => (profile.username || profile.pseudonym || "").toLowerCase().includes(query));
+                if (!filtered.length) { picker.innerHTML = '<p class="chat-empty-note">Подходящих пользователей не найдено.</p>'; return; }
+                filtered.forEach(profile => {
+                    const row = document.createElement("div"); row.className = "chat-picker-person";
+                    const avatar = document.createElement("span"); avatar.className = "chat-member-avatar";
+                    if (profile.avatar_url) avatar.style.backgroundImage = "url('" + profile.avatar_url + "')";
+                    else avatar.textContent = (profile.username || "У").slice(0,1).toUpperCase();
+                    const name = document.createElement("strong"); name.style.flex = "1"; name.style.fontSize = "12px"; name.textContent = profile.username || profile.pseudonym || "Участник";
+                    const add = document.createElement("button"); add.type = "button"; add.className = "chat-secondary-action"; add.style.width = "auto"; add.style.padding = "8px 11px"; add.textContent = "Добавить";
+                    add.addEventListener("click",async function () {
+                        add.disabled = true;
+                        const { error: addError } = await supabaseClient.rpc("manage_staff_chat_member",{p_room_id:currentChatRoomId,p_user_id:profile.id,p_action:"add_member"});
+                        if (addError) { console.error(addError); add.disabled = false; alert("Не удалось добавить участника."); return; }
+                        existing.add(profile.id); draw();
+                    });
+                    row.append(avatar,name,add); picker.appendChild(row);
+                });
+            };
+            search.addEventListener("input",draw); draw();
+        } catch (error) { console.error(error); picker.innerHTML = '<p class="chat-empty-note">Не удалось загрузить пользователей.</p>'; }
+    }
+
+    async function renderMemberProfile(userId) {
+        const members = await loadStaffRoster();
+        const member = members.find(item => item.user_id === userId);
+        if (!member) return;
+        const profile = member.profile || {};
+        const isOwner = member.member_role === "owner";
+        const isAdmin = member.member_role === "admin";
+        const tag = member.custom_tag || "";
+        const displayRole = isOwner ? "Владелец" : isAdmin ? (tag || "Администратор") : (tag || "Участник");
+        const canEditTag = isStaffOwner() && member.member_role === "player";
+        const safeTag = tag.replace(/&/g,"&amp;").replace(/"/g,"&quot;");
+        const html = '<div class="chat-settings-card"><strong>' + (profile.username || profile.pseudonym || "Участник") + '</strong><span class="chat-role-tag ' + (isOwner ? "owner" : isAdmin ? "admin" : "") + '">' + displayRole + '</span>' +
+            (canEditTag ? '<label class="chat-settings-section-label" for="staff-member-tag">Тег участника</label><input id="staff-member-tag" class="chat-form-input" maxlength="32" placeholder="Например, Постоянный игрок" value="' + safeTag + '"><button type="button" class="chat-primary-action" id="staff-member-tag-save">Сохранить тег</button>' :
+            isAdmin ? '<p class="chat-subview-description">Тег администратора можно изменить только в разделе «Администрация».</p>' : '<p class="chat-subview-description">Тег участника может изменять только владелец группы.</p>') +
+            (canRemoveStaffMembers() && !isOwner ? '<button type="button" class="chat-danger-action" id="staff-member-remove">Удалить из группы</button>' : '') + '</div>';
+        showChatGroupSubview("Профиль участника","Информация об участнике группы.",html);
+        const save = document.getElementById("staff-member-tag-save");
+        if (save) save.addEventListener("click",async function () {
+            const { error } = await supabaseClient.rpc("manage_staff_chat_member",{p_room_id:currentChatRoomId,p_user_id:userId,p_action:"update_member_tag",p_tag:document.getElementById("staff-member-tag").value.trim()});
+            if (error) { console.error(error); alert("Не удалось сохранить тег. Убедись, что это обычный участник."); return; }
+            renderMemberProfile(userId);
+        });
+        const remove = document.getElementById("staff-member-remove");
+        if (remove) remove.addEventListener("click",async function () {
+            if (!window.confirm("Удалить участника из группы?")) return;
+            const { error } = await supabaseClient.rpc("manage_staff_chat_member",{p_room_id:currentChatRoomId,p_user_id:userId,p_action:"remove_member"});
+            if (error) { console.error(error); alert("Не удалось удалить участника."); return; }
+            returnToChatGroupMain();
+        });
+    }
+
     async function loadChatMembers() {
         if (!currentChatRoomId || !currentChatRoom) return;
-        // RLS limits the roster to the rooms the current user belongs to.
-        const canSee = Boolean(currentChatRoomId && currentChatRoom);
-        if (!canSee) return;
-
         const list = document.getElementById("chat-members-list");
         if (!list) return;
         list.textContent = "Загружаем участников…";
-
-        const { data: members, error } = await supabaseClient
-            .from("chat_members")
-            .select("user_id, member_role, joined_at")
-            .eq("room_id", currentChatRoomId)
-            .eq("is_active", true)
-            .order("joined_at", { ascending: true });
-
-        if (error) {
-            console.error("Ошибка загрузки участников:", error);
-            list.textContent = "Не удалось загрузить список участников.";
-            return;
-        }
-        if (!members?.length) {
-            list.textContent = "В группе пока нет участников.";
-            return;
-        }
-
-        const ids = members.map(member => member.user_id);
-        const { data: profiles, error: profileError } = await supabaseClient
-            .from("profiles")
-            .select("id, username")
-            .in("id", ids);
-        if (profileError) console.warn("Не удалось загрузить имена:", profileError);
-
-        const names = new Map((profiles || []).map(profile => [profile.id, profile.username || "Участник"]));
-        list.textContent = "";
-        members.forEach(member => {
-            const row = document.createElement("div");
-            row.className = "chat-member-row";
-            const name = document.createElement("strong");
-            name.textContent = names.get(member.user_id) || "Участник";
-            const role = document.createElement("span");
-            const roleNames = { owner: "Владелец", admin: "Администратор", actor: "Актёр", player: "Игрок" };
-            role.textContent = roleNames[member.member_role] || "Участник";
-            row.appendChild(name);
-            row.appendChild(role);
-            list.appendChild(row);
-        });
+        try {
+            const { data: members, error } = await supabaseClient.from("chat_members")
+                .select("user_id, member_role, joined_at, custom_tag, admin_permissions, admin_protection")
+                .eq("room_id",currentChatRoomId).eq("is_active",true).order("joined_at",{ascending:true});
+            if (error) throw error;
+            if (!members?.length) { list.textContent = "В группе пока нет участников."; return; }
+            const ids = members.map(member => member.user_id);
+            const { data: profiles, error: profileError } = await supabaseClient.from("profiles")
+                .select("id, username, pseudonym, avatar_url").in("id",ids);
+            if (profileError) throw profileError;
+            const profileMap = new Map((profiles || []).map(profile => [profile.id,profile]));
+            staffMembersCache = members.map(member => ({...member,profile:profileMap.get(member.user_id)||{}}));
+            list.textContent = "";
+            members.forEach(member => {
+                const profile = profileMap.get(member.user_id) || {};
+                const row = document.createElement("button"); row.type = "button"; row.className = "chat-member-row";
+                const avatar = document.createElement("span"); avatar.className = "chat-member-avatar";
+                if (profile.avatar_url) avatar.style.backgroundImage = "url('" + profile.avatar_url + "')";
+                else avatar.textContent = (profile.username || profile.pseudonym || "У").slice(0,1).toUpperCase();
+                const main = document.createElement("span"); main.className = "chat-member-main";
+                const name = document.createElement("strong"); name.className = "chat-member-name"; name.textContent = profile.username || profile.pseudonym || "Участник";
+                const badge = document.createElement("span");
+                const owner = member.member_role === "owner"; const admin = member.member_role === "admin";
+                badge.className = "chat-role-tag " + (owner ? "owner" : admin ? "admin" : "");
+                badge.textContent = owner ? "Владелец" : admin ? (member.custom_tag || "Администратор") : (member.custom_tag || "Участник");
+                main.append(name,badge);
+                const arrow = document.createElement("span"); arrow.textContent = "›";
+                row.append(avatar,main,arrow);
+                row.addEventListener("click",() => renderMemberProfile(member.user_id));
+                list.appendChild(row);
+            });
+        } catch (error) { console.error("Ошибка загрузки участников:",error); list.textContent = "Не удалось загрузить список участников."; }
     }
+
+    const subviewBackButton = document.getElementById("chat-subview-back");
+    if (subviewBackButton) subviewBackButton.addEventListener("click",returnToChatGroupMain);
+    const permissionsOpenButton = document.getElementById("chat-permissions-open");
+    if (permissionsOpenButton) permissionsOpenButton.addEventListener("click",renderParticipantPermissions);
+    const adminsOpenButton = document.getElementById("chat-admins-open");
+    if (adminsOpenButton) adminsOpenButton.addEventListener("click",renderAdministration);
+    const addParticipantButton = document.getElementById("chat-add-participant");
+    if (addParticipantButton) addParticipantButton.addEventListener("click",renderAddMembers);
 
     const groupInfoTrigger = document.getElementById("chat-group-info-trigger");
     if (groupInfoTrigger) {
         const openGroupInfo = async function () {
             if (!currentChatRoom) return;
             const modal = document.getElementById("chat-group-info-modal");
-            const canManage = ["owner", "admin"].includes(currentRole);
+            const canManage = canEditStaffGroupProfile();
             const canSeeMembers = true;
             const editPanel = document.getElementById("chat-group-edit-panel");
             const renameInput = document.getElementById("chat-room-rename-input");
             const membersSection = document.getElementById("chat-group-members-section");
             if (editPanel) editPanel.style.display = canManage ? "block" : "none";
+            const addMemberButton = document.getElementById("chat-add-participant");
+            if (addMemberButton) addMemberButton.style.display = canAddStaffMembers() ? "flex" : "none";
+            const permissionsButton = document.getElementById("chat-permissions-open");
+            if (permissionsButton) permissionsButton.style.display = isStaffOwner() ? "flex" : "none";
+            const adminsButton = document.getElementById("chat-admins-open");
+            if (adminsButton) adminsButton.style.display = isStaffOwner() ? "flex" : "none";
+            const mainContent = document.getElementById("chat-group-main-content");
+            const subview = document.getElementById("chat-group-subview");
+            if (mainContent) mainContent.style.display = "block";
+            if (subview) subview.style.display = "none";
             resetPendingGroupChanges();
             if (renameInput) renameInput.style.display = "none";
             if (renameInput) renameInput.value = currentChatRoom.title || "";
@@ -1060,7 +1375,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const renameToggle = document.getElementById("chat-group-rename-toggle");
     const renameInput = document.getElementById("chat-room-rename-input");
     if (renameToggle) renameToggle.addEventListener("click", function () {
-        if (!["owner", "admin"].includes(currentRole) || !renameInput) return;
+        if (!canEditStaffGroupProfile() || !renameInput) return;
         renameInput.style.display = renameInput.style.display === "none" ? "block" : "none";
         if (renameInput.style.display === "block") {
             renameInput.value = currentChatRoom?.title || "";
@@ -1093,11 +1408,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const changeAvatarButton = document.getElementById("chat-change-avatar");
     if (changeAvatarButton) changeAvatarButton.addEventListener("click", function () {
-        if (["owner", "admin"].includes(currentRole)) avatarFileInput?.click();
+        if (canEditStaffGroupProfile()) avatarFileInput?.click();
     });
     const changeWallpaperButton = document.getElementById("chat-change-wallpaper");
     if (changeWallpaperButton) changeWallpaperButton.addEventListener("click", function () {
-        if (["owner", "admin"].includes(currentRole)) wallpaperFileInput?.click();
+        if (canEditStaffGroupProfile()) wallpaperFileInput?.click();
     });
 
     function deleteChatRoomImage(kind) {
@@ -1134,6 +1449,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const body = chatMessageInput.value.trim();
             if (!body) return;
+            if (!canSendStaffText()) {
+                alert("Отправка текстовых сообщений сейчас запрещена настройками группы.");
+                return;
+            }
 
             const sendButton = chatComposeForm.querySelector("button[type='submit']");
             if (sendButton) sendButton.disabled = true;
