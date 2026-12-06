@@ -1782,9 +1782,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (error) {
             console.error("Ошибка Telegram-функции:", error);
-
+            let serverMessage = data?.error;
+            if (!serverMessage && error.context?.clone) {
+                try {
+                    const responseBody = await error.context.clone().json();
+                    serverMessage = responseBody?.error;
+                } catch (_) {}
+            }
             throw new Error(
-                data?.error ||
+                serverMessage ||
                 error.message ||
                 "Не удалось связаться с сервером"
             );
