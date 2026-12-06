@@ -1959,3 +1959,63 @@ input:focus-visible {
 .chat-setting-danger:active {
     background: rgba(180, 45, 65, .22);
 }
+
+
+/* Compact chat layout: bring the conversation closer to the top bar */
+.chats-page {
+    padding-top: 8px;
+}
+
+#chat-conversation-view > .back-button {
+    margin-top: 0;
+    margin-bottom: 8px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+}
+
+.chat-conversation-heading {
+    padding-bottom: 9px;
+}
+
+.chat-conversation-title-row {
+    gap: 8px;
+}
+
+.chat-room-identity {
+    gap: 9px;
+}
+
+.chat-room-avatar {
+    flex-basis: 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+}
+
+.chat-room-heading-text h2 {
+    font-size: 16px;
+    line-height: 1.25;
+}
+
+.chat-room-heading-text p {
+    font-size: 10px;
+}
+
+.chat-room-actions {
+    gap: 5px;
+}
+
+.chat-header-button {
+    padding: 6px 8px;
+    font-size: 9px;
+}
+
+@media (max-width: 480px) {
+    .chats-page {
+        padding-top: 6px;
+    }
+
+    .chat-conversation-heading {
+        padding-bottom: 8px;
+    }
+}
