@@ -415,3 +415,21 @@ main {
 .schedule-slot:active {
     transform: scale(0.96);
 }
+/* Убираем голубую подсветку при нажатии */
+* {
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Убираем стандартную синюю обводку */
+button,
+a,
+input,
+textarea,
+select {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:focus,
+a:focus {
+    outline: none;
+}
