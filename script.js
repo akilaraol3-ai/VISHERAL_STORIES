@@ -450,7 +450,9 @@ document.addEventListener("DOMContentLoaded", function () {
         ];
         const englishRoots = [
             "fuck", "fck", "shit", "bitch", "dick", "cunt",
-            "asshole", "motherfucker", "bastard", "whore"
+            "asshole", "motherfucker", "bastard", "whore",
+            "hui", "huy", "pizd", "pizda", "ebat", "blya",
+            "suka", "nahui", "pohui", "zalupa", "pidor", "mudak"
         ];
 
         return russianRoots.some(root =>
