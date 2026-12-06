@@ -696,7 +696,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!item.deleted_at) bubble.classList.add("chat-message-longpress");
             const senderLine = document.createElement("div"); senderLine.className = "chat-message-sender-line";
             const sender = document.createElement("strong"); sender.className = "chat-message-sender"; sender.textContent = senderName; senderLine.appendChild(sender);
-            if (isStaffAdminRoom() && member) {
+            if (isStaffAdminRoom() && member && (["owner", "admin"].includes(currentRole) || item.sender_id === currentUser.id)) {
                 const isOwner = member.member_role === "owner"; const isAdmin = member.member_role === "admin";
                 const badgeText = isOwner ? (member.custom_tag || "Владелец") : isAdmin ? (member.custom_tag || "Администратор") : member.custom_tag;
                 if (badgeText) {
@@ -1331,7 +1331,9 @@ document.addEventListener("DOMContentLoaded", function () {
         const safeTag = escapeChatHtml(tag);
         const safeName = escapeChatHtml(profile.username || profile.pseudonym || "Участник");
         const safeRole = escapeChatHtml(displayRole);
-        const html = '<div class="chat-settings-card"><strong>' + safeName + '</strong><span class="chat-role-tag ' + (isOwner ? "owner" : isAdmin ? "admin" : "") + '">' + safeRole + '</span>' +
+        const canSeeStaffRole = ["owner", "admin"].includes(currentRole) || userId === currentUser?.id;
+        const roleBadge = canSeeStaffRole ? '<span class="chat-role-tag ' + (isOwner ? "owner" : isAdmin ? "admin" : "") + '">' + safeRole + '</span>' : "";
+        const html = '<div class="chat-settings-card"><strong>' + safeName + '</strong>' + roleBadge +
             (canEditTag ? '<label class="chat-settings-section-label" for="staff-member-tag">' + (isOwner ? "Твоя подпись в чате" : "Тег участника") + '</label><input id="staff-member-tag" class="chat-form-input" maxlength="32" placeholder="' + (isOwner ? "Например, Создатель" : "Например, Постоянный игрок") + '" value="' + safeTag + '"><p class="chat-subview-description">' + (isOwner ? "Это только отображаемая подпись. Роль и все права владельца останутся неизменными." : "Подпись будет отображаться рядом с именем в чате.") + '</p><button type="button" class="chat-primary-action" id="staff-member-tag-save">Сохранить тег</button>' :
             isAdmin ? '<p class="chat-subview-description">Тег администратора можно изменить только в разделе «Администрация».</p>' : '<p class="chat-subview-description">Тег участника может изменять только владелец группы.</p>') +
             (canRemoveStaffMembers() && !isOwner && (isStaffOwner() || member.member_role === "player") ? '<button type="button" class="chat-danger-action" id="staff-member-remove">Удалить из группы</button>' : '') + '</div>';
