@@ -259,8 +259,37 @@
         <a href="#">Мои игры</a>
         <a href="#">Профиль</a>
     </nav>
+<div class="auth-overlay" id="auth-overlay">
+    <div class="auth-box">
+        <div class="brand-mark">V</div>
+        <h2>VISHERAL STORIES</h2>
+        <p>Войди в свой аккаунт, чтобы продолжить.</p>
 
-    <script src="script.js"></script>
+        <form id="login-form">
+            <input
+                type="email"
+                id="login-email"
+                placeholder="Электронная почта"
+                required
+            >
+
+            <input
+                type="password"
+                id="login-password"
+                placeholder="Пароль"
+                required
+            >
+
+            <button type="submit" class="main-button">
+                Войти
+            </button>
+        </form>
+
+        <p id="auth-message"></p>
+    </div>
+</div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
 
 </body>
 </html>
