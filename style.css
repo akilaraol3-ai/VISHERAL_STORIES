@@ -17,9 +17,7 @@
     box-sizing: border-box;
 }
 
-html {
-    scroll-behavior: smooth;
-}
+html { scroll-behavior: smooth; }
 
 body {
     background: var(--background);
@@ -34,13 +32,11 @@ button {
     cursor: pointer;
 }
 
-/* Верхняя панель */
-
 .topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 22px 22px;
+    padding: 22px;
     border-bottom: 1px solid var(--border);
 }
 
@@ -74,8 +70,6 @@ button {
     font-size: 12px;
 }
 
-/* Главный экран */
-
 main {
     width: 100%;
     max-width: 700px;
@@ -101,9 +95,7 @@ main {
     font-weight: 700;
 }
 
-.welcome h1 span {
-    color: #c8b7ce;
-}
+.welcome h1 span { color: #c8b7ce; }
 
 .welcome-text {
     color: var(--muted);
@@ -113,11 +105,7 @@ main {
     max-width: 350px;
 }
 
-/* Главная карточка */
-
-.featured {
-    margin-bottom: 60px;
-}
+.featured { margin-bottom: 60px; }
 
 .section-label {
     color: var(--muted);
@@ -168,18 +156,11 @@ main {
     padding: 13px 19px;
     font-size: 12px;
     font-weight: 800;
-    transition: 0.2s;
 }
 
-.main-button:active {
-    transform: scale(0.96);
-}
+.main-button:active { transform: scale(0.96); }
 
-/* Каталог */
-
-.catalog {
-    padding-bottom: 30px;
-}
+.catalog { padding-bottom: 30px; }
 
 .section-heading {
     display: flex;
@@ -188,9 +169,7 @@ main {
     margin-bottom: 12px;
 }
 
-.section-heading h2 {
-    font-size: 25px;
-}
+.section-heading h2 { font-size: 25px; }
 
 .section-heading span {
     font-size: 9px;
@@ -203,8 +182,6 @@ main {
     margin-bottom: 23px;
 }
 
-/* Жанры */
-
 .genre-filters {
     display: flex;
     gap: 9px;
@@ -214,9 +191,7 @@ main {
     scrollbar-width: none;
 }
 
-.genre-filters::-webkit-scrollbar {
-    display: none;
-}
+.genre-filters::-webkit-scrollbar { display: none; }
 
 .genre-button {
     flex-shrink: 0;
@@ -236,11 +211,7 @@ main {
     font-weight: 800;
 }
 
-.genre-button:active {
-    transform: scale(0.95);
-}
-
-/* Карточки историй */
+.genre-button:active { transform: scale(0.95); }
 
 .stories-list {
     display: flex;
@@ -255,7 +226,10 @@ main {
     padding: 22px 20px;
     transition: 0.2s;
     animation: appear 0.3s ease;
+    cursor: pointer;
 }
+
+.story-card:active { transform: scale(0.98); }
 
 .story-card h3 {
     font-size: 19px;
@@ -280,18 +254,76 @@ main {
     width: 100%;
 }
 
-@keyframes appear {
-    from {
-        opacity: 0;
-        transform: translateY(8px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+/* Страница отдельной истории */
+
+#story-page {
+    padding-top: 25px;
+    animation: appear 0.3s ease;
 }
 
-/* Нижнее меню */
+.story-cover {
+    margin-top: 22px;
+    min-height: 270px;
+    padding: 28px 23px;
+    border: 1px solid var(--border);
+    border-radius: 23px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    background:
+        radial-gradient(ellipse at 80% 15%, rgba(167,135,180,0.3), transparent 55%),
+        linear-gradient(145deg, #33283a, #17131b);
+}
+
+.story-cover h1 {
+    font-size: 32px;
+    line-height: 1.2;
+    margin-top: 18px;
+}
+
+.story-information {
+    padding: 30px 3px;
+}
+
+.story-information h2 {
+    font-size: 21px;
+    margin-bottom: 12px;
+}
+
+.story-information > .welcome-text {
+    margin-top: 10px;
+}
+
+.story-extra {
+    margin-top: 28px;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+}
+
+.story-extra .section-label { margin-bottom: 8px; }
+
+.story-extra p:last-child {
+    font-size: 14px;
+    color: var(--text);
+}
+
+#booking-button {
+    width: 100%;
+    padding: 16px;
+    margin-top: 30px;
+}
+
+.story-reviews {
+    margin-top: 45px;
+    padding-top: 25px;
+    border-top: 1px solid var(--border);
+}
+
+.story-reviews .genre-button {
+    margin-top: 15px;
+}
 
 .bottom-nav {
     position: fixed;
@@ -313,29 +345,25 @@ main {
     color: #827a88;
     font-size: 10px;
     font-weight: 600;
-    transition: 0.2s;
 }
 
-.bottom-nav a.active {
-    color: #eee1f2;
-}
+.bottom-nav a.active { color: #eee1f2; }
 
-/* Небольшие экраны */
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
 
 @media (max-width: 380px) {
-    main {
-        padding: 0 16px;
-    }
-
-    .welcome {
-        padding-top: 42px;
-    }
-
-    .story-card {
-        padding: 19px 17px;
-    }
-
-    .bottom-nav a {
-        font-size: 9px;
-    }
+    main { padding: 0 16px; }
+    .welcome { padding-top: 42px; }
+    .story-card { padding: 19px 17px; }
+    .bottom-nav a { font-size: 9px; }
+    .story-cover h1 { font-size: 27px; }
 }
