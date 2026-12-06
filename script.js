@@ -271,18 +271,14 @@ document.addEventListener("DOMContentLoaded", function () {
         currentChatRoomType = room.room_type;
         currentChatRoom = room;
         const finishButton = document.getElementById("finish-session-chat-button");
-        const canManageRoom = ["owner", "admin"].includes(currentRole);
-        const canSeeMembers = canManageRoom || (currentRole === "actor" && room.room_type === "actors");
-        const membersButton = document.getElementById("chat-members-button");
-        const settingsButton = document.getElementById("chat-room-settings-button");
-        if (membersButton) membersButton.style.display = canSeeMembers ? "inline-flex" : "none";
-        if (settingsButton) settingsButton.style.display = canManageRoom ? "inline-flex" : "none";
         if (finishButton) {
             finishButton.style.display =
                 room.room_type === "session" && ["owner", "admin"].includes(currentRole)
-                    ? "inline-flex"
+                    ? "flex"
                     : "none";
         }
+        const infoTitle = document.getElementById("chat-group-info-title");
+        if (infoTitle) infoTitle.textContent = room.title;
         if (chatListView) chatListView.style.display = "none";
         if (chatConversationView) chatConversationView.style.display = "flex";
         document.getElementById("chat-room-title").textContent = room.title;
@@ -691,10 +687,8 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!canSee) return;
 
         const list = document.getElementById("chat-members-list");
-        const modal = document.getElementById("chat-members-modal");
-        if (!list || !modal) return;
+        if (!list) return;
         list.textContent = "Загружаем участников…";
-        modal.style.display = "flex";
 
         const { data: members, error } = await supabaseClient
             .from("chat_members")
@@ -736,21 +730,38 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    const roomSettingsButton = document.getElementById("chat-room-settings-button");
-    if (roomSettingsButton) {
-        roomSettingsButton.addEventListener("click", function () {
-            if (!["owner", "admin"].includes(currentRole)) return;
-            const modal = document.getElementById("chat-room-settings-modal");
+    const groupInfoTrigger = document.getElementById("chat-group-info-trigger");
+    if (groupInfoTrigger) {
+        const openGroupInfo = function () {
+            if (!currentChatRoom) return;
+            const modal = document.getElementById("chat-group-info-modal");
+            const canManage = ["owner", "admin"].includes(currentRole);
+            const canSeeMembers = canManage ||
+                (currentRole === "actor" && currentChatRoomType === "actors");
+            const appearanceSection = document.getElementById("chat-group-appearance-section");
+            const membersSection = document.getElementById("chat-group-members-section");
             const removeAvatar = document.getElementById("chat-remove-avatar");
             const removeWallpaper = document.getElementById("chat-remove-wallpaper");
-            if (removeAvatar) removeAvatar.style.display = currentChatRoom?.avatar_path ? "block" : "none";
-            if (removeWallpaper) removeWallpaper.style.display = currentChatRoom?.wallpaper_path ? "block" : "none";
+            const infoTitle = document.getElementById("chat-group-info-title");
+            if (infoTitle) infoTitle.textContent = currentChatRoom.title || "Информация о группе";
+            if (appearanceSection) appearanceSection.style.display = canManage ? "block" : "none";
+            if (membersSection) membersSection.style.display = canSeeMembers ? "block" : "none";
+            if (removeAvatar) removeAvatar.style.display = currentChatRoom.avatar_path ? "block" : "none";
+            if (removeWallpaper) removeWallpaper.style.display = currentChatRoom.wallpaper_path ? "block" : "none";
             if (modal) modal.style.display = "flex";
+            if (canSeeMembers) loadChatMembers();
+        };
+        groupInfoTrigger.addEventListener("click", openGroupInfo);
+        groupInfoTrigger.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                openGroupInfo();
+            }
         });
     }
-    const closeRoomSettings = document.getElementById("chat-room-settings-close");
-    if (closeRoomSettings) closeRoomSettings.addEventListener("click", function () {
-        document.getElementById("chat-room-settings-modal").style.display = "none";
+    const closeGroupInfo = document.getElementById("chat-group-info-close");
+    if (closeGroupInfo) closeGroupInfo.addEventListener("click", function () {
+        document.getElementById("chat-group-info-modal").style.display = "none";
     });
 
     const avatarFileInput = document.getElementById("chat-avatar-file");
@@ -818,12 +829,7 @@ document.addEventListener("DOMContentLoaded", function () {
         deleteChatRoomImage("wallpaper");
     });
 
-    const membersButton = document.getElementById("chat-members-button");
-    if (membersButton) membersButton.addEventListener("click", loadChatMembers);
-    const closeMembers = document.getElementById("chat-members-close");
-    if (closeMembers) closeMembers.addEventListener("click", function () {
-        document.getElementById("chat-members-modal").style.display = "none";
-    });
+
 
     const chatComposeForm = document.getElementById("chat-compose-form");
     if (chatComposeForm) {
