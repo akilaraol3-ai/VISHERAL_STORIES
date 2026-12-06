@@ -96,7 +96,10 @@ document.addEventListener("DOMContentLoaded", function () {
     function showPage(page) {
         if (!page) return;
 
-        if (page !== chatsPage) stopChatRealtime();
+        if (page !== chatsPage) {
+            stopChatRealtime();
+            document.body.classList.remove("chat-conversation-active");
+        }
 
         [homePage, storyPage, profilePage, ownerPanelPage, chatsPage].forEach(function (item) {
             if (item) item.style.display = "none";
@@ -182,6 +185,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         stopChatRealtime();
         currentChatRoomId = null;
+        document.body.classList.remove("chat-conversation-active");
 
         showPage(chatsPage);
         chatsPage.style.display = "block";
@@ -286,6 +290,7 @@ document.addEventListener("DOMContentLoaded", function () {
             room.room_type === "session" ? "Игровая сессия" :
             room.room_type === "actors" ? "Актёрский состав" : "Владелец и администрация";
         showPage(chatsPage);
+        document.body.classList.add("chat-conversation-active");
         await applyChatRoomAppearance(room);
         await loadChatMessages(room.id);
         subscribeToChat(room.id);
@@ -738,8 +743,12 @@ document.addEventListener("DOMContentLoaded", function () {
             const canManage = ["owner", "admin"].includes(currentRole);
             const canSeeMembers = canManage ||
                 (currentRole === "actor" && currentChatRoomType === "actors");
+            const renameSection = document.getElementById("chat-group-rename-section");
+            const renameInput = document.getElementById("chat-room-rename-input");
             const appearanceSection = document.getElementById("chat-group-appearance-section");
             const membersSection = document.getElementById("chat-group-members-section");
+            if (renameSection) renameSection.style.display = canManage ? "block" : "none";
+            if (renameInput) renameInput.value = currentChatRoom.title || "";
             const removeAvatar = document.getElementById("chat-remove-avatar");
             const removeWallpaper = document.getElementById("chat-remove-wallpaper");
             const infoTitle = document.getElementById("chat-group-info-title");
@@ -762,6 +771,43 @@ document.addEventListener("DOMContentLoaded", function () {
     const closeGroupInfo = document.getElementById("chat-group-info-close");
     if (closeGroupInfo) closeGroupInfo.addEventListener("click", function () {
         document.getElementById("chat-group-info-modal").style.display = "none";
+    });
+
+
+    const renameChatButton = document.getElementById("chat-room-rename-save");
+    if (renameChatButton) renameChatButton.addEventListener("click", async function () {
+        if (!currentChatRoom || !currentChatRoomId || !["owner", "admin"].includes(currentRole)) return;
+        const input = document.getElementById("chat-room-rename-input");
+        const newTitle = (input?.value || "").trim();
+        if (!newTitle) {
+            alert("Введи название чата.");
+            input?.focus();
+            return;
+        }
+        if (newTitle.length > 80) {
+            alert("Название чата должно быть не длиннее 80 символов.");
+            return;
+        }
+        renameChatButton.disabled = true;
+        const { data: updated, error } = await supabaseClient
+            .from("chat_rooms")
+            .update({ title: newTitle })
+            .eq("id", currentChatRoomId)
+            .select("id, title")
+            .maybeSingle();
+        renameChatButton.disabled = false;
+        if (error || !updated) {
+            console.error("Не удалось переименовать чат:", error);
+            alert("Не удалось изменить название чата. Проверь права доступа и попробуй ещё раз.");
+            return;
+        }
+        currentChatRoom.title = updated.title;
+        const headerTitle = document.getElementById("chat-room-title");
+        const infoTitle = document.getElementById("chat-group-info-title");
+        if (headerTitle) headerTitle.textContent = updated.title;
+        if (infoTitle) infoTitle.textContent = updated.title;
+        alert("Название чата изменено.");
+        await loadChatRooms();
     });
 
     const avatarFileInput = document.getElementById("chat-avatar-file");
@@ -894,6 +940,7 @@ document.addEventListener("DOMContentLoaded", function () {
             currentChatRoomId = null;
             currentChatRoomType = null;
             currentChatRoom = null;
+            document.body.classList.remove("chat-conversation-active");
             if (chatMessages) chatMessages.textContent = "";
             if (chatConversationView) chatConversationView.style.display = "none";
             if (chatListView) chatListView.style.display = "block";
@@ -910,6 +957,7 @@ document.addEventListener("DOMContentLoaded", function () {
             currentChatRoomId = null;
             currentChatRoomType = null;
             currentChatRoom = null;
+            document.body.classList.remove("chat-conversation-active");
             if (chatConversationView) chatConversationView.style.display = "none";
             if (chatListView) chatListView.style.display = "block";
             loadChatRooms();
