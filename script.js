@@ -21,6 +21,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const storyPage = document.getElementById("story-page");
     const profilePage = document.getElementById("profile-page");
     const ownerPanelPage = document.getElementById("owner-panel-page");
+    const ownerUsersPage = document.getElementById("owner-users-page");
+    let ownerUsersCache = [];
+    let lastSeenWriteAt = 0;
     const chatsPage = document.getElementById("chats-page");
     const chatRoomsList = document.getElementById("chat-rooms-list");
     const chatListView = document.getElementById("chat-list-view");
@@ -111,7 +114,7 @@ document.addEventListener("DOMContentLoaded", function () {
             setChatTopbarHidden(false);
         }
 
-        [homePage, storyPage, profilePage, ownerPanelPage, chatsPage].forEach(function (item) {
+        [homePage, storyPage, profilePage, ownerPanelPage, ownerUsersPage, chatsPage].forEach(function (item) {
             if (item) item.style.display = "none";
         });
 
@@ -141,6 +144,121 @@ document.addEventListener("DOMContentLoaded", function () {
     function showOwnerPanel() {
         if (!currentUser || currentRole !== "owner") return;
         showPage(ownerPanelPage);
+    }
+
+    function getLastSeenLabel(value) {
+        if (!value) return "Активность начнёт записываться после обновления";
+        const time = new Date(value).getTime();
+        if (!Number.isFinite(time)) return "Нет данных";
+        const diff = Date.now() - time;
+        const day = 24 * 60 * 60 * 1000;
+        if (diff < day && new Date(value).toDateString() === new Date().toDateString()) return "Заходил сегодня";
+        if (diff < 2 * day) return "Заходил вчера";
+        if (diff < 7 * day) return "Заходил на этой неделе";
+        if (diff < 30 * day) return "Не заходил " + Math.floor(diff / day) + " дн.";
+        return "Последний вход: " + new Date(value).toLocaleDateString("ru-RU");
+    }
+
+    async function loadOwnerUsers() {
+        if (!currentUser || currentRole !== "owner") return;
+        const list = document.getElementById("owner-users-list");
+        const search = document.getElementById("owner-users-search");
+        if (list) list.innerHTML = '<p class="chat-empty-state">Загружаем пользователей…</p>';
+
+        const [profilesResult, rolesResult] = await Promise.all([
+            supabaseClient.from("profiles")
+                .select("id, username, pseudonym, telegram_id, telegram_username, role, created_at, last_seen_at")
+                .order("created_at", { ascending: false }),
+            supabaseClient.from("user_roles").select("user_id, role")
+        ]);
+        if (profilesResult.error || rolesResult.error) {
+            console.error("Не удалось загрузить список пользователей:", profilesResult.error || rolesResult.error);
+            if (list) list.innerHTML = '<p class="chat-empty-state">Не удалось загрузить пользователей. Проверь подключение и попробуй ещё раз.</p>';
+            return;
+        }
+
+        const roleMap = new Map((rolesResult.data || []).map(item => [item.user_id, item.role]));
+        ownerUsersCache = (profilesResult.data || []).map(profile => ({
+            ...profile,
+            effective_role: roleMap.get(profile.id) || profile.role || "user"
+        }));
+        const total = ownerUsersCache.length;
+        const countText = "(" + total + ")";
+        const count = document.getElementById("owner-users-count");
+        const pageCount = document.getElementById("owner-users-page-count");
+        if (count) count.textContent = countText;
+        if (pageCount) pageCount.textContent = countText;
+        renderOwnerUsers(search ? search.value : "");
+    }
+
+    function renderOwnerUsers(query) {
+        const list = document.getElementById("owner-users-list");
+        const resultCount = document.getElementById("owner-users-result-count");
+        if (!list) return;
+        const normalized = String(query || "").trim().toLowerCase().replace(/^@/, "");
+        const filtered = ownerUsersCache.filter(user => {
+            const values = [user.username, user.pseudonym, user.telegram_username, user.telegram_id, user.id]
+                .filter(value => value !== null && value !== undefined)
+                .map(value => String(value).toLowerCase());
+            return !normalized || values.some(value => value.includes(normalized));
+        });
+        if (resultCount) resultCount.textContent = "Найдено: " + filtered.length + " из " + ownerUsersCache.length;
+        list.textContent = "";
+        if (!filtered.length) {
+            const empty = document.createElement("p");
+            empty.className = "chat-empty-state";
+            empty.textContent = normalized ? "Ничего не найдено." : "Пока нет зарегистрированных пользователей.";
+            list.appendChild(empty);
+            return;
+        }
+        const roleNames = { owner: "Владелец", admin: "Администратор", actor: "Актёр", user: "Игрок" };
+        filtered.forEach(user => {
+            const card = document.createElement("article");
+            card.className = "owner-user-card";
+            const avatar = document.createElement("span");
+            avatar.className = "owner-user-avatar";
+            avatar.textContent = (user.username || user.pseudonym || "У").trim().charAt(0).toUpperCase();
+            const info = document.createElement("span");
+            info.className = "owner-user-info";
+            const name = document.createElement("strong");
+            name.textContent = user.username || user.pseudonym || "Без ника";
+            const telegram = document.createElement("small");
+            telegram.textContent = user.telegram_username ? "@" + user.telegram_username : "Telegram ID: " + (user.telegram_id || "не указан");
+            const activity = document.createElement("small");
+            activity.className = "owner-user-activity";
+            activity.textContent = getLastSeenLabel(user.last_seen_at);
+            const role = document.createElement("span");
+            role.className = "owner-user-role";
+            role.textContent = roleNames[user.effective_role] || "Игрок";
+            info.append(name, telegram, activity);
+            card.append(avatar, info, role);
+            card.addEventListener("click", () => showOwnerUserDetails(user));
+            list.appendChild(card);
+        });
+    }
+
+    function showOwnerUserDetails(user) {
+        const roleNames = { owner: "Владелец", admin: "Администратор", actor: "Актёр", user: "Игрок" };
+        const telegramText = user.telegram_username ? "@" + user.telegram_username : "Не указан";
+        const details = [
+            "Игровой ник: " + (user.username || user.pseudonym || "не указан"),
+            "Telegram: " + telegramText,
+            "Telegram ID: " + (user.telegram_id || "не указан"),
+            "Роль: " + (roleNames[user.effective_role] || "Игрок"),
+            "Регистрация: " + new Date(user.created_at).toLocaleDateString("ru-RU"),
+            getLastSeenLabel(user.last_seen_at),
+            "ID аккаунта: " + user.id
+        ].join("\\n");
+        alert(details + "\\n\\nУправление ограничениями, наградами, предупреждениями и блокировкой подключим следующим этапом.");
+    }
+
+    async function markCurrentUserActive() {
+        if (!currentUser || Date.now() - lastSeenWriteAt < 120000) return;
+        lastSeenWriteAt = Date.now();
+        const { error } = await supabaseClient.from("profiles")
+            .update({ last_seen_at: new Date().toISOString() })
+            .eq("id", currentUser.id);
+        if (error) console.warn("Не удалось обновить время последней активности:", error.message);
     }
 
     // =====================================
@@ -1206,6 +1324,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         currentUser = user;
         currentRole = roleRecord?.role || "user";
+        markCurrentUserActive();
 
         // Сразу выставляем видимость по уже подтверждённой роли.
         const chatsNavButton = document.getElementById("chats-nav-button");
@@ -1812,6 +1931,30 @@ document.addEventListener("DOMContentLoaded", function () {
     if (ownerPanelBack) {
         ownerPanelBack.addEventListener("click", showProfile);
     }
+
+    const ownerUsersOpen = document.getElementById("owner-users-open");
+    if (ownerUsersOpen) {
+        ownerUsersOpen.addEventListener("click", async function () {
+            if (!currentUser || currentRole !== "owner") return;
+            showPage(ownerUsersPage);
+            await loadOwnerUsers();
+        });
+    }
+
+    const ownerUsersBack = document.getElementById("owner-users-back");
+    if (ownerUsersBack) ownerUsersBack.addEventListener("click", showOwnerPanel);
+
+    const ownerUsersSearch = document.getElementById("owner-users-search");
+    if (ownerUsersSearch) {
+        ownerUsersSearch.addEventListener("input", function () {
+            renderOwnerUsers(ownerUsersSearch.value);
+        });
+    }
+
+    document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) markCurrentUserActive();
+    });
+    window.addEventListener("focus", markCurrentUserActive);
 
     const editProfileButton = document.getElementById("edit-profile-button");
 
