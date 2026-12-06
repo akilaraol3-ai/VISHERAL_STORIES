@@ -80,7 +80,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const storyId = card.getAttribute("data-story");
             const story = stories[storyId];
-
+currentStoryId = storyId;
             if (!story) return;
 
             document.getElementById("detail-title").textContent = story.title;
@@ -119,18 +119,59 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // Временные кнопки
 
-    document.querySelector(".profile-button").addEventListener("click", function () {
-        alert("Профиль скоро появится!");
+// Запись на игру
+
+let currentStoryId = null;
+
+document.getElementById("booking-button").addEventListener("click", function () {
+    storyPage.style.display = "none";
+    homePage.style.display = "block";
+
+    document.getElementById("schedule").scrollIntoView({
+        behavior: "smooth"
+    });
+});
+
+// Выбор свободного времени
+
+document.querySelectorAll(".schedule-slot").forEach(function (slot) {
+
+    slot.addEventListener("click", function () {
+
+        if (!currentStoryId) {
+            alert("Сначала выбери историю в каталоге!");
+
+            document.getElementById("catalog").scrollIntoView({
+                behavior: "smooth"
+            });
+
+            return;
+        }
+
+        const day = slot.getAttribute("data-day");
+        const time = "18:00";
+
+        alert(
+            "Выбрано время: " + day + ", " + time +
+            "\nИстория: " +
+            stories[currentStoryId].title +
+            "\n\nНастоящая запись появится после подключения системы бронирования."
+        );
     });
 
-    document.getElementById("booking-button").addEventListener("click", function () {
-        alert("Расписание и запись скоро появятся!");
-    });
+});
 
-    document.getElementById("reviews-button").addEventListener("click", function () {
-        alert("Отзывы появятся после первых прохождений!");
-    });
+// Профиль
+
+document.querySelector(".profile-button").addEventListener("click", function () {
+    alert("Профиль скоро появится!");
+});
+
+// Отзывы
+
+document.getElementById("reviews-button").addEventListener("click", function () {
+    alert("Отзывы появятся после первых прохождений!");
+});
 
 });
