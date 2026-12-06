@@ -93,12 +93,21 @@ document.addEventListener("DOMContentLoaded", function () {
     // 4. СТРАНИЦЫ
     // =====================================
 
+    function setChatTopbarHidden(hidden) {
+        const topbar = document.getElementById("app-topbar");
+        if (topbar) {
+            if (hidden) topbar.style.setProperty("display", "none", "important");
+            else topbar.style.removeProperty("display");
+        }
+    }
+
     function showPage(page) {
         if (!page) return;
 
         if (page !== chatsPage) {
             stopChatRealtime();
             document.body.classList.remove("chat-conversation-active");
+            setChatTopbarHidden(false);
         }
 
         [homePage, storyPage, profilePage, ownerPanelPage, chatsPage].forEach(function (item) {
@@ -291,6 +300,7 @@ document.addEventListener("DOMContentLoaded", function () {
             room.room_type === "actors" ? "Актёрский состав" : "Владелец и администрация";
         showPage(chatsPage);
         document.body.classList.add("chat-conversation-active");
+        setChatTopbarHidden(true);
         await applyChatRoomAppearance(room);
         await loadChatMessages(room.id);
         subscribeToChat(room.id);
@@ -941,6 +951,7 @@ document.addEventListener("DOMContentLoaded", function () {
             currentChatRoomType = null;
             currentChatRoom = null;
             document.body.classList.remove("chat-conversation-active");
+            setChatTopbarHidden(false);
             if (chatMessages) chatMessages.textContent = "";
             if (chatConversationView) chatConversationView.style.display = "none";
             if (chatListView) chatListView.style.display = "block";
@@ -958,6 +969,7 @@ document.addEventListener("DOMContentLoaded", function () {
             currentChatRoomType = null;
             currentChatRoom = null;
             document.body.classList.remove("chat-conversation-active");
+            setChatTopbarHidden(false);
             if (chatConversationView) chatConversationView.style.display = "none";
             if (chatListView) chatListView.style.display = "block";
             loadChatRooms();
