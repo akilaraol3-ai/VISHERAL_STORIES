@@ -8,21 +8,23 @@ document.addEventListener("DOMContentLoaded", function () {
     const SUPABASE_URL = "https://dmrdicmbqkymxlmyztau.supabase.co";
     const SUPABASE_KEY = "sb_publishable_DYp1cVFq26YDwg0OYJlBZQ_A29DK0mS";
 
+    if (!window.supabase) {
+        alert("Не удалось загрузить Supabase. Обнови приложение.");
+        return;
+    }
+
     const supabaseClient = window.supabase.createClient(
         SUPABASE_URL,
         SUPABASE_KEY
     );
 
     // =====================================
-    // 2. СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+    // 2. ЭЛЕМЕНТЫ И СОСТОЯНИЕ
     // =====================================
 
     const homePage = document.getElementById("home-page");
     const storyPage = document.getElementById("story-page");
     const profilePage = document.getElementById("profile-page");
-    const authOverlay = document.getElementById("auth-overlay");
-    const authForm = document.getElementById("login-form");
-    const authMessage = document.getElementById("auth-message");
 
     let currentStoryId = null;
     let currentUser = null;
@@ -76,7 +78,7 @@ document.addEventListener("DOMContentLoaded", function () {
     };
 
     // =====================================
-    // 4. СТРАНИЦЫ
+    // 4. ПЕРЕКЛЮЧЕНИЕ СТРАНИЦ
     // =====================================
 
     function showPage(page) {
@@ -103,31 +105,73 @@ document.addEventListener("DOMContentLoaded", function () {
     // 5. ОКНО АВТОРИЗАЦИИ
     // =====================================
 
-    function showAuth(message) {
-        if (authOverlay) {
-            authOverlay.style.display = "flex";
-        }
+    function createAuthOverlay() {
+        let overlay = document.getElementById("auth-overlay");
 
-        if (authMessage && message) {
-            authMessage.textContent = message;
-        }
+        if (overlay) return overlay;
+
+        overlay = document.createElement("div");
+        overlay.id = "auth-overlay";
+
+        overlay.style.cssText = `
+            position: fixed;
+            inset: 0;
+            z-index: 99990;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 22px;
+            background: rgba(16, 14, 18, 0.97);
+            color: #f5f2f7;
+            font-family: Manrope, sans-serif;
+        `;
+
+        overlay.innerHTML = `
+            <div style="
+                width: 100%;
+                max-width: 380px;
+                padding: 30px 24px;
+                border-radius: 20px;
+                border: 1px solid rgba(255,255,255,0.12);
+                background: #1b1820;
+                text-align: center;
+            ">
+                <div style="
+                    font-size: 30px;
+                    margin-bottom: 18px;
+                    color: #d7cbdc;
+                ">V</div>
+
+                <h2 style="margin-bottom: 12px;">
+                    VISHERAL STORIES
+                </h2>
+
+                <p id="auth-message" style="
+                    color: #a39ba9;
+                    font-size: 13px;
+                    line-height: 1.7;
+                "></p>
+            </div>
+        `;
+
+        document.body.appendChild(overlay);
+        return overlay;
+    }
+
+    function showAuth(message) {
+        const overlay = createAuthOverlay();
+        const text = overlay.querySelector("#auth-message");
+
+        text.textContent = message;
+        overlay.style.display = "flex";
     }
 
     function hideAuth() {
-        if (authOverlay) {
-            authOverlay.style.display = "none";
+        const overlay = document.getElementById("auth-overlay");
+
+        if (overlay) {
+            overlay.style.display = "none";
         }
-    }
-
-    if (authForm) {
-        authForm.addEventListener("submit", function (event) {
-            event.preventDefault();
-
-            if (authMessage) {
-                authMessage.textContent =
-                    "Вход доступен через Telegram. Открой приложение из бота.";
-            }
-        });
     }
 
     // =====================================
@@ -145,11 +189,6 @@ document.addEventListener("DOMContentLoaded", function () {
             );
 
             if (script) {
-                if (window.Telegram && window.Telegram.WebApp) {
-                    resolve();
-                    return;
-                }
-
                 script.addEventListener("load", resolve, { once: true });
                 script.addEventListener("error", resolve, { once: true });
                 return;
@@ -166,7 +205,30 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =====================================
-    // 7. АВТОРИЗАЦИЯ ЧЕРЕЗ TELEGRAM
+    // 7. ПОЛУЧЕНИЕ ДАННЫХ TELEGRAM
+    // =====================================
+
+    function getTelegramUser(initData) {
+        try {
+            const telegramApp = window.Telegram?.WebApp;
+
+            if (telegramApp?.initDataUnsafe?.user) {
+                return telegramApp.initDataUnsafe.user;
+            }
+
+            const params = new URLSearchParams(initData);
+            const userData = params.get("user");
+
+            return userData ? JSON.parse(userData) : null;
+
+        } catch (error) {
+            console.error("Ошибка получения Telegram-пользователя:", error);
+            return null;
+        }
+    }
+
+    // =====================================
+    // 8. АВТОРИЗАЦИЯ ЧЕРЕЗ TELEGRAM
     // =====================================
 
     async function loginWithTelegram(initData) {
@@ -200,9 +262,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 type: "magiclink"
             });
 
-        if (authError) {
-            throw authError;
-        }
+        if (authError) throw authError;
 
         if (!authData.user) {
             throw new Error("Не удалось получить аккаунт пользователя");
@@ -212,30 +272,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =====================================
-    // 8. ПОЛУЧЕНИЕ ДАННЫХ TELEGRAM
-    // =====================================
-
-    function getTelegramUser(initData) {
-        try {
-            const telegramApp = window.Telegram?.WebApp;
-
-            if (telegramApp?.initDataUnsafe?.user) {
-                return telegramApp.initDataUnsafe.user;
-            }
-
-            const params = new URLSearchParams(initData);
-            const userData = params.get("user");
-
-            return userData ? JSON.parse(userData) : null;
-
-        } catch (error) {
-            console.error("Не удалось получить данные Telegram:", error);
-            return null;
-        }
-    }
-
-    // =====================================
-    // 9. ПРОФИЛЬ И РОЛЬ
+    // 9. ПРОФИЛЬ ПОЛЬЗОВАТЕЛЯ
     // =====================================
 
     async function loadUserData(user) {
@@ -247,7 +284,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 .maybeSingle();
 
         if (error) {
-            console.error("Ошибка загрузки профиля:", error.message);
+            console.error("Ошибка загрузки профиля:", error);
             throw new Error("Не удалось загрузить профиль");
         }
 
@@ -264,8 +301,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function updateProfileDisplay(profile) {
-        const username = profile.username || "Участник";
-
         const profileName =
             document.querySelector(".profile-header h2");
 
@@ -273,7 +308,7 @@ document.addEventListener("DOMContentLoaded", function () {
             document.querySelector(".profile-header p");
 
         if (profileName) {
-            profileName.textContent = username;
+            profileName.textContent = profile.username || "Участник";
         }
 
         const roleNames = {
@@ -321,11 +356,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 box-sizing: border-box;
                 border: 1px solid rgba(190, 170, 230, 0.22);
                 border-radius: 22px;
-                background: linear-gradient(
-                    145deg,
-                    #211b32,
-                    #15121f 75%
-                );
+                background: linear-gradient(145deg, #211b32, #15121f 75%);
                 box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
                 text-align: center;
                 color: #eee9f7;
@@ -413,7 +444,9 @@ document.addEventListener("DOMContentLoaded", function () {
         return new Promise(function (resolve) {
             createPseudonymStyles();
 
-            const oldOverlay = document.getElementById("pseudonym-overlay");
+            const oldOverlay =
+                document.getElementById("pseudonym-overlay");
+
             if (oldOverlay) oldOverlay.remove();
 
             const overlay = document.createElement("div");
@@ -484,6 +517,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 button.disabled = true;
                 button.textContent = "Сохраняем...";
                 hint.textContent = "";
+                hint.classList.remove("pseudonym-error");
 
                 try {
                     const { data, error } = await supabaseClient
@@ -513,46 +547,40 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =====================================
-    // 11. ПРОВЕРКА: НУЖЕН ЛИ ПСЕВДОНИМ
+    // 11. ПРОВЕРКА ПСЕВДОНИМА
     // =====================================
 
     async function ensurePseudonym(user, initData, profile) {
-        // Владельцу и администраторам окно не показываем.
         if (profile.role === "owner" || profile.role === "admin") {
             return profile;
         }
 
         const telegramUser = getTelegramUser(initData);
 
-        if (!telegramUser) {
-            return profile;
-        }
+        if (!telegramUser) return profile;
 
         const telegramUsername = telegramUser.username || "";
         const telegramFirstName = telegramUser.first_name || "";
         const savedUsername = profile.username || "";
 
-        // При регистрации сервер временно записывает имя Telegram.
-        // Если оно всё ещё стоит в профиле, значит псевдоним
-        // пользователь ещё не выбирал.
         const needsPseudonym =
             !savedUsername ||
             savedUsername === telegramUsername ||
             savedUsername === telegramFirstName ||
             savedUsername === "user";
 
-        if (!needsPseudonym) {
-            return profile;
-        }
+        if (!needsPseudonym) return profile;
 
         return await showPseudonymWindow(user);
     }
 
     // =====================================
-    // 12. ПРОВЕРКА ТЕКУЩЕГО TELEGRAM-АККАУНТА
+    // 12. ПРОВЕРКА TELEGRAM-АККАУНТА
     // =====================================
 
     async function checkSession() {
+        if (telegramAuthInProgress) return;
+
         telegramAuthInProgress = true;
         currentUser = null;
         currentRole = "user";
@@ -566,24 +594,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (telegramApp && telegramApp.ready) {
                 telegramApp.ready();
+                telegramApp.expand();
             }
 
             const initData = telegramApp?.initData;
 
             if (!initData) {
-                const { data } =
-                    await supabaseClient.auth.getSession();
-
-                if (data.session) {
-                    await supabaseClient.auth.signOut({
-                        scope: "local"
-                    });
-                }
-
                 showAuth(
                     "Открой VISHERAL STORIES через Telegram-бота."
                 );
-
                 return;
             }
 
@@ -591,19 +610,20 @@ document.addEventListener("DOMContentLoaded", function () {
                 await supabaseClient.auth.getSession();
 
             if (sessionData.session) {
-                await supabaseClient.auth.signOut({
-                    scope: "local"
-                });
+                const { error: signOutError } =
+                    await supabaseClient.auth.signOut({
+                        scope: "local"
+                    });
+
+                if (signOutError) throw signOutError;
             }
 
             const user = await loginWithTelegram(initData);
 
             let profile = await loadUserData(user);
 
-            // Для нового пользователя показываем окно псевдонима.
             profile = await ensurePseudonym(user, initData, profile);
 
-            // Обновляем имя в профиле после сохранения.
             updateProfileDisplay(profile);
 
             hideAuth();
@@ -615,7 +635,9 @@ document.addEventListener("DOMContentLoaded", function () {
             currentUser = null;
             currentRole = "user";
 
-            showAuth(error.message || "Ошибка авторизации");
+            showAuth(
+                error.message || "Не удалось выполнить вход."
+            );
 
         } finally {
             telegramAuthInProgress = false;
@@ -623,23 +645,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =====================================
-    // 13. ОТСЛЕЖИВАНИЕ СЕССИИ
-    // =====================================
-
-    supabaseClient.auth.onAuthStateChange(function (event, session) {
-        if (telegramAuthInProgress) return;
-
-        if (event === "SIGNED_OUT") {
-            currentUser = null;
-            currentRole = "user";
-            showAuth("Открой приложение через Telegram.");
-        }
-    });
-
-    checkSession();
-
-    // =====================================
-    // 14. ФИЛЬТРАЦИЯ ЖАНРОВ
+    // 13. ФИЛЬТРАЦИЯ ЖАНРОВ
     // =====================================
 
     const genreButtons = document.querySelectorAll(
@@ -668,7 +674,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // =====================================
-    // 15. ОТКРЫТИЕ ИСТОРИЙ
+    // 14. ОТКРЫТИЕ ИСТОРИЙ
     // =====================================
 
     storyCards.forEach(function (card) {
@@ -691,7 +697,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // =====================================
-    // 16. КНОПКИ НАЗАД И КАТАЛОГ
+    // 15. КНОПКИ НАЗАД
     // =====================================
 
     const backToCatalog =
@@ -714,8 +720,12 @@ document.addEventListener("DOMContentLoaded", function () {
         backToHome.addEventListener("click", showHome);
     }
 
+    // =====================================
+    // 16. КНОПКА СМОТРЕТЬ ИСТОРИИ
+    // =====================================
+
     const storiesButton =
-        document.querySelector(".main-button");
+        document.querySelector(".featured-content .main-button");
 
     if (storiesButton) {
         storiesButton.addEventListener("click", function () {
@@ -726,7 +736,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =====================================
-    // 17. ЗАПИСЬ НА ИГРУ — ДЕМО
+    // 17. ЗАПИСЬ НА ИГРУ — ПОКА ДЕМО
     // =====================================
 
     const bookingButton =
@@ -830,5 +840,11 @@ document.addEventListener("DOMContentLoaded", function () {
             alert("Отзывы появятся после первых прохождений!");
         });
     }
+
+    // =====================================
+    // 21. ЗАПУСК
+    // =====================================
+
+    checkSession();
 
 });
