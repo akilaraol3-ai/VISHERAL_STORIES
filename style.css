@@ -1750,3 +1750,42 @@ input:focus-visible {
 .chat-compose-form button:disabled {
     opacity: .5;
 }
+
+
+/* OWNER BUTTON — FORCE CONSISTENT CENTERING */
+#profile-page .profile-header #owner-panel-button {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    max-width: 280px !important;
+    min-height: 48px !important;
+    margin: 14px auto 0 !important;
+    padding: 0 16px !important;
+    box-sizing: border-box !important;
+    float: none !important;
+    position: relative !important;
+    inset: auto !important;
+    transform: none;
+    text-align: center !important;
+    text-indent: 0 !important;
+    white-space: normal !important;
+    line-height: 1.35 !important;
+    font-size: 13px !important;
+    letter-spacing: 0 !important;
+    font-weight: 700 !important;
+    border-radius: 14px !important;
+}
+
+.bottom-nav a {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    text-align: center;
+    white-space: nowrap;
+    font-size: 9px;
+}
+
+.chats-page {
+    display: none;
+}
