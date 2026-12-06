@@ -2379,3 +2379,63 @@ body:has(#chat-conversation-view[style*="display: flex"]) > #app-topbar {
     min-width: 0 !important;
     max-width: 100% !important;
 }
+
+
+/* Обновлённая шапка переписки: отдельный возврат и кликабельная карточка группы */
+#chat-conversation-view > .chat-conversation-topline {
+    display: grid !important;
+    grid-template-columns: 34px minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    column-gap: 8px !important;
+}
+#chat-conversation-view > .chat-conversation-topline > #chat-back-to-list {
+    width: 34px !important;
+    min-width: 34px !important;
+    max-width: 34px !important;
+    height: 58px !important;
+    align-self: stretch !important;
+    border-radius: 12px !important;
+    font-size: 22px !important;
+}
+#chat-conversation-view > .chat-conversation-topline > #chat-group-info-trigger {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-height: 58px !important;
+    padding: 7px 11px !important;
+    box-sizing: border-box !important;
+}
+#chat-group-info-trigger .chat-conversation-title-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    min-width: 0 !important;
+}
+#chat-group-info-trigger .chat-room-identity {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+}
+#chat-group-info-trigger .chat-room-avatar {
+    flex: 0 0 48px !important;
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    border-radius: 14px !important;
+}
+#chat-group-info-trigger .chat-room-heading-text {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+}
+#chat-group-info-trigger #chat-room-title {
+    font-size: 13px !important;
+}
+#chat-group-info-trigger #chat-room-subtitle {
+    font-size: 10px !important;
+}
+#chat-group-info-trigger .chat-group-info-chevron {
+    display: none !important;
+}
