@@ -840,7 +840,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const groupInfoTrigger = document.getElementById("chat-group-info-trigger");
     if (groupInfoTrigger) {
-        const openGroupInfo = function () {
+        const openGroupInfo = async function () {
             if (!currentChatRoom) return;
             const modal = document.getElementById("chat-group-info-modal");
             const canManage = ["owner", "admin"].includes(currentRole);
