@@ -1371,3 +1371,107 @@ input:focus-visible {
     outline: 2px solid rgba(215, 203, 220, 0.55);
     outline-offset: 3px;
 }
+
+
+/* =====================================
+   OWNER PANEL
+   ===================================== */
+
+.owner-panel-page {
+    width: 100%;
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 22px 20px 115px;
+}
+
+.owner-panel-page .back-button {
+    margin-bottom: 22px;
+}
+
+.owner-panel-heading {
+    margin: 8px 0 24px;
+}
+
+.owner-panel-heading .eyebrow {
+    margin-bottom: 10px;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 2px;
+}
+
+.owner-panel-heading h1 {
+    margin: 0 0 8px;
+    color: var(--text);
+    font-size: 27px;
+    line-height: 1.2;
+}
+
+.owner-panel-heading > p:last-child {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.owner-panel-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.owner-panel-card {
+    min-width: 0;
+    min-height: 155px;
+    padding: 17px 15px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+}
+
+.owner-panel-number {
+    display: inline-block;
+    margin-bottom: 14px;
+    color: var(--accent);
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+.owner-panel-card h2 {
+    margin: 0 0 7px;
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.35;
+}
+
+.owner-panel-card p {
+    min-height: 38px;
+    margin: 0 0 13px;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.55;
+}
+
+.owner-panel-status {
+    color: var(--muted);
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.owner-panel-note {
+    margin: 20px 2px 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.6;
+    text-align: center;
+}
+
+@media (max-width: 360px) {
+    .owner-panel-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .owner-panel-card {
+        min-height: 0;
+    }
+}
