@@ -2019,3 +2019,50 @@ input:focus-visible {
         padding-bottom: 8px;
     }
 }
+
+
+/* Final mobile layout: reduce the gap below the top bar and fill the chat area */
+#profile-page {
+    padding-top: 6px !important;
+}
+
+#profile-page > .back-button {
+    margin-top: 0 !important;
+    margin-bottom: 10px !important;
+}
+
+#profile-page .profile-header {
+    margin-top: 0 !important;
+}
+
+.chats-page {
+    height: calc(100dvh - 140px);
+    min-height: 0;
+    padding-top: 6px !important;
+    padding-bottom: 8px !important;
+}
+
+#chat-conversation-view {
+    height: 100%;
+    min-height: 0 !important;
+    display: flex;
+    flex-direction: column;
+}
+
+#chat-messages {
+    flex: 1 1 0;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto;
+}
+
+@media (max-width: 480px) {
+    #profile-page {
+        padding-top: 5px !important;
+    }
+
+    .chats-page {
+        height: calc(100dvh - 136px);
+        padding-top: 5px !important;
+    }
+}
