@@ -81,7 +81,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261206-28">
+    <link rel="stylesheet" href="style.css?v=20261206-29">
 </head>
 
 <body>
@@ -373,7 +373,6 @@
             <section id="chat-group-rename-section" class="chat-group-info-section" style="display:none;">
                 <h4>Название чата</h4>
                 <input id="chat-room-rename-input" class="chat-room-rename-input" type="text" maxlength="80" placeholder="Название чата">
-                <button id="chat-room-rename-save" class="chat-setting-option chat-room-rename-save" type="button">Сохранить название</button>
             </section>
             <section id="chat-group-appearance-section" class="chat-group-info-section" style="display:none;">
                 <h4>Оформление</h4>
@@ -386,6 +385,11 @@
                 <h4>Участники</h4>
                 <div id="chat-members-list" class="chat-members-list"></div>
             </section>
+            <p id="chat-group-pending-note" class="chat-group-pending-note">Есть несохранённые изменения.</p>
+            <div class="chat-group-edit-actions" id="chat-group-edit-actions" style="display:none;">
+                <button id="chat-group-save-changes" type="button">Сохранить</button>
+                <button id="chat-group-cancel-changes" type="button">Отменить</button>
+            </div>
             <button id="finish-session-chat-button" class="finish-session-chat-button chat-finish-session-in-info" type="button" style="display:none;">Завершить сессию</button>
             <input id="chat-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
             <input id="chat-wallpaper-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
@@ -401,6 +405,6 @@
     </nav>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=20261206-25"></script>
+    <script src="script.js?v=20261206-26"></script>
 </body>
 </html>
