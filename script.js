@@ -1229,8 +1229,9 @@ document.addEventListener("DOMContentLoaded", function () {
         try {
             const members = await loadStaffRoster();
             const existing = new Set(members.map(item => item.user_id));
-            const { data: profiles, error } = await supabaseClient.from("profiles")
-                .select("id, username, pseudonym, avatar_url").order("created_at",{ascending:false});
+            const { data: profiles, error } = await supabaseClient.rpc("list_staff_chat_member_candidates", {
+                p_room_id: currentChatRoomId
+            });
             if (error) throw error;
             const candidates = (profiles || []).filter(profile => !existing.has(profile.id));
             const search = document.getElementById("staff-member-search");
