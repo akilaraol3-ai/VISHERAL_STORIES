@@ -420,16 +420,38 @@ main {
     -webkit-tap-highlight-color: transparent;
 }
 
-/* Убираем стандартную синюю обводку */
+
+/* Убираем подсветку на мобильных устройствах и в Telegram */
+html,
+body,
 button,
 a,
+div,
+span,
+img,
 input,
 textarea,
-select {
-    -webkit-tap-highlight-color: transparent;
+select,
+label {
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0) !important;
+    tap-highlight-color: transparent !important;
 }
 
-button:focus,
-a:focus {
+/* Убираем системное выделение элементов */
+* {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+/* Не даём кнопкам менять цвет при нажатии */
+button:active,
+a:active,
+.profile-button:active,
+.schedule-slot:active,
+.bottom-nav a:active {
+    background-color: inherit;
+    color: inherit;
     outline: none;
+    box-shadow: none;
 }
