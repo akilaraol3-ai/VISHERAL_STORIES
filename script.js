@@ -39,6 +39,9 @@ document.addEventListener("DOMContentLoaded", function () {
     let currentChatRoomType = null;
     let currentChatRoom = null;
     let chatRealtimeChannel = null;
+    let pendingChatReply = null;
+    let messageActionMenu = null;
+    let messageLongPressTimer = null;
 
     // =====================================
     // 3. ИСТОРИИ
@@ -286,11 +289,158 @@ document.addEventListener("DOMContentLoaded", function () {
         subscribeToChat(room.id);
     }
 
+    function closeMessageActionMenu() {
+        if (messageActionMenu) {
+            messageActionMenu.remove();
+            messageActionMenu = null;
+        }
+    }
+
+    function setChatReply(item, senderName) {
+        pendingChatReply = item;
+        let preview = document.getElementById("chat-reply-preview");
+        if (!preview) {
+            preview = document.createElement("div");
+            preview.id = "chat-reply-preview";
+            preview.className = "chat-reply-preview";
+            const form = document.getElementById("chat-compose-form");
+            if (form) form.parentNode.insertBefore(preview, form);
+        }
+        preview.textContent = "";
+        const details = document.createElement("div");
+        details.className = "chat-reply-preview-details";
+        const title = document.createElement("strong");
+        title.textContent = "Ответ для " + senderName;
+        const snippet = document.createElement("span");
+        snippet.textContent = item.deleted_at ? "Сообщение удалено" : item.body;
+        details.append(title, snippet);
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "chat-reply-cancel";
+        cancel.setAttribute("aria-label", "Отменить ответ");
+        cancel.textContent = "×";
+        cancel.addEventListener("click", clearChatReply);
+        preview.append(details, cancel);
+        preview.style.display = "flex";
+        chatMessageInput?.focus();
+    }
+
+    function clearChatReply() {
+        pendingChatReply = null;
+        const preview = document.getElementById("chat-reply-preview");
+        if (preview) {
+            preview.style.display = "none";
+            preview.textContent = "";
+        }
+    }
+
+    async function copyChatMessage(item) {
+        if (item.deleted_at) return;
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(item.body);
+            } else {
+                const helper = document.createElement("textarea");
+                helper.value = item.body;
+                helper.style.position = "fixed";
+                helper.style.opacity = "0";
+                document.body.appendChild(helper);
+                helper.select();
+                document.execCommand("copy");
+                helper.remove();
+            }
+            closeMessageActionMenu();
+        } catch (error) {
+            console.error("Не удалось скопировать сообщение:", error);
+            alert("Не удалось скопировать сообщение.");
+        }
+    }
+
+    function openMessageActionMenu(item, senderName) {
+        closeMessageActionMenu();
+        if (item.deleted_at) return;
+
+        const overlay = document.createElement("div");
+        overlay.className = "chat-message-menu-overlay";
+        const menu = document.createElement("div");
+        menu.className = "chat-message-menu";
+        const heading = document.createElement("div");
+        heading.className = "chat-message-menu-heading";
+        heading.textContent = "Действия с сообщением";
+        menu.appendChild(heading);
+
+        const addAction = function (label, handler, icon) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "chat-message-menu-item";
+            const symbol = document.createElement("span");
+            symbol.className = "chat-message-menu-icon";
+            symbol.textContent = icon;
+            const text = document.createElement("span");
+            text.textContent = label;
+            button.append(symbol, text);
+            button.addEventListener("click", async function () {
+                closeMessageActionMenu();
+                await handler();
+            });
+            menu.appendChild(button);
+        };
+
+        addAction("Ответить", function () {
+            setChatReply(item, senderName);
+        }, "↩");
+        addAction("Скопировать", function () {
+            return copyChatMessage(item);
+        }, "▢");
+
+        if (item.sender_id === currentUser.id) {
+            addAction("Изменить", async function () {
+                const revised = window.prompt("Изменить сообщение:", item.body);
+                if (revised === null) return;
+                const nextBody = revised.trim();
+                if (!nextBody || nextBody === item.body) return;
+                const { error } = await supabaseClient
+                    .from("chat_messages")
+                    .update({ body: nextBody, edited_at: new Date().toISOString() })
+                    .eq("id", item.id);
+                if (error) {
+                    console.error("Ошибка изменения сообщения:", error);
+                    alert("Не удалось изменить сообщение.");
+                    return;
+                }
+                await loadChatMessages(currentChatRoomId);
+            }, "✎");
+        }
+
+        if (item.sender_id === currentUser.id || ["owner", "admin"].includes(currentRole)) {
+            addAction("Удалить", async function () {
+                if (!window.confirm("Удалить это сообщение у всех участников?")) return;
+                const { error } = await supabaseClient
+                    .from("chat_messages")
+                    .update({ deleted_at: new Date().toISOString() })
+                    .eq("id", item.id);
+                if (error) {
+                    console.error("Ошибка удаления сообщения:", error);
+                    alert("Не удалось удалить сообщение.");
+                    return;
+                }
+                await loadChatMessages(currentChatRoomId);
+            }, "⌫");
+        }
+
+        overlay.appendChild(menu);
+        overlay.addEventListener("click", function (event) {
+            if (event.target === overlay) closeMessageActionMenu();
+        });
+        messageActionMenu = overlay;
+        document.body.appendChild(overlay);
+    }
+
     async function loadChatMessages(roomId) {
         if (!chatMessages) return;
         const { data, error } = await supabaseClient
             .from("chat_messages")
-            .select("id, room_id, sender_id, body, created_at, edited_at, deleted_at")
+            .select("id, room_id, sender_id, body, reply_to, created_at, edited_at, deleted_at")
             .eq("room_id", roomId)
             .order("created_at", { ascending: true })
             .limit(100);
@@ -327,19 +477,44 @@ document.addEventListener("DOMContentLoaded", function () {
         const names = new Map((profiles || []).map(function (profile) {
             return [profile.id, profile.username || "Участник"];
         }));
+        const messagesById = new Map(data.map(function (item) { return [item.id, item]; }));
 
         data.forEach(function (item) {
             const own = item.sender_id === currentUser.id;
+            const senderName = names.get(item.sender_id) || (own ? "Вы" : "Участник");
             const wrapper = document.createElement("div");
             wrapper.className = "chat-message-row" + (own ? " own" : "");
 
             const bubble = document.createElement("div");
             bubble.className = "chat-message-bubble";
+            if (!item.deleted_at) bubble.classList.add("chat-message-longpress");
 
             const sender = document.createElement("strong");
             sender.className = "chat-message-sender";
-            sender.textContent = names.get(item.sender_id) || (own ? "Вы" : "Участник");
+            sender.textContent = senderName;
             bubble.appendChild(sender);
+
+            if (item.reply_to) {
+                const replied = messagesById.get(item.reply_to);
+                const quote = document.createElement("div");
+                quote.className = "chat-message-quote";
+                const quoteName = document.createElement("strong");
+                quoteName.textContent = replied ? (names.get(replied.sender_id) || "Участник") : "Ответ на сообщение";
+                const quoteText = document.createElement("span");
+                quoteText.textContent = !replied || replied.deleted_at ? "Сообщение удалено" : replied.body;
+                quote.append(quoteName, quoteText);
+                if (replied) {
+                    quote.addEventListener("click", function () {
+                        const target = chatMessages.querySelector('[data-message-id="' + item.reply_to + '"]');
+                        if (target) {
+                            target.scrollIntoView({ behavior: "smooth", block: "center" });
+                            target.classList.add("chat-message-highlight");
+                            setTimeout(function () { target.classList.remove("chat-message-highlight"); }, 1200);
+                        }
+                    });
+                }
+                bubble.appendChild(quote);
+            }
 
             const body = document.createElement("p");
             body.textContent = item.deleted_at ? "Сообщение удалено" : item.body;
@@ -352,56 +527,36 @@ document.addEventListener("DOMContentLoaded", function () {
                 hour: "2-digit",
                 minute: "2-digit"
             });
-            if (item.edited_at && !item.deleted_at) {
-                time.textContent += " · изменено";
-            }
+            if (item.edited_at && !item.deleted_at) time.textContent += " · изменено";
             bubble.appendChild(time);
 
+            wrapper.dataset.messageId = item.id;
             if (!item.deleted_at) {
-                const actions = document.createElement("div");
-                actions.className = "chat-message-actions";
-                if (own) {
-                    const editButton = document.createElement("button");
-                    editButton.type = "button";
-                    editButton.textContent = "Изменить";
-                    editButton.addEventListener("click", async function () {
-                        const revised = window.prompt("Изменить сообщение:", item.body);
-                        if (revised === null) return;
-                        const nextBody = revised.trim();
-                        if (!nextBody || nextBody === item.body) return;
-                        const { error: editError } = await supabaseClient
-                            .from("chat_messages")
-                            .update({ body: nextBody, edited_at: new Date().toISOString() })
-                            .eq("id", item.id);
-                        if (editError) {
-                            console.error("Ошибка изменения сообщения:", editError);
-                            alert("Не удалось изменить сообщение.");
-                            return;
-                        }
-                        await loadChatMessages(roomId);
+                const showMenu = function (event) {
+                    if (event) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                    }
+                    openMessageActionMenu(item, senderName);
+                };
+                bubble.addEventListener("contextmenu", showMenu);
+                bubble.addEventListener("pointerdown", function (event) {
+                    if (event.pointerType === "mouse" && event.button !== 0) return;
+                    clearTimeout(messageLongPressTimer);
+                    messageLongPressTimer = setTimeout(function () {
+                        showMenu(event);
+                    }, 500);
+                });
+                bubble.addEventListener("pointermove", function (event) {
+                    if (Math.abs(event.movementX || 0) + Math.abs(event.movementY || 0) > 10) {
+                        clearTimeout(messageLongPressTimer);
+                    }
+                });
+                ["pointerup", "pointerleave", "pointercancel"].forEach(function (eventName) {
+                    bubble.addEventListener(eventName, function () {
+                        clearTimeout(messageLongPressTimer);
                     });
-                    actions.appendChild(editButton);
-                }
-                if (own || ["owner", "admin"].includes(currentRole)) {
-                    const deleteButton = document.createElement("button");
-                    deleteButton.type = "button";
-                    deleteButton.textContent = "Удалить";
-                    deleteButton.addEventListener("click", async function () {
-                        if (!window.confirm("Удалить это сообщение у всех участников?")) return;
-                        const { error: deleteError } = await supabaseClient
-                            .from("chat_messages")
-                            .update({ deleted_at: new Date().toISOString() })
-                            .eq("id", item.id);
-                        if (deleteError) {
-                            console.error("Ошибка удаления сообщения:", deleteError);
-                            alert("Не удалось удалить сообщение.");
-                            return;
-                        }
-                        await loadChatMessages(roomId);
-                    });
-                    actions.appendChild(deleteButton);
-                }
-                bubble.appendChild(actions);
+                });
             }
 
             wrapper.appendChild(bubble);
@@ -630,7 +785,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 .insert({
                     room_id: currentChatRoomId,
                     sender_id: currentUser.id,
-                    body: body
+                    body: body,
+                    reply_to: pendingChatReply ? pendingChatReply.id : null
                 });
 
             if (sendButton) sendButton.disabled = false;
@@ -642,6 +798,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             chatMessageInput.value = "";
+            clearChatReply();
             await loadChatMessages(currentChatRoomId);
         });
     }
