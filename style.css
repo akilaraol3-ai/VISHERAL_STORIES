@@ -2298,3 +2298,37 @@ body.chat-conversation-active #app-topbar {
 body:has(#chat-conversation-view[style*="display: flex"]) > #app-topbar {
     display: none !important;
 }
+
+
+/* Исправление ширины строки заголовка чата на узких экранах */
+#chat-conversation-view,
+.chat-conversation-topline {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+.chat-conversation-topline {
+    gap: 7px;
+    overflow: hidden;
+}
+.chat-top-back {
+    flex: 0 0 34px;
+    width: 34px;
+    min-width: 34px;
+    box-sizing: border-box;
+}
+.chat-conversation-topline .chat-group-info-trigger {
+    flex: 1 1 0%;
+    width: 0;
+    min-width: 0;
+    max-width: calc(100% - 41px);
+    box-sizing: border-box;
+    overflow: hidden;
+}
+.chat-group-info-trigger .chat-conversation-title-row,
+.chat-group-info-trigger .chat-room-identity,
+.chat-group-info-trigger .chat-room-heading-text {
+    min-width: 0;
+    max-width: 100%;
+}
