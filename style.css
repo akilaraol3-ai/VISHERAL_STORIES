@@ -2231,3 +2231,57 @@ input:focus-visible {
     width: 100%;
     margin-top: 16px;
 }
+
+
+/* Полноэкранный режим переписки: скрываем общую шапку и ставим чат наверх */
+body.chat-conversation-active .topbar {
+    display: none !important;
+}
+body.chat-conversation-active .chats-page {
+    top: 0 !important;
+    padding-top: max(8px, env(safe-area-inset-top)) !important;
+}
+.chat-conversation-topline {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 7px;
+}
+.chat-top-back {
+    flex: 0 0 38px;
+    width: 38px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 23px;
+    line-height: 1;
+}
+.chat-conversation-topline .chat-group-info-trigger {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+}
+.chat-room-rename-input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 8px;
+    padding: 13px 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-light);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+}
+.chat-room-rename-input:focus {
+    border-color: var(--accent);
+}
+.chat-room-rename-save {
+    text-align: center;
+}
