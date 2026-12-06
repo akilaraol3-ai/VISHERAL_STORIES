@@ -21,6 +21,12 @@ document.addEventListener("DOMContentLoaded", function () {
     const storyPage = document.getElementById("story-page");
     const profilePage = document.getElementById("profile-page");
     const ownerPanelPage = document.getElementById("owner-panel-page");
+    const chatsPage = document.getElementById("chats-page");
+    const chatRoomsList = document.getElementById("chat-rooms-list");
+    const chatListView = document.getElementById("chat-list-view");
+    const chatConversationView = document.getElementById("chat-conversation-view");
+    const chatMessages = document.getElementById("chat-messages");
+    const chatMessageInput = document.getElementById("chat-message-input");
     const authOverlay = document.getElementById("auth-overlay");
     const authForm = document.getElementById("login-form");
     const authMessage = document.getElementById("auth-message");
@@ -29,6 +35,8 @@ document.addEventListener("DOMContentLoaded", function () {
     let currentUser = null;
     let currentRole = "user";
     let telegramAuthInProgress = false;
+    let currentChatRoomId = null;
+    let chatRealtimeChannel = null;
 
     // =====================================
     // 3. ИСТОРИИ
@@ -83,7 +91,9 @@ document.addEventListener("DOMContentLoaded", function () {
     function showPage(page) {
         if (!page) return;
 
-        [homePage, storyPage, profilePage, ownerPanelPage].forEach(function (item) {
+        if (page !== chatsPage) stopChatRealtime();
+
+        [homePage, storyPage, profilePage, ownerPanelPage, chatsPage].forEach(function (item) {
             if (item) item.style.display = "none";
         });
 
@@ -103,6 +113,250 @@ document.addEventListener("DOMContentLoaded", function () {
     function showOwnerPanel() {
         if (!currentUser || currentRole !== "owner") return;
         showPage(ownerPanelPage);
+    }
+
+    // =====================================
+    // ЧАТЫ
+    // =====================================
+
+    function stopChatRealtime() {
+        if (chatRealtimeChannel) {
+            supabaseClient.removeChannel(chatRealtimeChannel);
+            chatRealtimeChannel = null;
+        }
+    }
+
+    async function showChats() {
+        if (!currentUser) return;
+        stopChatRealtime();
+        currentChatRoomId = null;
+        if (chatListView) chatListView.style.display = "block";
+        if (chatConversationView) chatConversationView.style.display = "none";
+        showPage(chatsPage);
+        await loadChatRooms();
+    }
+
+    async function loadChatRooms() {
+        if (!chatRoomsList) return;
+        chatRoomsList.textContent = "";
+        const loading = document.createElement("p");
+        loading.className = "chat-empty-state";
+        loading.textContent = "Загружаем чаты...";
+        chatRoomsList.appendChild(loading);
+
+        const { data, error } = await supabaseClient
+            .from("chat_rooms")
+            .select("id, room_type, title, created_at")
+            .eq("is_archived", false)
+            .order("created_at", { ascending: true });
+
+        chatRoomsList.textContent = "";
+
+        if (error) {
+            console.error("Ошибка загрузки чатов:", error);
+            const message = document.createElement("p");
+            message.className = "chat-empty-state";
+            message.textContent = "Не удалось загрузить чаты. Попробуй открыть раздел ещё раз.";
+            chatRoomsList.appendChild(message);
+            return;
+        }
+
+        if (!data || !data.length) {
+            const empty = document.createElement("p");
+            empty.className = "chat-empty-state";
+            empty.textContent = "Пока нет доступных чатов. Они появятся, когда тебя добавят в комнату.";
+            chatRoomsList.appendChild(empty);
+            return;
+        }
+
+        data.forEach(function (room) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "chat-room-card";
+
+            const icon = document.createElement("span");
+            icon.className = "chat-room-icon";
+            icon.textContent = room.room_type === "actors" ? "✦" : room.room_type === "session" ? "◷" : "◎";
+
+            const content = document.createElement("span");
+            content.className = "chat-room-card-content";
+
+            const title = document.createElement("strong");
+            title.textContent = room.title;
+
+            const subtitle = document.createElement("small");
+            subtitle.textContent = room.room_type === "session"
+                ? "Чат игровой сессии"
+                : room.room_type === "actors"
+                    ? "Постоянный чат актёрского состава"
+                    : "Закрытый чат команды";
+
+            content.appendChild(title);
+            content.appendChild(subtitle);
+
+            const arrow = document.createElement("span");
+            arrow.className = "chat-room-arrow";
+            arrow.textContent = "›";
+
+            button.appendChild(icon);
+            button.appendChild(content);
+            button.appendChild(arrow);
+            button.addEventListener("click", function () {
+                openChatRoom(room);
+            });
+            chatRoomsList.appendChild(button);
+        });
+    }
+
+    async function openChatRoom(room) {
+        if (!room || !currentUser) return;
+        stopChatRealtime();
+        currentChatRoomId = room.id;
+        if (chatListView) chatListView.style.display = "none";
+        if (chatConversationView) chatConversationView.style.display = "flex";
+        document.getElementById("chat-room-title").textContent = room.title;
+        document.getElementById("chat-room-subtitle").textContent =
+            room.room_type === "session" ? "Игровая сессия" :
+            room.room_type === "actors" ? "Актёрский состав" : "Владелец и администрация";
+        showPage(chatsPage);
+        await loadChatMessages(room.id);
+        subscribeToChat(room.id);
+    }
+
+    async function loadChatMessages(roomId) {
+        if (!chatMessages) return;
+        const { data, error } = await supabaseClient
+            .from("chat_messages")
+            .select("id, room_id, sender_id, body, created_at, edited_at, deleted_at")
+            .eq("room_id", roomId)
+            .order("created_at", { ascending: true })
+            .limit(100);
+
+        chatMessages.textContent = "";
+
+        if (error) {
+            console.error("Ошибка загрузки сообщений:", error);
+            const message = document.createElement("p");
+            message.className = "chat-empty-state";
+            message.textContent = "Не удалось загрузить сообщения.";
+            chatMessages.appendChild(message);
+            return;
+        }
+
+        if (!data || !data.length) {
+            const empty = document.createElement("p");
+            empty.className = "chat-empty-state";
+            empty.textContent = "Здесь пока тихо. Напиши первое сообщение.";
+            chatMessages.appendChild(empty);
+            return;
+        }
+
+        const senderIds = [...new Set(data.map(function (item) { return item.sender_id; }))];
+        const { data: profiles, error: profilesError } = await supabaseClient
+            .from("profiles")
+            .select("id, username")
+            .in("id", senderIds);
+
+        if (profilesError) {
+            console.warn("Не удалось загрузить имена участников чата:", profilesError);
+        }
+
+        const names = new Map((profiles || []).map(function (profile) {
+            return [profile.id, profile.username || "Участник"];
+        }));
+
+        data.forEach(function (item) {
+            const own = item.sender_id === currentUser.id;
+            const wrapper = document.createElement("div");
+            wrapper.className = "chat-message-row" + (own ? " own" : "");
+
+            const bubble = document.createElement("div");
+            bubble.className = "chat-message-bubble";
+
+            if (!own) {
+                const sender = document.createElement("strong");
+                sender.className = "chat-message-sender";
+                sender.textContent = names.get(item.sender_id) || "Участник";
+                bubble.appendChild(sender);
+            }
+
+            const body = document.createElement("p");
+            body.textContent = item.deleted_at ? "Сообщение удалено" : item.body;
+            if (item.deleted_at) body.classList.add("chat-message-deleted");
+            bubble.appendChild(body);
+
+            const time = document.createElement("time");
+            time.className = "chat-message-time";
+            time.textContent = new Date(item.created_at).toLocaleTimeString("ru-RU", {
+                hour: "2-digit",
+                minute: "2-digit"
+            });
+            bubble.appendChild(time);
+
+            wrapper.appendChild(bubble);
+            chatMessages.appendChild(wrapper);
+        });
+
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function subscribeToChat(roomId) {
+        stopChatRealtime();
+        chatRealtimeChannel = supabaseClient
+            .channel("chat-" + roomId)
+            .on("postgres_changes", {
+                event: "INSERT",
+                schema: "public",
+                table: "chat_messages",
+                filter: "room_id=eq." + roomId
+            }, function () {
+                if (currentChatRoomId === roomId) loadChatMessages(roomId);
+            })
+            .subscribe();
+    }
+
+    const chatComposeForm = document.getElementById("chat-compose-form");
+    if (chatComposeForm) {
+        chatComposeForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            if (!currentUser || !currentChatRoomId || !chatMessageInput) return;
+
+            const body = chatMessageInput.value.trim();
+            if (!body) return;
+
+            const sendButton = chatComposeForm.querySelector("button[type='submit']");
+            if (sendButton) sendButton.disabled = true;
+
+            const { error } = await supabaseClient
+                .from("chat_messages")
+                .insert({
+                    room_id: currentChatRoomId,
+                    sender_id: currentUser.id,
+                    body: body
+                });
+
+            if (sendButton) sendButton.disabled = false;
+
+            if (error) {
+                console.error("Ошибка отправки сообщения:", error);
+                alert("Не удалось отправить сообщение. Попробуй ещё раз.");
+                return;
+            }
+
+            chatMessageInput.value = "";
+            await loadChatMessages(currentChatRoomId);
+        });
+    }
+
+    const chatBackButton = document.getElementById("chat-back-to-list");
+    if (chatBackButton) {
+        chatBackButton.addEventListener("click", function () {
+            stopChatRealtime();
+            currentChatRoomId = null;
+            if (chatConversationView) chatConversationView.style.display = "none";
+            if (chatListView) chatListView.style.display = "block";
+            loadChatRooms();
+        });
     }
 
     // =====================================
@@ -912,10 +1166,14 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             if (index === 2) {
-                alert("Раздел «Мои игры» скоро появится!");
+                showChats();
             }
 
             if (index === 3) {
+                alert("Раздел «Мои игры» скоро появится!");
+            }
+
+            if (index === 4) {
                 showProfile();
             }
         });
