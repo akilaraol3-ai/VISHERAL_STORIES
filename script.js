@@ -21,6 +21,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const storyPage = document.getElementById("story-page");
     const profilePage = document.getElementById("profile-page");
     const ownerPanelPage = document.getElementById("owner-panel-page");
+    const actorPanelPage = document.getElementById("actor-panel-page");
     const ownerUsersPage = document.getElementById("owner-users-page");
     let ownerUsersCache = [];
     let lastSeenWriteAt = 0;
@@ -123,7 +124,7 @@ document.addEventListener("DOMContentLoaded", function () {
             setChatTopbarHidden(false);
         }
 
-        [homePage, storyPage, profilePage, ownerPanelPage, ownerUsersPage, chatsPage].forEach(function (item) {
+        [homePage, storyPage, profilePage, ownerPanelPage, actorPanelPage, ownerUsersPage, chatsPage].forEach(function (item) {
             if (item) item.style.display = "none";
         });
 
@@ -151,13 +152,31 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     async function showOwnerPanel() {
-        if (!currentUser || currentRole !== "owner") return;
+        if (!currentUser || !["owner", "admin"].includes(currentRole)) return;
         showPage(ownerPanelPage);
+        const title = document.getElementById("owner-panel-title");
+        const description = document.getElementById("owner-panel-description");
+        const note = document.getElementById("owner-panel-note");
+        const settingsCard = document.getElementById("owner-settings-card");
+        const isOwner = currentRole === "owner";
+        if (title) title.textContent = isOwner ? "Панель владельца" : "Панель администратора";
+        if (description) description.textContent = isOwner
+            ? "Управление платформой и её участниками"
+            : "Управление VISHERAL STORIES — без доступа к настройкам приложения";
+        if (note) note.textContent = isOwner
+            ? "Полный доступ владельца платформы."
+            : "Панель администратора: доступны все основные разделы, кроме настроек приложения.";
+        if (settingsCard) settingsCard.style.display = isOwner ? "" : "none";
         const { count, error } = await supabaseClient.from("profiles").select("id", { count: "exact", head: true });
         if (!error) {
             const countElement = document.getElementById("owner-users-count");
             if (countElement) countElement.textContent = "(" + Number(count || 0) + ")";
         }
+    }
+
+    function showActorPanel() {
+        if (!currentUser || currentRole !== "actor" || !actorPanelPage) return;
+        showPage(actorPanelPage);
     }
 
     function getLastSeenLabel(value) {
@@ -174,27 +193,21 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     async function loadOwnerUsers() {
-        if (!currentUser || currentRole !== "owner") return;
+        if (!currentUser || !["owner", "admin"].includes(currentRole)) return;
         const list = document.getElementById("owner-users-list");
         const search = document.getElementById("owner-users-search");
         if (list) list.innerHTML = '<p class="chat-empty-state">Загружаем пользователей…</p>';
 
-        const [profilesResult, rolesResult] = await Promise.all([
-            supabaseClient.from("profiles")
-                .select("id, username, pseudonym, telegram_id, telegram_username, avatar_url, role, created_at, last_seen_at")
-                .order("created_at", { ascending: false }),
-            supabaseClient.from("user_roles").select("user_id, role")
-        ]);
-        if (profilesResult.error || rolesResult.error) {
-            console.error("Не удалось загрузить список пользователей:", profilesResult.error || rolesResult.error);
-            if (list) list.innerHTML = '<p class="chat-empty-state">Не удалось загрузить пользователей. Проверь подключение и попробуй ещё раз.</p>';
+        const { data, error } = await supabaseClient.rpc("list_platform_users");
+        if (error) {
+            console.error("Не удалось загрузить список пользователей:", error);
+            if (list) list.innerHTML = '<p class="chat-empty-state">Нет доступа к списку пользователей или не удалось загрузить данные.</p>';
             return;
         }
 
-        const roleMap = new Map((rolesResult.data || []).map(item => [item.user_id, item.role]));
-        ownerUsersCache = (profilesResult.data || []).map(profile => ({
-            ...profile,
-            effective_role: roleMap.get(profile.id) || profile.role || "user"
+        ownerUsersCache = (data || []).map(user => ({
+            ...user,
+            effective_role: user.effective_role || "user"
         }));
         const total = ownerUsersCache.length;
         const countText = "(" + total + ")";
@@ -1154,7 +1167,7 @@ document.addEventListener("DOMContentLoaded", function () {
         let profiles = [];
         if (ids.length) {
             const result = await supabaseClient.from("profiles")
-                .select("id, username, pseudonym, avatar_url, telegram_username").in("id", ids);
+                .select("id, username, pseudonym, avatar_url").in("id", ids);
             if (result.error) throw result.error;
             profiles = result.data || [];
         }
@@ -1750,7 +1763,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const [profileResult, roleResult] = await Promise.all([
             supabaseClient
                 .from("profiles")
-                .select("username, avatar_url, role")
+                .select("username, avatar_url")
                 .eq("id", user.id)
                 .maybeSingle(),
             supabaseClient
@@ -1816,8 +1829,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const ownerPanelButton = document.getElementById("owner-panel-button");
         if (ownerPanelButton) {
-            ownerPanelButton.style.display =
-                currentRole === "owner" ? "inline-flex" : "none";
+            const panelRoles = ["owner", "admin", "actor"];
+            ownerPanelButton.style.display = panelRoles.includes(currentRole) ? "inline-flex" : "none";
+            ownerPanelButton.textContent = currentRole === "owner" ? "Панель владельца"
+                : currentRole === "admin" ? "Панель администратора"
+                : currentRole === "actor" ? "Панель актёра" : "";
         }
 
         updateChatNavVisibility();
@@ -2083,7 +2099,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         .from("profiles")
                         .update({ username: nickname })
                         .eq("id", user.id)
-                        .select("username, avatar_url, role")
+                        .select("username, avatar_url")
                         .single();
 
                     if (error) throw error;
@@ -2378,7 +2394,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const ownerPanelButton = document.getElementById("owner-panel-button");
     if (ownerPanelButton) {
-        ownerPanelButton.addEventListener("click", showOwnerPanel);
+        ownerPanelButton.addEventListener("click", function () {
+            if (currentRole === "actor") showActorPanel();
+            else showOwnerPanel();
+        });
     }
 
     const ownerPanelBack = document.getElementById("owner-panel-back");
@@ -2386,10 +2405,13 @@ document.addEventListener("DOMContentLoaded", function () {
         ownerPanelBack.addEventListener("click", showProfile);
     }
 
+    const actorPanelBack = document.getElementById("actor-panel-back");
+    if (actorPanelBack) actorPanelBack.addEventListener("click", showProfile);
+
     const ownerUsersOpen = document.getElementById("owner-users-open");
     if (ownerUsersOpen) {
         ownerUsersOpen.addEventListener("click", async function () {
-            if (!currentUser || currentRole !== "owner") return;
+            if (!currentUser || !["owner", "admin"].includes(currentRole)) return;
             showPage(ownerUsersPage);
             await loadOwnerUsers();
         });
