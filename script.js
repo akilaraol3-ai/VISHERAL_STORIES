@@ -172,7 +172,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const [profilesResult, rolesResult] = await Promise.all([
             supabaseClient.from("profiles")
-                .select("id, username, pseudonym, telegram_id, telegram_username, role, created_at, last_seen_at")
+                .select("id, username, pseudonym, telegram_id, telegram_username, avatar_url, role, created_at, last_seen_at")
                 .order("created_at", { ascending: false }),
             supabaseClient.from("user_roles").select("user_id, role")
         ]);
@@ -200,11 +200,12 @@ document.addEventListener("DOMContentLoaded", function () {
         const list = document.getElementById("owner-users-list");
         const resultCount = document.getElementById("owner-users-result-count");
         if (!list) return;
-        const normalized = String(query || "").trim().toLowerCase().replace(/^@/, "");
+        const normalizeSearch = value => String(value ?? "").trim().toLocaleLowerCase("ru-RU").replace(/^@+/, "").replace(/\\s+/g, "");
+        const normalized = normalizeSearch(query);
         const filtered = ownerUsersCache.filter(user => {
             const values = [user.username, user.pseudonym, user.telegram_username, user.telegram_id, user.id]
-                .filter(value => value !== null && value !== undefined)
-                .map(value => String(value).toLowerCase());
+                .filter(value => value !== null && value !== undefined && String(value).trim() !== "")
+                .map(normalizeSearch);
             return !normalized || values.some(value => value.includes(normalized));
         });
         if (resultCount) resultCount.textContent = "Найдено: " + filtered.length + " из " + ownerUsersCache.length;
@@ -244,17 +245,64 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function showOwnerUserDetails(user) {
         const roleNames = { owner: "Владелец", admin: "Администратор", actor: "Актёр", user: "Игрок" };
-        const telegramText = user.telegram_username ? "@" + user.telegram_username : "Не указан";
-        const details = [
-            "Игровой ник: " + (user.username || user.pseudonym || "не указан"),
-            "Telegram: " + telegramText,
-            "Telegram ID: " + (user.telegram_id || "не указан"),
-            "Роль: " + (roleNames[user.effective_role] || "Игрок"),
-            "Регистрация: " + new Date(user.created_at).toLocaleDateString("ru-RU"),
-            getLastSeenLabel(user.last_seen_at),
-            "ID аккаунта: " + user.id
-        ].join("\n");
-        alert(details + "\n\nУправление ограничениями, наградами, предупреждениями и блокировкой подключим следующим этапом.");
+        const modal = document.getElementById("owner-user-profile-modal");
+        const avatar = document.getElementById("owner-user-profile-avatar");
+        const name = document.getElementById("owner-user-profile-name");
+        const role = document.getElementById("owner-user-profile-role");
+        const details = document.getElementById("owner-user-profile-details");
+        const telegramLink = document.getElementById("owner-user-telegram-link");
+        const telegramNote = document.getElementById("owner-user-telegram-note");
+        if (!modal || !avatar || !name || !role || !details || !telegramLink || !telegramNote) return;
+
+        const displayName = user.username || user.pseudonym || "Без игрового ника";
+        avatar.textContent = displayName.trim().charAt(0).toUpperCase() || "У";
+        avatar.style.backgroundImage = user.avatar_url ? "url('" + String(user.avatar_url).replace(/['()\\\\]/g, "") + "')" : "";
+        avatar.classList.toggle("has-photo", Boolean(user.avatar_url));
+        if (user.avatar_url) avatar.textContent = "";
+        name.textContent = displayName;
+        role.textContent = roleNames[user.effective_role] || "Игрок";
+
+        const rows = [
+            ["Telegram username", user.telegram_username ? "@" + String(user.telegram_username).replace(/^@/, "") : "Не указан"],
+            ["Telegram ID", user.telegram_id || "Не указан"],
+            ["Регистрация", user.created_at ? new Date(user.created_at).toLocaleString("ru-RU") : "Нет данных"],
+            ["Последняя активность", user.last_seen_at ? new Date(user.last_seen_at).toLocaleString("ru-RU") : "Пока нет данных"],
+            ["ID аккаунта", user.id]
+        ];
+        details.textContent = "";
+        rows.forEach(([label, value]) => {
+            const row = document.createElement("div");
+            row.className = "owner-user-profile-detail-row";
+            const key = document.createElement("span");
+            key.textContent = label;
+            const val = document.createElement("strong");
+            val.textContent = String(value);
+            row.append(key, val);
+            details.appendChild(row);
+        });
+
+        const telegramUsername = String(user.telegram_username || "").trim().replace(/^@/, "");
+        if (telegramUsername) {
+            telegramLink.href = "https://t.me/" + encodeURIComponent(telegramUsername);
+            telegramLink.textContent = "Открыть @" + telegramUsername + " в Telegram";
+            telegramLink.style.display = "flex";
+            telegramNote.textContent = "Откроется Telegram-профиль по username.";
+        } else if (user.telegram_id) {
+            telegramLink.href = "tg://user?id=" + encodeURIComponent(String(user.telegram_id));
+            telegramLink.textContent = "Попробовать открыть профиль по Telegram ID";
+            telegramLink.style.display = "flex";
+            telegramNote.textContent = "У пользователя нет публичного username. Ссылка по ID может открыться не во всех клиентах Telegram и зависит от доступности профиля.";
+        } else {
+            telegramLink.removeAttribute("href");
+            telegramLink.style.display = "none";
+            telegramNote.textContent = "Telegram-данные для перехода не найдены.";
+        }
+        modal.style.display = "flex";
+    }
+
+    function closeOwnerUserDetails() {
+        const modal = document.getElementById("owner-user-profile-modal");
+        if (modal) modal.style.display = "none";
     }
 
     async function markCurrentUserActive() {
@@ -1957,6 +2005,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const ownerUsersBack = document.getElementById("owner-users-back");
     if (ownerUsersBack) ownerUsersBack.addEventListener("click", showOwnerPanel);
+
+    const ownerUserProfileClose = document.getElementById("owner-user-profile-close");
+    if (ownerUserProfileClose) ownerUserProfileClose.addEventListener("click", closeOwnerUserDetails);
+    const ownerUserProfileModal = document.getElementById("owner-user-profile-modal");
+    if (ownerUserProfileModal) ownerUserProfileModal.addEventListener("click", function (event) {
+        if (event.target === ownerUserProfileModal) closeOwnerUserDetails();
+    });
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") closeOwnerUserDetails();
+    });
 
     const ownerUsersSearch = document.getElementById("owner-users-search");
     if (ownerUsersSearch) {
