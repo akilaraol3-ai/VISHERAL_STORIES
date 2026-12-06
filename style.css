@@ -2439,3 +2439,46 @@ body:has(#chat-conversation-view[style*="display: flex"]) > #app-topbar {
 #chat-group-info-trigger .chat-group-info-chevron {
     display: none !important;
 }
+
+
+/* Немного увеличенный аватар в шапке переписки */
+#chat-group-info-trigger .chat-room-avatar {
+    flex: 0 0 54px !important;
+    width: 54px !important;
+    height: 54px !important;
+    min-width: 54px !important;
+    border-radius: 15px !important;
+}
+
+/* Единая панель подтверждения изменений оформления группы */
+.chat-group-edit-actions {
+    display: flex;
+    gap: 9px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+.chat-group-edit-actions button {
+    flex: 1 1 0;
+    min-height: 44px;
+    border-radius: 11px;
+    font-weight: 700;
+}
+#chat-group-save-changes {
+    border: 0;
+    background: var(--accent);
+    color: #fff;
+}
+#chat-group-cancel-changes {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+}
+.chat-group-pending-note {
+    display: none;
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+.chat-group-pending-note.is-visible { display:block; }
