@@ -789,6 +789,35 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (currentChatRoomId === roomId) loadChatMessages(roomId);
             })
             .on("postgres_changes", {
+                event: "*",
+                schema: "public",
+                table: "chat_message_reactions"
+            }, function () {
+                if (currentChatRoomId === roomId) loadChatMessages(roomId);
+            })
+            .on("postgres_changes", {
+                event: "*",
+                schema: "public",
+                table: "chat_members",
+                filter: "room_id=eq." + roomId
+            }, function () {
+                if (currentChatRoomId !== roomId) return;
+                loadChatMessages(roomId);
+                updateChatRoomMemberCount(roomId);
+                const groupModal = document.getElementById("chat-group-info-modal");
+                if (groupModal && groupModal.style.display === "flex") loadChatMembers();
+            })
+            .on("postgres_changes", {
+                event: "UPDATE",
+                schema: "public",
+                table: "chat_room_permissions",
+                filter: "room_id=eq." + roomId
+            }, async function () {
+                if (currentChatRoomId !== roomId) return;
+                await loadCurrentChatMembership(roomId);
+                loadChatMessages(roomId);
+            })
+            .on("postgres_changes", {
                 event: "UPDATE",
                 schema: "public",
                 table: "chat_rooms",
