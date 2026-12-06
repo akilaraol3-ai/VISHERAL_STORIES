@@ -81,7 +81,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261206-20">
+    <link rel="stylesheet" href="style.css?v=20261206-21">
 </head>
 
 <body>
@@ -341,22 +341,18 @@
 
         <div id="chat-conversation-view" style="display: none;">
             <button class="back-button" id="chat-back-to-list" type="button">← Все чаты</button>
-            <div class="chat-conversation-heading">
-                <div class="chat-conversation-title-row">
-                    <div class="chat-room-identity">
-                        <div id="chat-room-avatar" class="chat-room-avatar">◎</div>
-                        <div class="chat-room-heading-text">
-                            <h2 id="chat-room-title">Чат</h2>
-                            <p id="chat-room-subtitle">Переписка участников</p>
-                        </div>
-                    </div>
-                    <div class="chat-room-actions">
-                        <button id="chat-members-button" class="chat-header-button" type="button" style="display:none;">Участники</button>
-                        <button id="chat-room-settings-button" class="chat-header-button" type="button" style="display:none;">Настройки</button>
-                        <button id="finish-session-chat-button" class="finish-session-chat-button" type="button" style="display: none;">Завершить сессию</button>
-                    </div>
-                </div>
-            </div>
+            <button class="chat-conversation-heading chat-group-info-trigger" id="chat-group-info-trigger" type="button" aria-label="Информация о группе">
+                <span class="chat-conversation-title-row">
+                    <span class="chat-room-identity">
+                        <span id="chat-room-avatar" class="chat-room-avatar">◎</span>
+                        <span class="chat-room-heading-text">
+                            <strong id="chat-room-title">Чат</strong>
+                            <span id="chat-room-subtitle">Переписка участников</span>
+                        </span>
+                    </span>
+                    <span class="chat-group-info-chevron" aria-hidden="true">›</span>
+                </span>
+            </button>
             <div id="chat-messages" class="chat-messages">
                 <p class="chat-empty-state">Загружаем сообщения...</p>
             </div>
@@ -367,27 +363,25 @@
         </div>
     </section>
 
-    <div id="chat-room-settings-modal" class="chat-modal" style="display:none;">
-        <div class="chat-modal-card">
-            <button id="chat-room-settings-close" class="chat-modal-close" type="button" aria-label="Закрыть">×</button>
+    <div id="chat-group-info-modal" class="chat-modal" style="display:none;">
+        <div class="chat-modal-card chat-group-info-card">
+            <button id="chat-group-info-close" class="chat-modal-close" type="button" aria-label="Закрыть">×</button>
             <p class="eyebrow">VISHERAL STORIES</p>
-            <h3>Оформление группы</h3>
-            <p class="chat-modal-note">Эти настройки видны только владельцу и администраторам.</p>
-            <button id="chat-change-avatar" class="chat-setting-option" type="button">Изменить фото группы</button>
-            <button id="chat-remove-avatar" class="chat-setting-option chat-setting-danger" type="button" style="display:none;">Удалить фото группы</button>
-            <button id="chat-change-wallpaper" class="chat-setting-option" type="button">Изменить обои чата</button>
-            <button id="chat-remove-wallpaper" class="chat-setting-option chat-setting-danger" type="button" style="display:none;">Удалить обои чата</button>
+            <h3 id="chat-group-info-title">Информация о группе</h3>
+            <section id="chat-group-appearance-section" class="chat-group-info-section" style="display:none;">
+                <h4>Оформление</h4>
+                <button id="chat-change-avatar" class="chat-setting-option" type="button">Изменить фото группы</button>
+                <button id="chat-remove-avatar" class="chat-setting-option chat-setting-danger" type="button" style="display:none;">Удалить фото группы</button>
+                <button id="chat-change-wallpaper" class="chat-setting-option" type="button">Изменить обои чата</button>
+                <button id="chat-remove-wallpaper" class="chat-setting-option chat-setting-danger" type="button" style="display:none;">Удалить обои чата</button>
+            </section>
+            <section id="chat-group-members-section" class="chat-group-info-section" style="display:none;">
+                <h4>Участники</h4>
+                <div id="chat-members-list" class="chat-members-list"></div>
+            </section>
+            <button id="finish-session-chat-button" class="finish-session-chat-button chat-finish-session-in-info" type="button" style="display:none;">Завершить сессию</button>
             <input id="chat-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
             <input id="chat-wallpaper-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
-        </div>
-    </div>
-
-    <div id="chat-members-modal" class="chat-modal" style="display:none;">
-        <div class="chat-modal-card">
-            <button id="chat-members-close" class="chat-modal-close" type="button" aria-label="Закрыть">×</button>
-            <p class="eyebrow">VISHERAL STORIES</p>
-            <h3>Участники группы</h3>
-            <div id="chat-members-list" class="chat-members-list"></div>
         </div>
     </div>
 
@@ -400,6 +394,6 @@
     </nav>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=20261206-20"></script>
+    <script src="script.js?v=20261206-21"></script>
 </body>
 </html>
