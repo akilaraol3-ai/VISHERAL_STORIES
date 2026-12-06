@@ -968,12 +968,12 @@ document.addEventListener("DOMContentLoaded", function () {
             const modal = document.getElementById("chat-group-info-modal");
             const canManage = ["owner", "admin"].includes(currentRole);
             const canSeeMembers = true;
-            const renameSection = document.getElementById("chat-group-rename-section");
+            const editPanel = document.getElementById("chat-group-edit-panel");
             const renameInput = document.getElementById("chat-room-rename-input");
-            const appearanceSection = document.getElementById("chat-group-appearance-section");
             const membersSection = document.getElementById("chat-group-members-section");
-            if (renameSection) renameSection.style.display = canManage ? "block" : "none";
+            if (editPanel) editPanel.style.display = canManage ? "block" : "none";
             resetPendingGroupChanges();
+            if (renameInput) renameInput.style.display = "none";
             if (renameInput) renameInput.value = currentChatRoom.title || "";
             const removeAvatar = document.getElementById("chat-remove-avatar");
             const removeWallpaper = document.getElementById("chat-remove-wallpaper");
@@ -1009,7 +1009,16 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 
+    const renameToggle = document.getElementById("chat-group-rename-toggle");
     const renameInput = document.getElementById("chat-room-rename-input");
+    if (renameToggle) renameToggle.addEventListener("click", function () {
+        if (!["owner", "admin"].includes(currentRole) || !renameInput) return;
+        renameInput.style.display = renameInput.style.display === "none" ? "block" : "none";
+        if (renameInput.style.display === "block") {
+            renameInput.value = currentChatRoom?.title || "";
+            renameInput.focus();
+        }
+    });
     if (renameInput) renameInput.addEventListener("input", function () {
         const value = (renameInput.value || "").trim();
         pendingGroupChanges.title = value === (currentChatRoom?.title || "") ? null : value;
