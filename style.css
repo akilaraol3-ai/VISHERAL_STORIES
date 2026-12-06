@@ -2292,3 +2292,9 @@ body.chat-conversation-active > #app-topbar,
 body.chat-conversation-active #app-topbar {
     display: none !important;
 }
+
+
+/* Скрываем верхнюю панель по фактическому состоянию открытого диалога */
+body:has(#chat-conversation-view[style*="display: flex"]) > #app-topbar {
+    display: none !important;
+}
