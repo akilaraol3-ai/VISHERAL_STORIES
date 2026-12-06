@@ -414,6 +414,50 @@ document.addEventListener("DOMContentLoaded", function () {
         document.head.appendChild(style);
     }
 
+    // Проверка псевдонима на нецензурную лексику.
+    function containsProfanity(value) {
+        const normalize = function (text) {
+            return text.toLowerCase()
+                .normalize("NFKD")
+                .replace(/[ё]/g, "е")
+                .replace(/[0]/g, "о")
+                .replace(/[1!]/g, "и")
+                .replace(/[3]/g, "з")
+                .replace(/[4]/g, "ч")
+                .replace(/[6]/g, "б")
+                .replace(/[7]/g, "т")
+                .replace(/[@]/g, "а")
+                .replace(/[^\p{L}\p{N}]/gu, "");
+        };
+
+        const lookalikes = value.toLowerCase()
+            .replace(/[a]/g, "а").replace(/[c]/g, "с")
+            .replace(/[e]/g, "е").replace(/[o]/g, "о")
+            .replace(/[p]/g, "р").replace(/[x]/g, "х")
+            .replace(/[y]/g, "у").replace(/[k]/g, "к")
+            .replace(/[m]/g, "м").replace(/[t]/g, "т")
+            .replace(/[h]/g, "н");
+
+        const text = normalize(value);
+        const mixedText = normalize(lookalikes);
+        const russianRoots = [
+            "хуй", "хуе", "хуя", "хуи", "хуйн", "хер",
+            "пизд", "пезд", "еба", "ебл", "ебн", "ебу", "ебо", "ебт",
+            "бля", "бляд", "мудил", "мудоз", "гандон", "залуп",
+            "шлюх", "сука", "сучар", "пидор", "пидар", "педик",
+            "долбо", "чмош", "мраз", "гнид", "выбляд", "уеб",
+            "заеб", "наеб", "охуе", "охуи", "нахуй", "похуй"
+        ];
+        const englishRoots = [
+            "fuck", "fck", "shit", "bitch", "dick", "cunt",
+            "asshole", "motherfucker", "bastard", "whore"
+        ];
+
+        return russianRoots.some(root =>
+            text.includes(root) || mixedText.includes(root)
+        ) || englishRoots.some(root => text.includes(root));
+    }
+
     function showPseudonymWindow(user, currentNickname = "", isEdit = false) {
         return new Promise(function (resolve) {
             createPseudonymStyles();
@@ -483,6 +527,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (!/^[\p{L}\p{N}_]{3,20}$/u.test(nickname)) {
                     hint.textContent =
                         "Используй 3–20 символов: буквы, цифры или _";
+                    hint.classList.add("pseudonym-error");
+                    return;
+                }
+
+                if (containsProfanity(nickname)) {
+                    hint.textContent =
+                        "Этот псевдоним содержит недопустимые слова. Придумай другое имя.";
                     hint.classList.add("pseudonym-error");
                     return;
                 }
