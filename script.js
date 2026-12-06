@@ -1165,7 +1165,6 @@ document.addEventListener("DOMContentLoaded", function () {
             );
 
             if (updatedProfile) {
-                currentRole = updatedProfile.role || currentRole;
                 updateProfileDisplay(updatedProfile);
             }
         });
