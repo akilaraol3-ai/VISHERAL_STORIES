@@ -1250,3 +1250,124 @@ main {
         padding-right: 15px;
     }
 }
+
+
+/* =====================================
+   SINGLE VISUAL THEME — FINAL OVERRIDES
+   ===================================== */
+:root {
+    color-scheme: dark;
+    --background: #100e12;
+    --surface: #1b1820;
+    --surface-light: #24202a;
+    --primary: #d7cbdc;
+    --primary-hover: #e2d9e6;
+    --accent: #d7cbdc;
+    --text: #f5f2f7;
+    --muted: #a39ba9;
+    --border: rgba(255, 255, 255, 0.09);
+}
+
+html,
+body {
+    background: var(--background) !important;
+    color: var(--text);
+}
+
+.topbar,
+.bottom-nav {
+    background: rgba(16, 14, 18, 0.97);
+    border-color: var(--border);
+}
+
+.profile-button,
+.secondary-button,
+.schedule-day,
+.profile-stat,
+.profile-section,
+.stories-list .story-card,
+.story-card {
+    background-color: var(--surface);
+    border-color: var(--border);
+    color: var(--text);
+}
+
+.featured-card,
+#profile-page .profile-header {
+    background:
+        radial-gradient(ellipse at 85% 5%, rgba(215, 203, 220, 0.09), transparent 58%),
+        linear-gradient(145deg, #29242e, #1b1820 78%);
+    border-color: var(--border);
+}
+
+.brand,
+.welcome h1,
+.section-heading h2,
+.featured-content h2,
+.stories-list .story-card h3,
+.profile-header h2,
+.profile-section h3 {
+    color: var(--text);
+}
+
+.welcome h1 span,
+.eyebrow,
+.section-label,
+.section-heading > span,
+.story-status,
+.profile-stat strong,
+.bottom-nav a.active {
+    color: var(--accent);
+}
+
+.welcome-text,
+.featured-content p,
+.schedule-day span,
+.schedule-day .schedule-empty,
+.stories-list .story-card p,
+.profile-header p,
+.profile-stat span,
+.profile-section p,
+.bottom-nav a {
+    color: var(--muted);
+}
+
+.tag,
+.schedule-slot,
+.genre-button,
+#profile-page .profile-edit-button {
+    background-color: rgba(215, 203, 220, 0.08);
+    border-color: rgba(215, 203, 220, 0.20);
+    color: var(--accent);
+}
+
+.main-button,
+.genre-button.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #17121a;
+}
+
+#detail-description {
+    color: #d7cbdc;
+}
+
+#auth-message,
+.pseudonym-error {
+    color: #d9a8b7;
+}
+
+input,
+textarea,
+select {
+    background-color: var(--surface);
+    border-color: var(--border);
+    color: var(--text);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+    outline: 2px solid rgba(215, 203, 220, 0.55);
+    outline-offset: 3px;
+}
