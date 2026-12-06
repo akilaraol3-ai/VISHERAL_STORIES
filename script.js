@@ -1,3 +1,4 @@
+
 document.addEventListener("DOMContentLoaded", function () {
 
     // =====================================
@@ -78,9 +79,11 @@ document.addEventListener("DOMContentLoaded", function () {
     // =====================================
 
     function showPage(page) {
-        homePage.style.display = "none";
-        storyPage.style.display = "none";
-        profilePage.style.display = "none";
+        if (!page) return;
+
+        [homePage, storyPage, profilePage].forEach(function (item) {
+            if (item) item.style.display = "none";
+        });
 
         page.style.display = "block";
         window.scrollTo(0, 0);
@@ -96,25 +99,125 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =====================================
-    // 5. АВТОРИЗАЦИЯ
+    // 5. ОКНО АВТОРИЗАЦИИ
     // =====================================
 
-    function showAuth() {
-        authOverlay.style.display = "flex";
+    function showAuth(message) {
+        if (authOverlay) authOverlay.style.display = "flex";
+
+        if (message && authMessage) {
+            authMessage.textContent = message;
+        }
     }
 
     function hideAuth() {
-        authOverlay.style.display = "none";
+        if (authOverlay) authOverlay.style.display = "none";
     }
+
+    // =====================================
+    // 6. ВХОД ЧЕРЕЗ TELEGRAM
+    // =====================================
+
+    async function loadTelegramScript() {
+        if (window.Telegram && window.Telegram.WebApp) {
+            return;
+        }
+
+        await new Promise(function (resolve) {
+            let script = document.querySelector(
+                'script[src="https://telegram.org/js/telegram-web-app.js"]'
+            );
+
+            if (script) {
+                if (window.Telegram && window.Telegram.WebApp) {
+                    resolve();
+                } else {
+                    script.addEventListener("load", resolve, { once: true });
+                    script.addEventListener("error", resolve, { once: true });
+                }
+                return;
+            }
+
+            script = document.createElement("script");
+            script.src = "https://telegram.org/js/telegram-web-app.js";
+            script.async = true;
+            script.onload = resolve;
+            script.onerror = resolve;
+            document.head.appendChild(script);
+        });
+    }
+
+    async function loginWithTelegram() {
+        await loadTelegramScript();
+
+        const telegramApp = window.Telegram?.WebApp;
+        const initData = telegramApp?.initData;
+
+        if (!initData) {
+            return false;
+        }
+
+        if (telegramApp.ready) {
+            telegramApp.ready();
+        }
+
+        if (authMessage) {
+            authMessage.textContent = "Выполняется вход через Telegram...";
+        }
+
+        const { data, error } = await supabaseClient.functions.invoke(
+            "telegram-auth",
+            {
+                body: {
+                    initData: initData
+                }
+            }
+        );
+
+        if (error) {
+            console.error("Ошибка Telegram-авторизации:", error);
+            throw new Error(
+                data?.error || error.message || "Не удалось связаться с сервером"
+            );
+        }
+
+        if (!data || !data.token_hash) {
+            throw new Error(
+                data?.error || "Сервер не вернул данные для входа"
+            );
+        }
+
+        const { data: authData, error: authError } =
+            await supabaseClient.auth.verifyOtp({
+                token_hash: data.token_hash,
+                type: "magiclink"
+            });
+
+        if (authError) {
+            throw authError;
+        }
+
+        if (authData.user) {
+            await loadUserData(authData.user);
+        }
+
+        return true;
+    }
+
+    // =====================================
+    // 7. ОБЫЧНЫЙ ВХОД ПО EMAIL
+    // =====================================
 
     if (authForm) {
         authForm.addEventListener("submit", async function (event) {
             event.preventDefault();
 
-            const email = document.getElementById("login-email").value.trim();
-            const password = document.getElementById("login-password").value;
+            const email = document.getElementById("login-email")?.value.trim();
+            const password = document.getElementById("login-password")?.value;
 
-            authMessage.textContent = "Выполняется вход...";
+            if (authMessage) {
+                authMessage.textContent = "Выполняется вход...";
+            }
 
             const { error } = await supabaseClient.auth.signInWithPassword({
                 email: email,
@@ -122,16 +225,20 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             if (error) {
-                authMessage.textContent = "Не удалось войти: " + error.message;
+                if (authMessage) {
+                    authMessage.textContent = "Не удалось войти: " + error.message;
+                }
                 return;
             }
 
-            authMessage.textContent = "Вход выполнен!";
+            if (authMessage) {
+                authMessage.textContent = "Вход выполнен!";
+            }
         });
     }
 
     // =====================================
-    // 6. ЗАГРУЗКА ПРОФИЛЯ И РОЛИ
+    // 8. ЗАГРУЗКА ПРОФИЛЯ И РОЛИ
     // =====================================
 
     async function loadUserData(user) {
@@ -140,27 +247,19 @@ document.addEventListener("DOMContentLoaded", function () {
         const { data: profile, error: profileError } =
             await supabaseClient
                 .from("profiles")
-                .select("username, avatar_url")
+                .select("username, avatar_url, role")
                 .eq("id", user.id)
                 .maybeSingle();
 
         if (profileError) {
-            console.error("Ошибка загрузки профиля:", profileError.message);
+            console.error(
+                "Ошибка загрузки профиля:",
+                profileError.message
+            );
         }
 
-        const { data: roles, error: roleError } =
-            await supabaseClient
-                .from("user_roles")
-                .select("role")
-                .eq("user_id", user.id);
-
-        if (roleError) {
-            console.error("Ошибка загрузки роли:", roleError.message);
-        }
-
-        currentRole = roles && roles.length > 0
-            ? roles[0].role
-            : "user";
+        // Роль теперь загружается прямо из profiles
+        currentRole = profile?.role || "user";
 
         const username =
             profile?.username ||
@@ -189,6 +288,10 @@ document.addEventListener("DOMContentLoaded", function () {
         hideAuth();
     }
 
+    // =====================================
+    // 9. ПРОВЕРКА СЕССИИ И АВТОРИЗАЦИЯ
+    // =====================================
+
     async function checkSession() {
         const { data, error } = await supabaseClient.auth.getSession();
 
@@ -198,15 +301,27 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (data.session) {
             await loadUserData(data.session.user);
-        } else {
-            currentUser = null;
+            return;
+        }
+
+        try {
+            const telegramLogin = await loginWithTelegram();
+
+            if (telegramLogin) return;
+
             showAuth();
+        } catch (error) {
+            console.error("Ошибка входа через Telegram:", error);
+
+            showAuth(
+                "Не удалось войти через Telegram: " + error.message
+            );
         }
     }
 
-    supabaseClient.auth.onAuthStateChange(async function (event, session) {
+    supabaseClient.auth.onAuthStateChange(function (event, session) {
         if (session) {
-            await loadUserData(session.user);
+            loadUserData(session.user);
         } else {
             currentUser = null;
             currentRole = "user";
@@ -217,7 +332,7 @@ document.addEventListener("DOMContentLoaded", function () {
     checkSession();
 
     // =====================================
-    // 7. ФИЛЬТРАЦИЯ ЖАНРОВ
+    // 10. ФИЛЬТРАЦИЯ ЖАНРОВ
     // =====================================
 
     const genreButtons = document.querySelectorAll(
@@ -246,7 +361,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // =====================================
-    // 8. ОТКРЫТИЕ ИСТОРИЙ
+    // 11. ОТКРЫТИЕ ИСТОРИЙ
     // =====================================
 
     storyCards.forEach(function (card) {
@@ -269,18 +384,26 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // =====================================
-    // 9. КНОПКИ НАЗАД И КАТАЛОГ
+    // 12. КНОПКИ НАЗАД И КАТАЛОГ
     // =====================================
 
-    document.getElementById("back-to-catalog").addEventListener("click", function () {
-        showHome();
+    const backToCatalog = document.getElementById("back-to-catalog");
 
-        document.getElementById("catalog").scrollIntoView({
-            behavior: "smooth"
+    if (backToCatalog) {
+        backToCatalog.addEventListener("click", function () {
+            showHome();
+
+            document.getElementById("catalog").scrollIntoView({
+                behavior: "smooth"
+            });
         });
-    });
+    }
 
-    document.getElementById("back-to-home").addEventListener("click", showHome);
+    const backToHome = document.getElementById("back-to-home");
+
+    if (backToHome) {
+        backToHome.addEventListener("click", showHome);
+    }
 
     const storiesButton = document.querySelector(".main-button");
 
@@ -293,16 +416,20 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =====================================
-    // 10. ЗАПИСЬ НА ИГРУ — ПОКА ДЕМО
+    // 13. ЗАПИСЬ НА ИГРУ — ПОКА ДЕМО
     // =====================================
 
-    document.getElementById("booking-button").addEventListener("click", function () {
-        showHome();
+    const bookingButton = document.getElementById("booking-button");
 
-        document.getElementById("schedule").scrollIntoView({
-            behavior: "smooth"
+    if (bookingButton) {
+        bookingButton.addEventListener("click", function () {
+            showHome();
+
+            document.getElementById("schedule").scrollIntoView({
+                behavior: "smooth"
+            });
         });
-    });
+    }
 
     document.querySelectorAll(".schedule-slot").forEach(function (slot) {
         slot.addEventListener("click", function () {
@@ -327,17 +454,21 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // =====================================
-    // 11. ПРОФИЛЬ
+    // 14. ПРОФИЛЬ
     // =====================================
 
-    document.querySelector(".profile-button").addEventListener("click", function () {
-        if (currentUser) {
-            showProfile();
-        }
-    });
+    const profileButton = document.querySelector(".profile-button");
+
+    if (profileButton) {
+        profileButton.addEventListener("click", function () {
+            if (currentUser) {
+                showProfile();
+            }
+        });
+    }
 
     // =====================================
-    // 12. НИЖНЕЕ МЕНЮ
+    // 15. НИЖНЕЕ МЕНЮ
     // =====================================
 
     const navLinks = document.querySelectorAll(".bottom-nav a");
@@ -358,6 +489,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (index === 1) {
                 showHome();
+
                 document.getElementById("catalog").scrollIntoView({
                     behavior: "smooth"
                 });
@@ -374,11 +506,15 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // =====================================
-    // 13. ОТЗЫВЫ
+    // 16. ОТЗЫВЫ
     // =====================================
 
-    document.getElementById("reviews-button").addEventListener("click", function () {
-        alert("Отзывы появятся после первых прохождений!");
-    });
+    const reviewsButton = document.getElementById("reviews-button");
+
+    if (reviewsButton) {
+        reviewsButton.addEventListener("click", function () {
+            alert("Отзывы появятся после первых прохождений!");
+        });
+    }
 
 });
