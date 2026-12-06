@@ -207,7 +207,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         ownerUsersCache = (data || []).map(user => ({
             ...user,
-            effective_role: user.effective_role || "user"
+            effective_role: user.effective_role || "user",
+            is_blocked: user.is_blocked === true
         }));
         const total = ownerUsersCache.length;
         const countText = "(" + total + ")";
@@ -274,6 +275,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const details = document.getElementById("owner-user-profile-details");
         const telegramLink = document.getElementById("owner-user-telegram-link");
         const telegramNote = document.getElementById("owner-user-telegram-note");
+        const accessButton = document.getElementById("owner-user-access-toggle");
         if (!modal || !avatar || !name || !role || !details || !telegramLink || !telegramNote) return;
 
         const displayName = user.username || user.pseudonym || "Без игрового ника";
@@ -283,6 +285,33 @@ document.addEventListener("DOMContentLoaded", function () {
         if (user.avatar_url) avatar.textContent = "";
         name.textContent = displayName;
         role.textContent = roleNames[user.effective_role] || "Игрок";
+        if (accessButton) {
+            accessButton.style.display = currentRole === "owner" && user.effective_role !== "owner" ? "block" : "none";
+            accessButton.textContent = user.is_blocked ? "Разблокировать пользователя" : "Заблокировать пользователя";
+            accessButton.onclick = async function () {
+                if (currentRole !== "owner" || user.effective_role === "owner") return;
+                const nextBlocked = !user.is_blocked;
+                const question = nextBlocked
+                    ? "Заблокировать пользователя? Он не сможет снова войти в приложение."
+                    : "Разблокировать пользователя и вернуть возможность входа?";
+                if (!window.confirm(question)) return;
+                accessButton.disabled = true;
+                const { data, error } = await supabaseClient.functions.invoke("manage-user-access", {
+                    body: { userId: user.id, blocked: nextBlocked }
+                });
+                accessButton.disabled = false;
+                if (error || data?.error) {
+                    console.error("Не удалось изменить доступ пользователя:", error || data?.error);
+                    alert(data?.error || "Не удалось изменить доступ пользователя.");
+                    return;
+                }
+                user.is_blocked = nextBlocked;
+                const cached = ownerUsersCache.find(item => item.id === user.id);
+                if (cached) cached.is_blocked = nextBlocked;
+                showOwnerUserDetails(user);
+                renderOwnerUsers(document.getElementById("owner-users-search")?.value || "");
+            };
+        }
 
         const rows = [
             ["Telegram username", user.telegram_username ? "@" + String(user.telegram_username).replace(/^@/, "") : "Не указан"],
@@ -1034,6 +1063,9 @@ document.addEventListener("DOMContentLoaded", function () {
         return !isStaffAdminRoom() ? ["owner", "admin"].includes(currentRole) : canManageStaffPermission("manage_group_profile");
     }
     function canAddStaffMembers() {
+        if (currentChatRoomType === "actors" || currentChatRoom?.room_type === "actors") {
+            return currentRole === "owner";
+        }
         return isStaffAdminRoom() && canManageStaffPermission("add_members");
     }
     function canRemoveStaffMembers() {
@@ -1275,6 +1307,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     async function renderAddMembers() {
         if (!canAddStaffMembers()) return;
+        if (currentChatRoomType === "actors" || currentChatRoom?.room_type === "actors") {
+            return renderAddActorMembers();
+        }
         showChatGroupSubview("Добавить участников","Здесь все зарегистрированные пользователи VISHERAL STORIES, которых ещё нет в этой группе.",'<input id="staff-member-search" class="chat-form-input" placeholder="Поиск по нику"><div id="staff-member-picker" style="margin-top:12px;"></div>');
         const picker = document.getElementById("staff-member-picker");
         picker.innerHTML = '<p class="chat-empty-note">Загружаем пользователей…</p>';
@@ -1310,6 +1345,41 @@ document.addEventListener("DOMContentLoaded", function () {
             };
             search.addEventListener("input",draw); draw();
         } catch (error) { console.error(error); picker.innerHTML = '<p class="chat-empty-note">Не удалось загрузить пользователей.</p>'; }
+    }
+
+    async function renderAddActorMembers() {
+        showChatGroupSubview("Добавить актёров","Выбери зарегистрированных пользователей, которых нужно добавить в актёрский состав.",'<input id="actor-member-search" class="chat-form-input" placeholder="Поиск по нику"><div id="actor-member-picker" style="margin-top:12px;"></div>');
+        const picker = document.getElementById("actor-member-picker");
+        picker.innerHTML = '<p class="chat-empty-note">Загружаем пользователей…</p>';
+        try {
+            const { data: profiles, error } = await supabaseClient.rpc("list_actor_chat_member_candidates",{p_room_id:currentChatRoomId});
+            if (error) throw error;
+            const search = document.getElementById("actor-member-search");
+            const draw = function () {
+                picker.textContent = "";
+                const query = (search.value || "").trim().toLowerCase();
+                const filtered = (profiles || []).filter(profile => (profile.username || profile.pseudonym || "").toLowerCase().includes(query));
+                if (!filtered.length) { picker.innerHTML = '<p class="chat-empty-note">Подходящих пользователей не найдено.</p>'; return; }
+                filtered.forEach(profile => {
+                    const row = document.createElement("div"); row.className = "chat-picker-person";
+                    const avatar = document.createElement("span"); avatar.className = "chat-member-avatar";
+                    if (profile.avatar_url) avatar.style.backgroundImage = "url('" + profile.avatar_url + "')";
+                    else avatar.textContent = (profile.username || profile.pseudonym || "У").slice(0,1).toUpperCase();
+                    const name = document.createElement("strong"); name.style.flex = "1"; name.style.fontSize = "12px"; name.textContent = profile.username || profile.pseudonym || "Участник";
+                    const add = document.createElement("button"); add.type = "button"; add.className = "chat-secondary-action"; add.style.width = "auto"; add.style.padding = "8px 11px"; add.textContent = "Добавить";
+                    add.addEventListener("click",async function () {
+                        add.disabled = true;
+                        const { error: addError } = await supabaseClient.rpc("manage_actor_chat_member",{p_room_id:currentChatRoomId,p_user_id:profile.id,p_action:"add"});
+                        if (addError) { console.error(addError); add.disabled = false; alert("Не удалось добавить актёра."); return; }
+                        const index = profiles.findIndex(item => item.id === profile.id);
+                        if (index >= 0) profiles.splice(index,1);
+                        draw();
+                    });
+                    row.append(avatar,name,add); picker.appendChild(row);
+                });
+            };
+            search.addEventListener("input",draw); draw();
+        } catch (error) { console.error(error); picker.innerHTML = '<p class="chat-empty-note">Не удалось загрузить список пользователей.</p>'; }
     }
 
     function escapeChatHtml(value) {
@@ -1382,11 +1452,20 @@ document.addEventListener("DOMContentLoaded", function () {
                 const badge = document.createElement("span");
                 const owner = member.member_role === "owner"; const admin = member.member_role === "admin";
                 badge.className = "chat-role-tag " + (owner ? "owner" : admin ? "admin" : "");
-                badge.textContent = owner ? "Владелец" : admin ? (member.custom_tag || "Администратор") : (member.custom_tag || "Участник");
+                badge.textContent = owner ? "Владелец" : admin ? (member.custom_tag || "Администратор") : member.member_role === "actor" ? (member.custom_tag || "Актёр") : (member.custom_tag || "Участник");
                 main.append(name,badge);
                 const arrow = document.createElement("span"); arrow.textContent = "›";
                 row.append(avatar,main,arrow);
                 if (isStaffAdminRoom()) row.addEventListener("click",() => renderMemberProfile(member.user_id));
+                else if ((currentChatRoomType === "actors" || currentChatRoom?.room_type === "actors") && currentRole === "owner" && member.member_role === "actor") {
+                    row.addEventListener("click",async () => {
+                        if (!window.confirm("Убрать этого человека из актёрского состава? Его роль станет «Игрок».") ) return;
+                        const { error: removeError } = await supabaseClient.rpc("manage_actor_chat_member",{p_room_id:currentChatRoomId,p_user_id:member.user_id,p_action:"remove"});
+                        if (removeError) { console.error(removeError); alert("Не удалось удалить актёра."); return; }
+                        await loadChatMembers();
+                        updateChatRoomMemberCount(currentChatRoomId);
+                    });
+                }
                 list.appendChild(row);
             });
         } catch (error) { console.error("Ошибка загрузки участников:",error); list.textContent = "Не удалось загрузить список участников."; }
