@@ -1035,7 +1035,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     : "linear-gradient(180deg, #303846 0%, #252b36 100%)";
             }
             updateChatRoomMemberCount(currentChatRoomId);
-            if (appearanceSection) appearanceSection.style.display = canManage ? "block" : "none";
+            if (editPanel) editPanel.style.display = canManage ? "block" : "none";
             if (membersSection) membersSection.style.display = canSeeMembers ? "block" : "none";
             if (removeAvatar) removeAvatar.style.display = currentChatRoom.avatar_path ? "block" : "none";
             if (removeWallpaper) removeWallpaper.style.display = currentChatRoom.wallpaper_path ? "block" : "none";
