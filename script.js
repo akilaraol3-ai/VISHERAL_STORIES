@@ -2163,6 +2163,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             hideAuth();
             showHome();
+            updateChatNavVisibility();
 
         } catch (error) {
             console.error("Ошибка авторизации:", error);
