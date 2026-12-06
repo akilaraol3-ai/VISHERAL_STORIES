@@ -1259,6 +1259,12 @@ document.addEventListener("DOMContentLoaded", function () {
         } catch (error) { console.error(error); picker.innerHTML = '<p class="chat-empty-note">Не удалось загрузить пользователей.</p>'; }
     }
 
+    function escapeChatHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, function (char) {
+            return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char];
+        });
+    }
+
     async function renderMemberProfile(userId) {
         const members = await loadStaffRoster();
         const member = members.find(item => item.user_id === userId);
@@ -1269,8 +1275,10 @@ document.addEventListener("DOMContentLoaded", function () {
         const tag = member.custom_tag || "";
         const displayRole = isOwner ? "Владелец" : isAdmin ? (tag || "Администратор") : (tag || "Участник");
         const canEditTag = isStaffOwner() && member.member_role === "player";
-        const safeTag = tag.replace(/&/g,"&amp;").replace(/"/g,"&quot;");
-        const html = '<div class="chat-settings-card"><strong>' + (profile.username || profile.pseudonym || "Участник") + '</strong><span class="chat-role-tag ' + (isOwner ? "owner" : isAdmin ? "admin" : "") + '">' + displayRole + '</span>' +
+        const safeTag = escapeChatHtml(tag);
+        const safeName = escapeChatHtml(profile.username || profile.pseudonym || "Участник");
+        const safeRole = escapeChatHtml(displayRole);
+        const html = '<div class="chat-settings-card"><strong>' + safeName + '</strong><span class="chat-role-tag ' + (isOwner ? "owner" : isAdmin ? "admin" : "") + '">' + safeRole + '</span>' +
             (canEditTag ? '<label class="chat-settings-section-label" for="staff-member-tag">Тег участника</label><input id="staff-member-tag" class="chat-form-input" maxlength="32" placeholder="Например, Постоянный игрок" value="' + safeTag + '"><button type="button" class="chat-primary-action" id="staff-member-tag-save">Сохранить тег</button>' :
             isAdmin ? '<p class="chat-subview-description">Тег администратора можно изменить только в разделе «Администрация».</p>' : '<p class="chat-subview-description">Тег участника может изменять только владелец группы.</p>') +
             (canRemoveStaffMembers() && !isOwner ? '<button type="button" class="chat-danger-action" id="staff-member-remove">Удалить из группы</button>' : '') + '</div>';
@@ -1352,9 +1360,9 @@ document.addEventListener("DOMContentLoaded", function () {
             const addMemberButton = document.getElementById("chat-add-participant");
             if (addMemberButton) addMemberButton.style.display = canAddStaffMembers() ? "flex" : "none";
             const permissionsButton = document.getElementById("chat-permissions-open");
-            if (permissionsButton) permissionsButton.style.display = isStaffOwner() ? "flex" : "none";
+            if (permissionsButton) permissionsButton.style.display = isStaffAdminRoom() && isStaffOwner() ? "flex" : "none";
             const adminsButton = document.getElementById("chat-admins-open");
-            if (adminsButton) adminsButton.style.display = isStaffOwner() ? "flex" : "none";
+            if (adminsButton) adminsButton.style.display = isStaffAdminRoom() && isStaffOwner() ? "flex" : "none";
             const mainContent = document.getElementById("chat-group-main-content");
             const subview = document.getElementById("chat-group-subview");
             if (mainContent) mainContent.style.display = "block";
