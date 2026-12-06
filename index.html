@@ -81,7 +81,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261206-9">
+    <link rel="stylesheet" href="style.css?v=20261206-10">
 </head>
 
 <body>
@@ -342,8 +342,13 @@
         <div id="chat-conversation-view" style="display: none;">
             <button class="back-button" id="chat-back-to-list" type="button">← Все чаты</button>
             <div class="chat-conversation-heading">
-                <h2 id="chat-room-title">Чат</h2>
-                <p id="chat-room-subtitle">Переписка участников</p>
+                <div class="chat-conversation-title-row">
+                    <div>
+                        <h2 id="chat-room-title">Чат</h2>
+                        <p id="chat-room-subtitle">Переписка участников</p>
+                    </div>
+                    <button id="finish-session-chat-button" class="finish-session-chat-button" type="button" style="display: none;">Завершить сессию</button>
+                </div>
             </div>
             <div id="chat-messages" class="chat-messages">
                 <p class="chat-empty-state">Загружаем сообщения...</p>
@@ -364,6 +369,6 @@
     </nav>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=20261206-12"></script>
+    <script src="script.js?v=20261206-13"></script>
 </body>
 </html>
