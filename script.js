@@ -708,6 +708,30 @@ document.addEventListener("DOMContentLoaded", function () {
                 bubble.appendChild(quote);
             }
             const body = document.createElement("p"); body.textContent = item.body; bubble.appendChild(body);
+            const availableReactions = isStaffAdminRoom()
+                ? (currentChatPermissions.allowed_reactions || [])
+                : ["❤️","😂","😡","😢","👍","🔥"];
+            if (availableReactions.length) {
+                const picker = document.createElement("div");
+                picker.className = "chat-message-reactions";
+                availableReactions.forEach(emoji => {
+                    const add = document.createElement("button");
+                    add.type = "button";
+                    add.className = "chat-message-reaction chat-message-reaction-add";
+                    add.textContent = emoji;
+                    add.disabled = !canReactInStaffRoom();
+                    add.addEventListener("click", async function () {
+                        const existing = reactions.find(reaction => reaction.message_id === item.id && reaction.user_id === currentUser.id && reaction.emoji === emoji);
+                        const result = existing
+                            ? await supabaseClient.from("chat_message_reactions").delete().eq("id",existing.id)
+                            : await supabaseClient.from("chat_message_reactions").insert({message_id:item.id,user_id:currentUser.id,emoji});
+                        if (result.error) { console.warn("Не удалось поставить реакцию:",result.error); return; }
+                        await loadChatMessages(roomId);
+                    });
+                    picker.appendChild(add);
+                });
+                bubble.appendChild(picker);
+            }
             const messageReactions = reactions.filter(reaction => reaction.message_id === item.id);
             if (messageReactions.length) {
                 const bar = document.createElement("div"); bar.className = "chat-message-reactions";
@@ -953,7 +977,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function isStaffAdminRoom() {
         return currentChatRoomType === "staff_admin" || currentChatRoom?.room_type === "staff_admin";
     }
-    function isStaffOwner() { return Boolean(currentChatMember && currentChatMember.member_role === "owner"); }
+    function isStaffOwner() { return isStaffAdminRoom() && Boolean(currentChatMember && currentChatMember.member_role === "owner"); }
     function isStaffAdmin() { return Boolean(currentChatMember && currentChatMember.member_role === "admin"); }
     function staffHasProtection() {
         return isStaffOwner() || (isStaffAdmin() && currentChatMember.admin_protection === true);
@@ -967,10 +991,10 @@ document.addEventListener("DOMContentLoaded", function () {
         return !isStaffAdminRoom() ? ["owner", "admin"].includes(currentRole) : canManageStaffPermission("manage_group_profile");
     }
     function canAddStaffMembers() {
-        return isStaffAdminRoom() ? canManageStaffPermission("add_members") : ["owner", "admin"].includes(currentRole);
+        return isStaffAdminRoom() && canManageStaffPermission("add_members");
     }
     function canRemoveStaffMembers() {
-        return isStaffAdminRoom() ? canManageStaffPermission("remove_members") : ["owner", "admin"].includes(currentRole);
+        return isStaffAdminRoom() && canManageStaffPermission("remove_members");
     }
     function canSendStaffText() {
         return !isStaffAdminRoom() || staffHasProtection() || currentChatPermissions.send_text !== false;
@@ -1299,7 +1323,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 main.append(name,badge);
                 const arrow = document.createElement("span"); arrow.textContent = "›";
                 row.append(avatar,main,arrow);
-                row.addEventListener("click",() => renderMemberProfile(member.user_id));
+                if (isStaffAdminRoom()) row.addEventListener("click",() => renderMemberProfile(member.user_id));
                 list.appendChild(row);
             });
         } catch (error) { console.error("Ошибка загрузки участников:",error); list.textContent = "Не удалось загрузить список участников."; }
@@ -1416,7 +1440,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     function deleteChatRoomImage(kind) {
-        if (!currentChatRoom || !currentChatRoomId || !["owner", "admin"].includes(currentRole)) return;
+        if (!currentChatRoom || !currentChatRoomId || !canEditStaffGroupProfile()) return;
         const column = kind === "avatar" ? "avatar_path" : "wallpaper_path";
         const stagedFile = kind === "avatar" ? pendingGroupChanges.avatarFile : pendingGroupChanges.wallpaperFile;
         if (!currentChatRoom[column] && !stagedFile) return;
