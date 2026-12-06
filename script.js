@@ -800,15 +800,16 @@ document.addEventListener("DOMContentLoaded", function () {
                 schema: "public",
                 table: "chat_members",
                 filter: "room_id=eq." + roomId
-            }, function () {
+            }, async function () {
                 if (currentChatRoomId !== roomId) return;
+                await loadCurrentChatMembership(roomId);
                 loadChatMessages(roomId);
                 updateChatRoomMemberCount(roomId);
                 const groupModal = document.getElementById("chat-group-info-modal");
                 if (groupModal && groupModal.style.display === "flex") loadChatMembers();
             })
             .on("postgres_changes", {
-                event: "UPDATE",
+                event: "*",
                 schema: "public",
                 table: "chat_room_permissions",
                 filter: "room_id=eq." + roomId
