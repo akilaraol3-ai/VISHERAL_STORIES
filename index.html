@@ -81,7 +81,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261206-32">
+    <link rel="stylesheet" href="style.css?v=20261206-33">
 </head>
 
 <body>
@@ -344,6 +344,18 @@
         </div>
     </section>
 
+    <div id="owner-user-profile-modal" class="owner-user-profile-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="owner-user-profile-name">
+        <div class="owner-user-profile-card">
+            <button id="owner-user-profile-close" class="owner-user-profile-close" type="button" aria-label="Закрыть">×</button>
+            <div class="owner-user-profile-avatar" id="owner-user-profile-avatar">У</div>
+            <h2 id="owner-user-profile-name">Профиль пользователя</h2>
+            <p class="owner-user-profile-caption" id="owner-user-profile-role"></p>
+            <div class="owner-user-profile-details" id="owner-user-profile-details"></div>
+            <a id="owner-user-telegram-link" class="owner-user-telegram-link" href="#" target="_blank" rel="noopener noreferrer">Открыть в Telegram</a>
+            <p id="owner-user-telegram-note" class="owner-user-telegram-note"></p>
+        </div>
+    </div>
+
     <section class="chats-page" id="chats-page" style="display: none;">
         <div id="chat-list-view">
             <div class="chat-page-heading">
@@ -444,6 +456,6 @@
     </nav>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=20261206-30"></script>
+    <script src="script.js?v=20261206-31"></script>
 </body>
 </html>
