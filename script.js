@@ -790,8 +790,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     async function loadChatMembers() {
         if (!currentChatRoomId || !currentChatRoom) return;
-        const canSee = ["owner", "admin"].includes(currentRole) ||
-            (currentRole === "actor" && currentChatRoomType === "actors");
+        // RLS limits the roster to the rooms the current user belongs to.
+        const canSee = Boolean(currentChatRoomId && currentChatRoom);
         if (!canSee) return;
 
         const list = document.getElementById("chat-members-list");
@@ -844,8 +844,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!currentChatRoom) return;
             const modal = document.getElementById("chat-group-info-modal");
             const canManage = ["owner", "admin"].includes(currentRole);
-            const canSeeMembers = canManage ||
-                (currentRole === "actor" && currentChatRoomType === "actors");
+            const canSeeMembers = true;
             const renameSection = document.getElementById("chat-group-rename-section");
             const renameInput = document.getElementById("chat-room-rename-input");
             const appearanceSection = document.getElementById("chat-group-appearance-section");
