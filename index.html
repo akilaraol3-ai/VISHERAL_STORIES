@@ -81,7 +81,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261206-21">
+    <link rel="stylesheet" href="style.css?v=20261206-22">
 </head>
 
 <body>
@@ -340,8 +340,9 @@
         </div>
 
         <div id="chat-conversation-view" style="display: none;">
-            <button class="back-button" id="chat-back-to-list" type="button">← Все чаты</button>
-            <button class="chat-conversation-heading chat-group-info-trigger" id="chat-group-info-trigger" type="button" aria-label="Информация о группе">
+            <div class="chat-conversation-topline">
+                <button class="chat-top-back" id="chat-back-to-list" type="button" aria-label="Все чаты">←</button>
+                <button class="chat-conversation-heading chat-group-info-trigger" id="chat-group-info-trigger" type="button" aria-label="Информация о группе">
                 <span class="chat-conversation-title-row">
                     <span class="chat-room-identity">
                         <span id="chat-room-avatar" class="chat-room-avatar">◎</span>
@@ -352,7 +353,8 @@
                     </span>
                     <span class="chat-group-info-chevron" aria-hidden="true">›</span>
                 </span>
-            </button>
+                </button>
+            </div>
             <div id="chat-messages" class="chat-messages">
                 <p class="chat-empty-state">Загружаем сообщения...</p>
             </div>
@@ -368,6 +370,11 @@
             <button id="chat-group-info-close" class="chat-modal-close" type="button" aria-label="Закрыть">×</button>
             <p class="eyebrow">VISHERAL STORIES</p>
             <h3 id="chat-group-info-title">Информация о группе</h3>
+            <section id="chat-group-rename-section" class="chat-group-info-section" style="display:none;">
+                <h4>Название чата</h4>
+                <input id="chat-room-rename-input" class="chat-room-rename-input" type="text" maxlength="80" placeholder="Название чата">
+                <button id="chat-room-rename-save" class="chat-setting-option chat-room-rename-save" type="button">Сохранить название</button>
+            </section>
             <section id="chat-group-appearance-section" class="chat-group-info-section" style="display:none;">
                 <h4>Оформление</h4>
                 <button id="chat-change-avatar" class="chat-setting-option" type="button">Изменить фото группы</button>
@@ -394,6 +401,6 @@
     </nav>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=20261206-22"></script>
+    <script src="script.js?v=20261206-23"></script>
 </body>
 </html>
