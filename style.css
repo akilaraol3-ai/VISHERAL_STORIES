@@ -2482,3 +2482,103 @@ body:has(#chat-conversation-view[style*="display: flex"]) > #app-topbar {
     line-height: 1.4;
 }
 .chat-group-pending-note.is-visible { display:block; }
+
+
+/* Group information page */
+.chat-group-info-screen {
+    padding: 0 !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+}
+.chat-group-info-screen .chat-group-info-card {
+    width: 100%;
+    max-width: none;
+    max-height: 100dvh;
+    height: 100%;
+    padding: 0 0 calc(22px + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 0;
+    overflow-y: auto;
+}
+.chat-group-hero {
+    position: relative;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 14px 14px 18px;
+    background: linear-gradient(180deg, #303846 0%, #252b36 100%);
+    background-position: center;
+    background-size: cover;
+}
+.chat-group-back {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    width: 40px;
+    height: 40px;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 12px;
+    background: rgba(15,17,23,.32);
+    color: #fff;
+    font-size: 25px;
+}
+.chat-group-hero-title {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 14px 16px;
+    border-radius: 5px;
+    background: rgba(15,17,23,.62);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+    backdrop-filter: blur(12px);
+}
+.chat-group-add-participant,
+.chat-group-navigation-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: calc(100% - 28px);
+    margin: 14px 14px 0;
+    padding: 15px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--surface-light);
+    color: var(--text);
+    text-align: left;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+}
+.chat-group-add-participant:disabled,
+.chat-group-navigation-row:disabled { opacity: 1; cursor: default; }
+.chat-group-add-participant small {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 500;
+}
+.chat-group-info-card > .chat-group-info-section {
+    margin: 20px 14px 0;
+}
+.chat-group-info-section h4 {
+    margin: 0 0 12px;
+    font-size: 14px;
+}
+.chat-group-info-card .chat-members-list {
+    margin-top: 0;
+}
+.chat-group-info-card .chat-member-row {
+    padding: 10px 12px;
+    background: var(--surface-light);
+}
+.chat-group-info-card .chat-group-navigation-row {
+    justify-content: space-between;
+    margin-top: 10px;
+}
+.chat-group-info-card .chat-group-navigation-row span:last-child {
+    color: var(--muted);
+    font-size: 22px;
+}
