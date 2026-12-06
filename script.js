@@ -141,9 +141,14 @@ document.addEventListener("DOMContentLoaded", function () {
         profilePage.style.display = "block";
     }
 
-    function showOwnerPanel() {
+    async function showOwnerPanel() {
         if (!currentUser || currentRole !== "owner") return;
         showPage(ownerPanelPage);
+        const { count, error } = await supabaseClient.from("profiles").select("id", { count: "exact", head: true });
+        if (!error) {
+            const countElement = document.getElementById("owner-users-count");
+            if (countElement) countElement.textContent = "(" + Number(count || 0) + ")";
+        }
     }
 
     function getLastSeenLabel(value) {
@@ -248,8 +253,8 @@ document.addEventListener("DOMContentLoaded", function () {
             "Регистрация: " + new Date(user.created_at).toLocaleDateString("ru-RU"),
             getLastSeenLabel(user.last_seen_at),
             "ID аккаунта: " + user.id
-        ].join("\\n");
-        alert(details + "\\n\\nУправление ограничениями, наградами, предупреждениями и блокировкой подключим следующим этапом.");
+        ].join("\n");
+        alert(details + "\n\nУправление ограничениями, наградами, предупреждениями и блокировкой подключим следующим этапом.");
     }
 
     async function markCurrentUserActive() {
