@@ -37,6 +37,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let telegramAuthInProgress = false;
     let currentChatRoomId = null;
     let currentChatRoomType = null;
+    let currentChatRoom = null;
     let chatRealtimeChannel = null;
 
     // =====================================
@@ -107,8 +108,12 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function showProfile() {
-        if (!currentUser) return;
+        if (!currentUser || !profilePage) {
+            console.warn("Профиль пока недоступен: пользователь или страница не загружены.");
+            return;
+        }
         showPage(profilePage);
+        profilePage.style.display = "block";
     }
 
     function showOwnerPanel() {
@@ -188,7 +193,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const { data, error } = await supabaseClient
             .from("chat_rooms")
-            .select("id, room_type, title, created_at")
+            .select("id, room_type, title, avatar_path, wallpaper_path, created_at")
             .eq("is_archived", false)
             .order("created_at", { ascending: true });
 
@@ -255,7 +260,14 @@ document.addEventListener("DOMContentLoaded", function () {
         stopChatRealtime();
         currentChatRoomId = room.id;
         currentChatRoomType = room.room_type;
+        currentChatRoom = room;
         const finishButton = document.getElementById("finish-session-chat-button");
+        const canManageRoom = ["owner", "admin"].includes(currentRole);
+        const canSeeMembers = canManageRoom || (currentRole === "actor" && room.room_type === "actors");
+        const membersButton = document.getElementById("chat-members-button");
+        const settingsButton = document.getElementById("chat-room-settings-button");
+        if (membersButton) membersButton.style.display = canSeeMembers ? "inline-flex" : "none";
+        if (settingsButton) settingsButton.style.display = canManageRoom ? "inline-flex" : "none";
         if (finishButton) {
             finishButton.style.display =
                 room.room_type === "session" && ["owner", "admin"].includes(currentRole)
@@ -269,6 +281,7 @@ document.addEventListener("DOMContentLoaded", function () {
             room.room_type === "session" ? "Игровая сессия" :
             room.room_type === "actors" ? "Актёрский состав" : "Владелец и администрация";
         showPage(chatsPage);
+        await applyChatRoomAppearance(room);
         await loadChatMessages(room.id);
         subscribeToChat(room.id);
     }
@@ -323,12 +336,10 @@ document.addEventListener("DOMContentLoaded", function () {
             const bubble = document.createElement("div");
             bubble.className = "chat-message-bubble";
 
-            if (!own) {
-                const sender = document.createElement("strong");
-                sender.className = "chat-message-sender";
-                sender.textContent = names.get(item.sender_id) || "Участник";
-                bubble.appendChild(sender);
-            }
+            const sender = document.createElement("strong");
+            sender.className = "chat-message-sender";
+            sender.textContent = names.get(item.sender_id) || (own ? "Вы" : "Участник");
+            bubble.appendChild(sender);
 
             const body = document.createElement("p");
             body.textContent = item.deleted_at ? "Сообщение удалено" : item.body;
@@ -341,7 +352,57 @@ document.addEventListener("DOMContentLoaded", function () {
                 hour: "2-digit",
                 minute: "2-digit"
             });
+            if (item.edited_at && !item.deleted_at) {
+                time.textContent += " · изменено";
+            }
             bubble.appendChild(time);
+
+            if (!item.deleted_at) {
+                const actions = document.createElement("div");
+                actions.className = "chat-message-actions";
+                if (own) {
+                    const editButton = document.createElement("button");
+                    editButton.type = "button";
+                    editButton.textContent = "Изменить";
+                    editButton.addEventListener("click", async function () {
+                        const revised = window.prompt("Изменить сообщение:", item.body);
+                        if (revised === null) return;
+                        const nextBody = revised.trim();
+                        if (!nextBody || nextBody === item.body) return;
+                        const { error: editError } = await supabaseClient
+                            .from("chat_messages")
+                            .update({ body: nextBody, edited_at: new Date().toISOString() })
+                            .eq("id", item.id);
+                        if (editError) {
+                            console.error("Ошибка изменения сообщения:", editError);
+                            alert("Не удалось изменить сообщение.");
+                            return;
+                        }
+                        await loadChatMessages(roomId);
+                    });
+                    actions.appendChild(editButton);
+                }
+                if (own || ["owner", "admin"].includes(currentRole)) {
+                    const deleteButton = document.createElement("button");
+                    deleteButton.type = "button";
+                    deleteButton.textContent = "Удалить";
+                    deleteButton.addEventListener("click", async function () {
+                        if (!window.confirm("Удалить это сообщение у всех участников?")) return;
+                        const { error: deleteError } = await supabaseClient
+                            .from("chat_messages")
+                            .update({ deleted_at: new Date().toISOString() })
+                            .eq("id", item.id);
+                        if (deleteError) {
+                            console.error("Ошибка удаления сообщения:", deleteError);
+                            alert("Не удалось удалить сообщение.");
+                            return;
+                        }
+                        await loadChatMessages(roomId);
+                    });
+                    actions.appendChild(deleteButton);
+                }
+                bubble.appendChild(actions);
+            }
 
             wrapper.appendChild(bubble);
             chatMessages.appendChild(wrapper);
@@ -355,7 +416,7 @@ document.addEventListener("DOMContentLoaded", function () {
         chatRealtimeChannel = supabaseClient
             .channel("chat-" + roomId)
             .on("postgres_changes", {
-                event: "INSERT",
+                event: "*",
                 schema: "public",
                 table: "chat_messages",
                 filter: "room_id=eq." + roomId
@@ -364,6 +425,176 @@ document.addEventListener("DOMContentLoaded", function () {
             })
             .subscribe();
     }
+
+    async function getChatMediaUrl(path) {
+        if (!path) return null;
+        const { data, error } = await supabaseClient.storage
+            .from("chat-media")
+            .createSignedUrl(path, 60 * 60 * 24);
+        if (error) {
+            console.warn("Не удалось открыть фото чата:", error.message);
+            return null;
+        }
+        return data?.signedUrl || null;
+    }
+
+    async function applyChatRoomAppearance(room) {
+        const avatar = document.getElementById("chat-room-avatar");
+        const messages = document.getElementById("chat-messages");
+        const avatarUrl = await getChatMediaUrl(room.avatar_path);
+        const wallpaperUrl = await getChatMediaUrl(room.wallpaper_path);
+
+        if (avatar) {
+            avatar.textContent = avatarUrl ? "" : (room.room_type === "actors" ? "✦" : "◎");
+            avatar.style.backgroundImage = avatarUrl ? "url('" + avatarUrl + "')" : "";
+            avatar.classList.toggle("has-image", Boolean(avatarUrl));
+        }
+        if (messages) {
+            messages.style.backgroundImage = wallpaperUrl
+                ? "linear-gradient(rgba(16,14,18,.72), rgba(16,14,18,.72)), url('" + wallpaperUrl + "')"
+                : "";
+        }
+    }
+
+    async function uploadChatRoomImage(kind, file) {
+        if (!currentChatRoom || !currentChatRoomId || !["owner", "admin"].includes(currentRole)) return;
+        if (!file) return;
+        if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
+            alert("Подойдут изображения JPG, PNG, WEBP или GIF.");
+            return;
+        }
+        if (file.size > 8 * 1024 * 1024) {
+            alert("Размер изображения не должен превышать 8 МБ.");
+            return;
+        }
+
+        const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+        const path = currentChatRoomId + "/" + kind + "-" + Date.now() + "." + extension;
+        const { error: uploadError } = await supabaseClient.storage
+            .from("chat-media")
+            .upload(path, file, { contentType: file.type, upsert: false });
+
+        if (uploadError) {
+            console.error("Ошибка загрузки изображения чата:", uploadError);
+            alert("Не удалось загрузить изображение. Проверь подключение и попробуй ещё раз.");
+            return;
+        }
+
+        const column = kind === "avatar" ? "avatar_path" : "wallpaper_path";
+        const previousPath = currentChatRoom[column];
+        const { error: updateError } = await supabaseClient
+            .from("chat_rooms")
+            .update({ [column]: path })
+            .eq("id", currentChatRoomId);
+
+        if (updateError) {
+            console.error("Не удалось сохранить изображение чата:", updateError);
+            await supabaseClient.storage.from("chat-media").remove([path]);
+            alert("Изображение загрузилось, но не удалось применить его к группе.");
+            return;
+        }
+
+        currentChatRoom[column] = path;
+        await applyChatRoomAppearance(currentChatRoom);
+
+        if (previousPath && previousPath !== path) {
+            await supabaseClient.storage.from("chat-media").remove([previousPath]);
+        }
+        const modal = document.getElementById("chat-room-settings-modal");
+        if (modal) modal.style.display = "none";
+    }
+
+    async function loadChatMembers() {
+        if (!currentChatRoomId || !currentChatRoom) return;
+        const canSee = ["owner", "admin"].includes(currentRole) ||
+            (currentRole === "actor" && currentChatRoomType === "actors");
+        if (!canSee) return;
+
+        const list = document.getElementById("chat-members-list");
+        const modal = document.getElementById("chat-members-modal");
+        if (!list || !modal) return;
+        list.textContent = "Загружаем участников…";
+        modal.style.display = "flex";
+
+        const { data: members, error } = await supabaseClient
+            .from("chat_members")
+            .select("user_id, member_role, joined_at")
+            .eq("room_id", currentChatRoomId)
+            .eq("is_active", true)
+            .order("joined_at", { ascending: true });
+
+        if (error) {
+            console.error("Ошибка загрузки участников:", error);
+            list.textContent = "Не удалось загрузить список участников.";
+            return;
+        }
+        if (!members?.length) {
+            list.textContent = "В группе пока нет участников.";
+            return;
+        }
+
+        const ids = members.map(member => member.user_id);
+        const { data: profiles, error: profileError } = await supabaseClient
+            .from("profiles")
+            .select("id, username")
+            .in("id", ids);
+        if (profileError) console.warn("Не удалось загрузить имена:", profileError);
+
+        const names = new Map((profiles || []).map(profile => [profile.id, profile.username || "Участник"]));
+        list.textContent = "";
+        members.forEach(member => {
+            const row = document.createElement("div");
+            row.className = "chat-member-row";
+            const name = document.createElement("strong");
+            name.textContent = names.get(member.user_id) || "Участник";
+            const role = document.createElement("span");
+            const roleNames = { owner: "Владелец", admin: "Администратор", actor: "Актёр", player: "Игрок" };
+            role.textContent = roleNames[member.member_role] || "Участник";
+            row.appendChild(name);
+            row.appendChild(role);
+            list.appendChild(row);
+        });
+    }
+
+    const roomSettingsButton = document.getElementById("chat-room-settings-button");
+    if (roomSettingsButton) {
+        roomSettingsButton.addEventListener("click", function () {
+            if (!["owner", "admin"].includes(currentRole)) return;
+            const modal = document.getElementById("chat-room-settings-modal");
+            if (modal) modal.style.display = "flex";
+        });
+    }
+    const closeRoomSettings = document.getElementById("chat-room-settings-close");
+    if (closeRoomSettings) closeRoomSettings.addEventListener("click", function () {
+        document.getElementById("chat-room-settings-modal").style.display = "none";
+    });
+
+    const avatarFileInput = document.getElementById("chat-avatar-file");
+    if (avatarFileInput) avatarFileInput.addEventListener("change", function () {
+        uploadChatRoomImage("avatar", avatarFileInput.files?.[0]);
+        avatarFileInput.value = "";
+    });
+    const wallpaperFileInput = document.getElementById("chat-wallpaper-file");
+    if (wallpaperFileInput) wallpaperFileInput.addEventListener("change", function () {
+        uploadChatRoomImage("wallpaper", wallpaperFileInput.files?.[0]);
+        wallpaperFileInput.value = "";
+    });
+
+    const changeAvatarButton = document.getElementById("chat-change-avatar");
+    if (changeAvatarButton) changeAvatarButton.addEventListener("click", function () {
+        if (["owner", "admin"].includes(currentRole)) avatarFileInput?.click();
+    });
+    const changeWallpaperButton = document.getElementById("chat-change-wallpaper");
+    if (changeWallpaperButton) changeWallpaperButton.addEventListener("click", function () {
+        if (["owner", "admin"].includes(currentRole)) wallpaperFileInput?.click();
+    });
+
+    const membersButton = document.getElementById("chat-members-button");
+    if (membersButton) membersButton.addEventListener("click", loadChatMembers);
+    const closeMembers = document.getElementById("chat-members-close");
+    if (closeMembers) closeMembers.addEventListener("click", function () {
+        document.getElementById("chat-members-modal").style.display = "none";
+    });
 
     const chatComposeForm = document.getElementById("chat-compose-form");
     if (chatComposeForm) {
@@ -425,6 +656,7 @@ document.addEventListener("DOMContentLoaded", function () {
             stopChatRealtime();
             currentChatRoomId = null;
             currentChatRoomType = null;
+            currentChatRoom = null;
             if (chatMessages) chatMessages.textContent = "";
             if (chatConversationView) chatConversationView.style.display = "none";
             if (chatListView) chatListView.style.display = "block";
@@ -440,6 +672,7 @@ document.addEventListener("DOMContentLoaded", function () {
             stopChatRealtime();
             currentChatRoomId = null;
             currentChatRoomType = null;
+            currentChatRoom = null;
             if (chatConversationView) chatConversationView.style.display = "none";
             if (chatListView) chatListView.style.display = "block";
             loadChatRooms();
@@ -1248,6 +1481,13 @@ document.addEventListener("DOMContentLoaded", function () {
     navLinks.forEach(function (link, index) {
         link.addEventListener("click", async function (event) {
             event.preventDefault();
+
+            if (link.getAttribute("href") === "#profile") {
+                navLinks.forEach(function (item) { item.classList.remove("active"); });
+                link.classList.add("active");
+                showProfile();
+                return;
+            }
 
             if (link.id === "chats-nav-button") {
                 if (!(await canUseChats())) {
