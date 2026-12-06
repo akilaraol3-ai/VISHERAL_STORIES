@@ -676,7 +676,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (previousPath && previousPath !== path) {
             await supabaseClient.storage.from("chat-media").remove([previousPath]);
         }
-        const modal = document.getElementById("chat-room-settings-modal");
+        const modal = document.getElementById("chat-group-info-modal");
         if (modal) modal.style.display = "none";
     }
 
