@@ -379,23 +379,9 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     async function canUseChats() {
-        if (!currentUser) return false;
-        if (["owner", "admin", "actor"].includes(currentRole)) return true;
-
-        // Игрок видит чаты только пока состоит в активном чате игровой сессии.
-        const { data, error } = await supabaseClient
-            .from("chat_members")
-            .select("id")
-            .eq("user_id", currentUser.id)
-            .eq("is_active", true)
-            .limit(1);
-
-        if (error) {
-            console.error("Не удалось проверить доступ к чатам:", error.message);
-            return false;
-        }
-
-        return Array.isArray(data) && data.length > 0;
+        // Пока чаты доступны только владельцу, администраторам и актёрам.
+        // Временный чат для игроков подключим отдельно на следующем этапе.
+        return Boolean(currentUser && ["owner", "admin", "actor"].includes(currentRole));
     }
 
     async function updateChatNavVisibility() {
@@ -1280,10 +1266,10 @@ document.addEventListener("DOMContentLoaded", function () {
             ["Изменение профиля группы","manage_group_profile"],["Добавление участников","add_members"],
             ["Удаление участников","remove_members"],["Выдача поощрений","give_rewards"],["Выдача наказаний","give_punishments"]
         ];
-        const html = '<div class="chat-settings-card"><div id="staff-admin-permission-toggles"></div><div class="chat-settings-divider"></div><div id="staff-admin-protection-toggle"></div><div class="chat-settings-divider"></div><label class="chat-settings-section-label" for="staff-admin-tag">Тег администратора</label><input id="staff-admin-tag" class="chat-form-input" maxlength="32" placeholder="Например, Старший админ"></div>' +
+        const html = '<div class="chat-settings-card"><h4>Полномочия только в этой группе</h4><div id="staff-admin-permission-toggles"></div><div class="chat-settings-divider"></div><div id="staff-admin-protection-toggle"></div><div class="chat-settings-divider"></div><label class="chat-settings-section-label" for="staff-admin-tag">Подпись в чате администрации</label><input id="staff-admin-tag" class="chat-form-input" maxlength="32" placeholder="Например, Старший админ"></div>' +
             '<button type="button" class="chat-primary-action" id="staff-admin-save">' + (isNew ? "Назначить администратора" : "Сохранить изменения") + '</button>' +
             (isNew ? "" : '<button type="button" class="chat-danger-action" id="staff-admin-demote" style="margin-top:10px;">Снять с должности администратора</button>');
-        showChatGroupSubview(isNew ? "Назначение администратора" : "Настройки администратора", "Права и тег этого администратора управляются только владельцем.", html);
+        showChatGroupSubview(isNew ? "Назначение администратора" : "Внутренние права в чате", "Назначение здесь выдаёт человеку роль администратора во всём приложении. Подпись и переключатели ниже действуют только внутри группы «Владелец и администрация» и не меняют доступ к разделам приложения.", html);
         keys.forEach(([label,key]) => appendSettingsToggle(document.getElementById("staff-admin-permission-toggles"),label,key,Boolean(permissions[key]),(name,value) => permissions[name] = value));
         let protectionValue = isNew ? false : Boolean(member.admin_protection);
         appendSettingsToggle(document.getElementById("staff-admin-protection-toggle"),"Защита от разрешений участников","admin_protection",protectionValue,(name,value) => protectionValue = value);
