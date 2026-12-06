@@ -2719,3 +2719,119 @@ body:has(#chat-conversation-view[style*="display: flex"]) > #app-topbar {
     color: var(--muted);
     font-size: 9px;
 }
+
+
+/* Owner user profile popup */
+.owner-user-profile-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+    background: rgba(8, 8, 12, .76);
+    backdrop-filter: blur(9px);
+    -webkit-backdrop-filter: blur(9px);
+}
+.owner-user-profile-card {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    max-height: min(86vh, 720px);
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 30px 22px 22px;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--surface);
+    color: var(--text);
+    text-align: center;
+    box-shadow: 0 22px 70px rgba(0,0,0,.42);
+}
+.owner-user-profile-close {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--surface-light);
+    color: var(--text);
+    font-size: 25px;
+}
+.owner-user-profile-avatar {
+    display: flex;
+    width: 88px;
+    height: 88px;
+    margin: 4px auto 14px;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: rgba(215,203,220,.15);
+    background-position: center;
+    background-size: cover;
+    color: var(--text);
+    font-size: 30px;
+    font-weight: 800;
+}
+.owner-user-profile-card h2 {
+    margin: 0;
+    font-size: 20px;
+    overflow-wrap: anywhere;
+}
+.owner-user-profile-caption {
+    margin: 7px 0 20px;
+    color: var(--muted);
+    font-size: 12px;
+}
+.owner-user-profile-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 0 0 18px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    overflow: hidden;
+    text-align: left;
+}
+.owner-user-profile-detail-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 11px 13px;
+    border-bottom: 1px solid var(--border);
+}
+.owner-user-profile-detail-row:last-child { border-bottom: 0; }
+.owner-user-profile-detail-row span {
+    color: var(--muted);
+    font-size: 10px;
+}
+.owner-user-profile-detail-row strong {
+    font-size: 12px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+.owner-user-telegram-link {
+    display: flex;
+    min-height: 46px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 15px;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #17131b;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none;
+}
+.owner-user-telegram-note {
+    margin: 10px 4px 0;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.5;
+}
