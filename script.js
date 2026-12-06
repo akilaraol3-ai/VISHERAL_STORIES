@@ -127,12 +127,20 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     async function showChats() {
-        if (!currentUser) return;
+        if (!currentUser || !chatsPage) {
+            console.warn("Раздел чатов недоступен: пользователь не авторизован или блок чатов не найден.");
+            return;
+        }
+
         stopChatRealtime();
         currentChatRoomId = null;
+
+        showPage(chatsPage);
+        chatsPage.style.display = "block";
+
         if (chatListView) chatListView.style.display = "block";
         if (chatConversationView) chatConversationView.style.display = "none";
-        showPage(chatsPage);
+
         await loadChatRooms();
     }
 
@@ -1143,6 +1151,16 @@ document.addEventListener("DOMContentLoaded", function () {
     const navLinks =
         document.querySelectorAll(".bottom-nav a");
 
+    const chatsNavButton = document.querySelector('.bottom-nav a[href="#chats"]');
+    if (chatsNavButton) {
+        chatsNavButton.addEventListener("click", function (event) {
+            event.preventDefault();
+            navLinks.forEach(function (item) { item.classList.remove("active"); });
+            chatsNavButton.classList.add("active");
+            showChats();
+        });
+    }
+
     navLinks.forEach(function (link, index) {
         link.addEventListener("click", function (event) {
             event.preventDefault();
@@ -1166,7 +1184,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             if (index === 2) {
-                showChats();
+                return;
             }
 
             if (index === 3) {
