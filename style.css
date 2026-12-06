@@ -2285,3 +2285,10 @@ body.chat-conversation-active .chats-page {
 .chat-room-rename-save {
     text-align: center;
 }
+
+
+/* Надёжно скрываем глобальную шапку именно во время открытой переписки */
+body.chat-conversation-active > #app-topbar,
+body.chat-conversation-active #app-topbar {
+    display: none !important;
+}
