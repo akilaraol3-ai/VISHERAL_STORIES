@@ -423,6 +423,23 @@ document.addEventListener("DOMContentLoaded", function () {
             }, function () {
                 if (currentChatRoomId === roomId) loadChatMessages(roomId);
             })
+            .on("postgres_changes", {
+                event: "UPDATE",
+                schema: "public",
+                table: "chat_rooms",
+                filter: "id=eq." + roomId
+            }, async function () {
+                if (currentChatRoomId !== roomId) return;
+                const { data: updatedRoom, error } = await supabaseClient
+                    .from("chat_rooms")
+                    .select("id, room_type, title, avatar_path, wallpaper_path")
+                    .eq("id", roomId)
+                    .maybeSingle();
+                if (!error && updatedRoom) {
+                    currentChatRoom = updatedRoom;
+                    await applyChatRoomAppearance(updatedRoom);
+                }
+            })
             .subscribe();
     }
 
