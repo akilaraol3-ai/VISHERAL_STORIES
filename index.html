@@ -10,28 +10,23 @@
 </head>
 
 <body>
-
     <header class="topbar">
         <div class="brand">
             <span class="brand-mark">V</span>
             <span>VISHERAL</span>
         </div>
-        <button class="profile-button">Профиль</button>
+        <button class="profile-button" type="button">Профиль</button>
     </header>
 
     <main>
-
         <div id="home-page">
-
             <section class="welcome">
                 <p class="eyebrow">YOUR WORLD OF STORIES</p>
-
                 <h1>
                     Истории,<br>
                     в которых ты<br>
                     <span>главный герой.</span>
                 </h1>
-
                 <p class="welcome-text">
                     Выбирай свой мир. Принимай решения.
                     Узнавай, что ждёт тебя дальше.
@@ -40,97 +35,58 @@
 
             <section class="featured">
                 <p class="section-label">НАЧНИ СВОЁ ПРИКЛЮЧЕНИЕ</p>
-
                 <div class="featured-card">
                     <div class="featured-content">
                         <span class="tag">СКОРО</span>
                         <h2>Твоя следующая история</h2>
                         <p>Новые миры уже ждут тебя.</p>
-                        <button class="main-button">Смотреть истории</button>
+                        <button class="main-button" type="button">Смотреть истории</button>
                     </div>
                 </div>
             </section>
 
-<section class="schedule" id="schedule">
-
-    <div class="section-heading">
-        <h2>Расписание</h2>
-        <span>ЭТА НЕДЕЛЯ</span>
-    </div>
-
-    <p class="welcome-text">
-        Выбери удобное время для своего приключения.
-    </p>
-
-    <div class="schedule-list">
-
-        <div class="schedule-day">
-            <span>Понедельник</span>
-            <span class="schedule-empty">—</span>
-        </div>
-
-        <div class="schedule-day">
-            <span>Вторник</span>
-            <span class="schedule-empty">—</span>
-        </div>
-
-        <div class="schedule-day">
-            <span>Среда</span>
-            <span class="schedule-empty">—</span>
-        </div>
-
-        <div class="schedule-day">
-            <span>Четверг</span>
-            <span class="schedule-empty">—</span>
-        </div>
-
-        <div class="schedule-day">
-            <span>Пятница</span>
-            <span class="schedule-empty">—</span>
-        </div>
-
-        <div class="schedule-day">
-            <span>Суббота</span>
-            <button class="schedule-slot" data-day="Суббота">
-                18:00 · 1 место
-            </button>
-        </div>
-
-        <div class="schedule-day">
-            <span>Воскресенье</span>
-            <button class="schedule-slot" data-day="Воскресенье">
-                18:00 · 1 место
-            </button>
-        </div>
-
-    </div>
-
-</section>
+            <section class="schedule" id="schedule">
+                <div class="section-heading">
+                    <h2>Расписание</h2>
+                    <span>ЭТА НЕДЕЛЯ</span>
+                </div>
+                <p class="welcome-text">
+                    Выбери удобное время для своего приключения.
+                </p>
+                <div class="schedule-list">
+                    <div class="schedule-day"><span>Понедельник</span><span class="schedule-empty">—</span></div>
+                    <div class="schedule-day"><span>Вторник</span><span class="schedule-empty">—</span></div>
+                    <div class="schedule-day"><span>Среда</span><span class="schedule-empty">—</span></div>
+                    <div class="schedule-day"><span>Четверг</span><span class="schedule-empty">—</span></div>
+                    <div class="schedule-day"><span>Пятница</span><span class="schedule-empty">—</span></div>
+                    <div class="schedule-day">
+                        <span>Суббота</span>
+                        <button class="schedule-slot" type="button" data-day="Суббота">18:00 · 1 место</button>
+                    </div>
+                    <div class="schedule-day">
+                        <span>Воскресенье</span>
+                        <button class="schedule-slot" type="button" data-day="Воскресенье">18:00 · 1 место</button>
+                    </div>
+                </div>
+            </section>
 
             <section class="catalog" id="catalog">
-
                 <div class="section-heading">
                     <h2>Мир историй</h2>
                     <span>КАТАЛОГ</span>
                 </div>
-
-                <p class="welcome-text">
-                    Выбери жанр, чтобы найти свою историю.
-                </p>
+                <p class="welcome-text">Выбери жанр, чтобы найти свою историю.</p>
 
                 <div class="genre-filters">
-
-                    <button class="genre-button active" data-genre="all">Все</button>
-                    <button class="genre-button" data-genre="horror">Хоррор</button>
-                    <button class="genre-button" data-genre="detective">Детектив</button>
-                    <button class="genre-button" data-genre="romance">Романтика</button>
-                    <button class="genre-button" data-genre="drama">Драма</button>
-                    <button class="genre-button" data-genre="fantasy">Фэнтези</button>
-
+                    <button class="genre-button active" type="button" data-genre="all">Все</button>
+                    <button class="genre-button" type="button" data-genre="horror">Хоррор</button>
+                    <button class="genre-button" type="button" data-genre="detective">Детектив</button>
+                    <button class="genre-button" type="button" data-genre="romance">Романтика</button>
+                    <button class="genre-button" type="button" data-genre="drama">Драма</button>
+                    <button class="genre-button" type="button" data-genre="fantasy">Фэнтези</button>
                 </div>
 
                 <div class="stories-list">
-
                     <article class="story-card" data-genre="horror" data-story="christmas">
                         <span class="tag">ХОРРОР</span>
                         <h3>Последнее Рождество</h3>
@@ -165,17 +121,12 @@
                         <p>Необычное путешествие начинается с одного загадочного выбора.</p>
                         <span class="story-status">СКОРО</span>
                     </article>
-
                 </div>
             </section>
-
         </div>
 
         <section id="story-page" style="display: none;">
-
-            <button id="back-to-catalog" class="genre-button">
-                ← Назад к историям
-            </button>
+            <button id="back-to-catalog" class="genre-button" type="button">← Назад к историям</button>
 
             <div class="story-cover">
                 <span class="tag" id="detail-genre">ЖАНР</span>
@@ -184,7 +135,6 @@
 
             <section class="story-information">
                 <p class="section-label">ОБ ИСТОРИИ</p>
-
                 <h2>Описание сюжета</h2>
                 <p id="detail-description" class="welcome-text"></p>
 
@@ -198,60 +148,47 @@
                     <p id="detail-rating">Пока нет оценок</p>
                 </div>
 
-                <button id="booking-button" class="main-button">
-                    Записаться на игру
-                </button>
+                <button id="booking-button" class="main-button" type="button">Записаться на игру</button>
 
                 <div class="story-reviews">
                     <h2>Отзывы игроков</h2>
-                    <p class="welcome-text">
-                        Отзывы появятся после первых прохождений истории.
-                    </p>
-                    <button id="reviews-button" class="genre-button">
-                        Смотреть отзывы
-                    </button>
+                    <p class="welcome-text">Отзывы появятся после первых прохождений истории.</p>
+                    <button id="reviews-button" class="genre-button" type="button">Смотреть отзывы</button>
                 </div>
             </section>
-
         </section>
-
     </main>
 
-<section class="profile-page" id="profile-page" style="display: none;">
+    <section class="profile-page" id="profile-page" style="display: none;">
+        <button class="back-button" id="back-to-home" type="button">← На главную</button>
 
-    <button class="back-button" id="back-to-home">
-        ← На главную
-    </button>
-
-    <div class="profile-header">
-        <div class="profile-avatar">V</div>
-        <h2>Мой профиль</h2>
-        <p>Участник VISHERAL STORIES</p>
-    </div>
-
-    <div class="profile-stats">
-        <div class="profile-stat">
-            <strong>0</strong>
-            <span>Пройдено историй</span>
+        <div class="profile-header">
+            <div class="profile-avatar">V</div>
+            <h2>Мой профиль</h2>
+            <p>Участник VISHERAL STORIES</p>
         </div>
 
-        <div class="profile-stat">
-            <strong>0</strong>
-            <span>Отзывов</span>
+        <div class="profile-stats">
+            <div class="profile-stat">
+                <strong>0</strong>
+                <span>Пройдено историй</span>
+            </div>
+            <div class="profile-stat">
+                <strong>0</strong>
+                <span>Отзывов</span>
+            </div>
         </div>
-    </div>
 
-    <div class="profile-section">
-        <h3>Мои записи</h3>
-        <p>У тебя пока нет запланированных игр.</p>
-    </div>
+        <div class="profile-section">
+            <h3>Мои записи</h3>
+            <p>У тебя пока нет запланированных игр.</p>
+        </div>
 
-    <div class="profile-section">
-        <h3>История прохождений</h3>
-        <p>Здесь появятся истории, которые ты прошёл.</p>
-    </div>
-
-</section>
+        <div class="profile-section">
+            <h3>История прохождений</h3>
+            <p>Здесь появятся истории, которые ты прошёл.</p>
+        </div>
+    </section>
 
     <nav class="bottom-nav">
         <a href="#" class="active">Главная</a>
@@ -259,37 +196,8 @@
         <a href="#">Мои игры</a>
         <a href="#">Профиль</a>
     </nav>
-<div class="auth-overlay" id="auth-overlay">
-    <div class="auth-box">
-        <div class="brand-mark">V</div>
-        <h2>VISHERAL STORIES</h2>
-        <p>Войди в свой аккаунт, чтобы продолжить.</p>
 
-        <form id="login-form">
-            <input
-                type="email"
-                id="login-email"
-                placeholder="Электронная почта"
-                required
-            >
-
-            <input
-                type="password"
-                id="login-password"
-                placeholder="Пароль"
-                required
-            >
-
-            <button type="submit" class="main-button">
-                Войти
-            </button>
-        </form>
-
-        <p id="auth-message"></p>
-    </div>
-</div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="script.js"></script>
-
+    <script src="script.js"></script>
 </body>
 </html>
