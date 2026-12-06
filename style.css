@@ -367,3 +367,51 @@ main {
     .bottom-nav a { font-size: 9px; }
     .story-cover h1 { font-size: 27px; }
 }
+
+/* Недельное расписание */
+
+.schedule {
+    margin-bottom: 60px;
+}
+
+.schedule-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.schedule-day {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 62px;
+    padding: 13px 16px;
+    background: linear-gradient(145deg, #211d27, #19161e);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.schedule-empty {
+    color: #77707e;
+    font-size: 17px;
+}
+
+.schedule-slot {
+    background: rgba(210,190,220,0.12);
+    color: #e5d7eb;
+    border: 1px solid rgba(210,190,220,0.2);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    font-family: inherit;
+}
+
+.schedule-slot:active {
+    transform: scale(0.96);
+}
