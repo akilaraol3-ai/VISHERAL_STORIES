@@ -623,7 +623,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         if (messages) {
             messages.style.backgroundImage = wallpaperUrl
-                ? "linear-gradient(rgba(16,14,18,.72), rgba(16,14,18,.72)), url('" + wallpaperUrl + "')"
+                ? "linear-gradient(rgba(16,14,18,.14), rgba(16,14,18,.14)), url('" + wallpaperUrl + "')"
                 : "";
         }
     }
@@ -668,6 +668,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         currentChatRoom[column] = path;
         await applyChatRoomAppearance(currentChatRoom);
+        const removeButton = document.getElementById(kind === "avatar" ? "chat-remove-avatar" : "chat-remove-wallpaper");
+        if (removeButton) removeButton.style.display = "block";
 
         if (previousPath && previousPath !== path) {
             await supabaseClient.storage.from("chat-media").remove([previousPath]);
@@ -733,6 +735,10 @@ document.addEventListener("DOMContentLoaded", function () {
         roomSettingsButton.addEventListener("click", function () {
             if (!["owner", "admin"].includes(currentRole)) return;
             const modal = document.getElementById("chat-room-settings-modal");
+            const removeAvatar = document.getElementById("chat-remove-avatar");
+            const removeWallpaper = document.getElementById("chat-remove-wallpaper");
+            if (removeAvatar) removeAvatar.style.display = currentChatRoom?.avatar_path ? "block" : "none";
+            if (removeWallpaper) removeWallpaper.style.display = currentChatRoom?.wallpaper_path ? "block" : "none";
             if (modal) modal.style.display = "flex";
         });
     }
@@ -759,6 +765,51 @@ document.addEventListener("DOMContentLoaded", function () {
     const changeWallpaperButton = document.getElementById("chat-change-wallpaper");
     if (changeWallpaperButton) changeWallpaperButton.addEventListener("click", function () {
         if (["owner", "admin"].includes(currentRole)) wallpaperFileInput?.click();
+    });
+
+    async function deleteChatRoomImage(kind) {
+        if (!currentChatRoom || !currentChatRoomId || !["owner", "admin"].includes(currentRole)) return;
+        const column = kind === "avatar" ? "avatar_path" : "wallpaper_path";
+        const path = currentChatRoom[column];
+        if (!path) return;
+        const label = kind === "avatar" ? "фото группы" : "обои чата";
+        if (!window.confirm("Полностью удалить " + label + " и вернуть оформление по умолчанию?")) return;
+
+        const { data: updated, error: updateError } = await supabaseClient
+            .from("chat_rooms")
+            .update({ [column]: null })
+            .eq("id", currentChatRoomId)
+            .select("id")
+            .maybeSingle();
+
+        if (updateError || !updated) {
+            console.error("Не удалось удалить оформление чата:", updateError);
+            alert("Не удалось удалить " + label + ". Проверь права доступа и попробуй ещё раз.");
+            return;
+        }
+
+        currentChatRoom[column] = null;
+        await applyChatRoomAppearance(currentChatRoom);
+
+        const removeButton = document.getElementById(kind === "avatar" ? "chat-remove-avatar" : "chat-remove-wallpaper");
+        if (removeButton) removeButton.style.display = "none";
+
+        const { error: storageError } = await supabaseClient.storage.from("chat-media").remove([path]);
+        if (storageError) {
+            console.warn("Оформление сброшено, но файл не удалось физически удалить:", storageError);
+            alert("Оформление удалено из чата. Неиспользуемый файл остался в хранилище и может быть удалён позже.");
+        } else {
+            alert(kind === "avatar" ? "Фото группы полностью удалено." : "Обои чата полностью удалены.");
+        }
+    }
+
+    const removeAvatarButton = document.getElementById("chat-remove-avatar");
+    if (removeAvatarButton) removeAvatarButton.addEventListener("click", function () {
+        deleteChatRoomImage("avatar");
+    });
+    const removeWallpaperButton = document.getElementById("chat-remove-wallpaper");
+    if (removeWallpaperButton) removeWallpaperButton.addEventListener("click", function () {
+        deleteChatRoomImage("wallpaper");
     });
 
     const membersButton = document.getElementById("chat-members-button");
