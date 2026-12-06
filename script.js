@@ -1,13 +1,35 @@
-
 document.addEventListener("DOMContentLoaded", function () {
 
-    const genreButtons = document.querySelectorAll(".genre-button[data-genre]");
-    const storyCards = document.querySelectorAll(".story-card");
+    // =====================================
+    // 1. ПОДКЛЮЧЕНИЕ SUPABASE
+    // =====================================
+
+    const SUPABASE_URL = "https://dmrdicmbqkymxlmyztau.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_DYp1cVFq26YDwg0OYJlBZQ_A29DK0mS";
+
+    const supabaseClient = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+    );
+
+    // =====================================
+    // 2. ЭЛЕМЕНТЫ СТРАНИЦЫ
+    // =====================================
 
     const homePage = document.getElementById("home-page");
     const storyPage = document.getElementById("story-page");
+    const profilePage = document.getElementById("profile-page");
+    const authOverlay = document.getElementById("auth-overlay");
+    const authForm = document.getElementById("login-form");
+    const authMessage = document.getElementById("auth-message");
 
-    const backButton = document.getElementById("back-to-catalog");
+    let currentStoryId = null;
+    let currentUser = null;
+    let currentRole = "user";
+
+    // =====================================
+    // 3. ДАННЫЕ ИСТОРИЙ
+    // =====================================
 
     const stories = {
         christmas: {
@@ -51,11 +73,161 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     };
 
-    // Фильтрация жанров
+    // =====================================
+    // 4. ПОКАЗ И СКРЫТИЕ СТРАНИЦ
+    // =====================================
+
+    function showPage(page) {
+        homePage.style.display = "none";
+        storyPage.style.display = "none";
+        profilePage.style.display = "none";
+
+        page.style.display = "block";
+        window.scrollTo(0, 0);
+    }
+
+    function showHome() {
+        showPage(homePage);
+    }
+
+    function showProfile() {
+        if (!currentUser) return;
+        showPage(profilePage);
+    }
+
+    // =====================================
+    // 5. АВТОРИЗАЦИЯ
+    // =====================================
+
+    function showAuth() {
+        authOverlay.style.display = "flex";
+    }
+
+    function hideAuth() {
+        authOverlay.style.display = "none";
+    }
+
+    if (authForm) {
+        authForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const email = document.getElementById("login-email").value.trim();
+            const password = document.getElementById("login-password").value;
+
+            authMessage.textContent = "Выполняется вход...";
+
+            const { error } = await supabaseClient.auth.signInWithPassword({
+                email: email,
+                password: password
+            });
+
+            if (error) {
+                authMessage.textContent = "Не удалось войти: " + error.message;
+                return;
+            }
+
+            authMessage.textContent = "Вход выполнен!";
+        });
+    }
+
+    // =====================================
+    // 6. ЗАГРУЗКА ПРОФИЛЯ И РОЛИ
+    // =====================================
+
+    async function loadUserData(user) {
+        currentUser = user;
+
+        const { data: profile, error: profileError } =
+            await supabaseClient
+                .from("profiles")
+                .select("username, avatar_url")
+                .eq("id", user.id)
+                .maybeSingle();
+
+        if (profileError) {
+            console.error("Ошибка загрузки профиля:", profileError.message);
+        }
+
+        const { data: roles, error: roleError } =
+            await supabaseClient
+                .from("user_roles")
+                .select("role")
+                .eq("user_id", user.id);
+
+        if (roleError) {
+            console.error("Ошибка загрузки роли:", roleError.message);
+        }
+
+        currentRole = roles && roles.length > 0
+            ? roles[0].role
+            : "user";
+
+        const username =
+            profile?.username ||
+            user.email?.split("@")[0] ||
+            "Участник";
+
+        const profileName = document.querySelector(".profile-header h2");
+        const profileSubtitle = document.querySelector(".profile-header p");
+
+        if (profileName) {
+            profileName.textContent = username;
+        }
+
+        const roleNames = {
+            owner: "Владелец VISHERAL STORIES",
+            admin: "Администратор",
+            actor: "Актёр",
+            user: "Игрок"
+        };
+
+        if (profileSubtitle) {
+            profileSubtitle.textContent =
+                roleNames[currentRole] || "Участник VISHERAL STORIES";
+        }
+
+        hideAuth();
+    }
+
+    async function checkSession() {
+        const { data, error } = await supabaseClient.auth.getSession();
+
+        if (error) {
+            console.error("Ошибка проверки сессии:", error.message);
+        }
+
+        if (data.session) {
+            await loadUserData(data.session.user);
+        } else {
+            currentUser = null;
+            showAuth();
+        }
+    }
+
+    supabaseClient.auth.onAuthStateChange(async function (event, session) {
+        if (session) {
+            await loadUserData(session.user);
+        } else {
+            currentUser = null;
+            currentRole = "user";
+            showAuth();
+        }
+    });
+
+    checkSession();
+
+    // =====================================
+    // 7. ФИЛЬТРАЦИЯ ЖАНРОВ
+    // =====================================
+
+    const genreButtons = document.querySelectorAll(
+        ".genre-button[data-genre]"
+    );
+
+    const storyCards = document.querySelectorAll(".story-card");
 
     genreButtons.forEach(function (button) {
         button.addEventListener("click", function () {
-
             const genre = button.getAttribute("data-genre");
 
             genreButtons.forEach(function (item) {
@@ -73,15 +245,18 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    // Открытие страницы истории
+    // =====================================
+    // 8. ОТКРЫТИЕ ИСТОРИЙ
+    // =====================================
 
     storyCards.forEach(function (card) {
         card.addEventListener("click", function () {
-
             const storyId = card.getAttribute("data-story");
             const story = stories[storyId];
-currentStoryId = storyId;
+
             if (!story) return;
+
+            currentStoryId = storyId;
 
             document.getElementById("detail-title").textContent = story.title;
             document.getElementById("detail-genre").textContent = story.genre;
@@ -89,25 +264,23 @@ currentStoryId = storyId;
             document.getElementById("detail-duration").textContent = story.duration;
             document.getElementById("detail-rating").textContent = story.rating;
 
-            homePage.style.display = "none";
-            storyPage.style.display = "block";
-
-            window.scrollTo(0, 0);
+            showPage(storyPage);
         });
     });
 
-    // Возвращение в каталог
+    // =====================================
+    // 9. КНОПКИ НАЗАД И КАТАЛОГ
+    // =====================================
 
-    backButton.addEventListener("click", function () {
-        storyPage.style.display = "none";
-        homePage.style.display = "block";
+    document.getElementById("back-to-catalog").addEventListener("click", function () {
+        showHome();
 
         document.getElementById("catalog").scrollIntoView({
             behavior: "smooth"
         });
     });
 
-    // Кнопка каталога на главной
+    document.getElementById("back-to-home").addEventListener("click", showHome);
 
     const storiesButton = document.querySelector(".main-button");
 
@@ -119,59 +292,93 @@ currentStoryId = storyId;
         });
     }
 
+    // =====================================
+    // 10. ЗАПИСЬ НА ИГРУ — ПОКА ДЕМО
+    // =====================================
 
-// Запись на игру
+    document.getElementById("booking-button").addEventListener("click", function () {
+        showHome();
 
-let currentStoryId = null;
-
-document.getElementById("booking-button").addEventListener("click", function () {
-    storyPage.style.display = "none";
-    homePage.style.display = "block";
-
-    document.getElementById("schedule").scrollIntoView({
-        behavior: "smooth"
+        document.getElementById("schedule").scrollIntoView({
+            behavior: "smooth"
+        });
     });
-});
 
-// Выбор свободного времени
+    document.querySelectorAll(".schedule-slot").forEach(function (slot) {
+        slot.addEventListener("click", function () {
+            if (!currentStoryId) {
+                alert("Сначала выбери историю в каталоге!");
 
-document.querySelectorAll(".schedule-slot").forEach(function (slot) {
+                document.getElementById("catalog").scrollIntoView({
+                    behavior: "smooth"
+                });
 
-    slot.addEventListener("click", function () {
+                return;
+            }
 
-        if (!currentStoryId) {
-            alert("Сначала выбери историю в каталоге!");
+            const day = slot.getAttribute("data-day");
 
-            document.getElementById("catalog").scrollIntoView({
-                behavior: "smooth"
+            alert(
+                "Выбрано время: " + day + ", 18:00" +
+                "\nИстория: " + stories[currentStoryId].title +
+                "\n\nНастоящая запись появится после подключения бронирования."
+            );
+        });
+    });
+
+    // =====================================
+    // 11. ПРОФИЛЬ
+    // =====================================
+
+    document.querySelector(".profile-button").addEventListener("click", function () {
+        if (currentUser) {
+            showProfile();
+        }
+    });
+
+    // =====================================
+    // 12. НИЖНЕЕ МЕНЮ
+    // =====================================
+
+    const navLinks = document.querySelectorAll(".bottom-nav a");
+
+    navLinks.forEach(function (link, index) {
+        link.addEventListener("click", function (event) {
+            event.preventDefault();
+
+            navLinks.forEach(function (item) {
+                item.classList.remove("active");
             });
 
-            return;
-        }
+            link.classList.add("active");
 
-        const day = slot.getAttribute("data-day");
-        const time = "18:00";
+            if (index === 0) {
+                showHome();
+            }
 
-        alert(
-            "Выбрано время: " + day + ", " + time +
-            "\nИстория: " +
-            stories[currentStoryId].title +
-            "\n\nНастоящая запись появится после подключения системы бронирования."
-        );
+            if (index === 1) {
+                showHome();
+                document.getElementById("catalog").scrollIntoView({
+                    behavior: "smooth"
+                });
+            }
+
+            if (index === 2) {
+                alert("Раздел «Мои игры» скоро появится!");
+            }
+
+            if (index === 3) {
+                showProfile();
+            }
+        });
     });
 
-});
+    // =====================================
+    // 13. ОТЗЫВЫ
+    // =====================================
 
-// Профиль
-
-document.querySelector(".profile-button").addEventListener("click", function () {
-    alert("Профиль скоро появится!");
-});
-
-// Отзывы
-
-document.getElementById("reviews-button").addEventListener("click", function () {
-    alert("Отзывы появятся после первых прохождений!");
-});
+    document.getElementById("reviews-button").addEventListener("click", function () {
+        alert("Отзывы появятся после первых прохождений!");
+    });
 
 });
