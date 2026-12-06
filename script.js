@@ -177,6 +177,13 @@ document.addEventListener("DOMContentLoaded", function () {
         const chatsNavButton = document.getElementById("chats-nav-button");
         if (!chatsNavButton) return;
 
+        // Для владельца, администраторов и актёров доступ определяется уже загруженной ролью.
+        // Показываем кнопку сразу, не ожидая лишней проверки базы.
+        if (["owner", "admin", "actor"].includes(currentRole) && currentUser) {
+            chatsNavButton.style.display = "flex";
+            return;
+        }
+
         const checkedUserId = currentUser?.id || null;
         const allowed = await canUseChats();
 
@@ -1116,28 +1123,30 @@ document.addEventListener("DOMContentLoaded", function () {
     // =====================================
 
     async function loadUserData(user) {
-        const { data: profile, error } =
-            await supabaseClient
+        // Загружаем профиль и роль одновременно: это сокращает задержку появления навигации.
+        const [profileResult, roleResult] = await Promise.all([
+            supabaseClient
                 .from("profiles")
                 .select("username, avatar_url, role")
                 .eq("id", user.id)
-                .maybeSingle();
+                .maybeSingle(),
+            supabaseClient
+                .from("user_roles")
+                .select("role")
+                .eq("user_id", user.id)
+                .maybeSingle()
+        ]);
 
+        const { data: profile, error } = profileResult;
         if (error) {
             console.error("Ошибка загрузки профиля:", error.message);
             throw new Error("Не удалось загрузить профиль");
         }
-
         if (!profile) {
             throw new Error("Профиль пользователя не найден");
         }
 
-        const { data: roleRecord, error: roleError } = await supabaseClient
-            .from("user_roles")
-            .select("role")
-            .eq("user_id", user.id)
-            .maybeSingle();
-
+        const { data: roleRecord, error: roleError } = roleResult;
         if (roleError) {
             console.error("Ошибка загрузки роли:", roleError.message);
             throw new Error("Не удалось проверить права пользователя");
@@ -1146,8 +1155,13 @@ document.addEventListener("DOMContentLoaded", function () {
         currentUser = user;
         currentRole = roleRecord?.role || "user";
 
-        updateProfileDisplay(profile);
+        // Сразу выставляем видимость по уже подтверждённой роли.
+        const chatsNavButton = document.getElementById("chats-nav-button");
+        if (chatsNavButton && ["owner", "admin", "actor"].includes(currentRole)) {
+            chatsNavButton.style.display = "flex";
+        }
 
+        updateProfileDisplay(profile);
         return profile;
     }
 
