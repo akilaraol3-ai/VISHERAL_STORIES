@@ -42,6 +42,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let pendingChatReply = null;
     let messageActionMenu = null;
     let messageLongPressTimer = null;
+    let pendingGroupChanges = { title: null, avatarFile: null, wallpaperFile: null, removeAvatar: false, removeWallpaper: false };
 
     // =====================================
     // 3. ИСТОРИИ
@@ -652,9 +653,35 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    async function uploadChatRoomImage(kind, file) {
-        if (!currentChatRoom || !currentChatRoomId || !["owner", "admin"].includes(currentRole)) return;
-        if (!file) return;
+    function hasPendingGroupChanges() {
+        return pendingGroupChanges.title !== null ||
+            pendingGroupChanges.avatarFile !== null ||
+            pendingGroupChanges.wallpaperFile !== null ||
+            pendingGroupChanges.removeAvatar ||
+            pendingGroupChanges.removeWallpaper;
+    }
+
+    function refreshGroupPendingUI() {
+        const actions = document.getElementById("chat-group-edit-actions");
+        const note = document.getElementById("chat-group-pending-note");
+        const dirty = hasPendingGroupChanges();
+        if (actions) actions.style.display = dirty ? "flex" : "none";
+        if (note) note.classList.toggle("is-visible", dirty);
+    }
+
+    function resetPendingGroupChanges() {
+        pendingGroupChanges = { title: null, avatarFile: null, wallpaperFile: null, removeAvatar: false, removeWallpaper: false };
+        const input = document.getElementById("chat-room-rename-input");
+        if (input && currentChatRoom) input.value = currentChatRoom.title || "";
+        const avatarInput = document.getElementById("chat-avatar-file");
+        const wallpaperInput = document.getElementById("chat-wallpaper-file");
+        if (avatarInput) avatarInput.value = "";
+        if (wallpaperInput) wallpaperInput.value = "";
+        refreshGroupPendingUI();
+    }
+
+    function stageChatRoomImage(kind, file) {
+        if (!currentChatRoom || !currentChatRoomId || !["owner", "admin"].includes(currentRole) || !file) return;
         if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
             alert("Подойдут изображения JPG, PNG, WEBP или GIF.");
             return;
@@ -663,43 +690,85 @@ document.addEventListener("DOMContentLoaded", function () {
             alert("Размер изображения не должен превышать 8 МБ.");
             return;
         }
-
-        const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
-        const path = currentChatRoomId + "/" + kind + "-" + Date.now() + "." + extension;
-        const { error: uploadError } = await supabaseClient.storage
-            .from("chat-media")
-            .upload(path, file, { contentType: file.type, upsert: false });
-
-        if (uploadError) {
-            console.error("Ошибка загрузки изображения чата:", uploadError);
-            alert("Не удалось загрузить изображение. Проверь подключение и попробуй ещё раз.");
-            return;
+        if (kind === "avatar") {
+            pendingGroupChanges.avatarFile = file;
+            pendingGroupChanges.removeAvatar = false;
+        } else {
+            pendingGroupChanges.wallpaperFile = file;
+            pendingGroupChanges.removeWallpaper = false;
         }
+        refreshGroupPendingUI();
+    }
 
-        const column = kind === "avatar" ? "avatar_path" : "wallpaper_path";
-        const previousPath = currentChatRoom[column];
-        const { error: updateError } = await supabaseClient
-            .from("chat_rooms")
-            .update({ [column]: path })
-            .eq("id", currentChatRoomId);
+    async function savePendingGroupChanges() {
+        if (!currentChatRoom || !currentChatRoomId || !["owner", "admin"].includes(currentRole)) return;
+        const saveButton = document.getElementById("chat-group-save-changes");
+        const cancelButton = document.getElementById("chat-group-cancel-changes");
+        if (saveButton) { saveButton.disabled = true; saveButton.textContent = "Сохраняем…"; }
+        if (cancelButton) cancelButton.disabled = true;
 
-        if (updateError) {
-            console.error("Не удалось сохранить изображение чата:", updateError);
-            await supabaseClient.storage.from("chat-media").remove([path]);
-            alert("Изображение загрузилось, но не удалось применить его к группе.");
-            return;
+        const oldPaths = [];
+        const uploadedPaths = [];
+        const updates = {};
+        const newTitle = pendingGroupChanges.title;
+        if (newTitle !== null) updates.title = newTitle;
+
+        try {
+            for (const kind of ["avatar", "wallpaper"]) {
+                const file = kind === "avatar" ? pendingGroupChanges.avatarFile : pendingGroupChanges.wallpaperFile;
+                const remove = kind === "avatar" ? pendingGroupChanges.removeAvatar : pendingGroupChanges.removeWallpaper;
+                const column = kind === "avatar" ? "avatar_path" : "wallpaper_path";
+                if (file) {
+                    const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+                    const path = currentChatRoomId + "/" + kind + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "." + extension;
+                    const { error } = await supabaseClient.storage.from("chat-media").upload(path, file, { contentType: file.type, upsert: false });
+                    if (error) throw error;
+                    uploadedPaths.push(path);
+                    updates[column] = path;
+                    if (currentChatRoom[column]) oldPaths.push(currentChatRoom[column]);
+                } else if (remove) {
+                    updates[column] = null;
+                    if (currentChatRoom[column]) oldPaths.push(currentChatRoom[column]);
+                }
+            }
+
+            if (Object.keys(updates).length) {
+                const { data: updated, error } = await supabaseClient
+                    .from("chat_rooms")
+                    .update(updates)
+                    .eq("id", currentChatRoomId)
+                    .select("id, title, avatar_path, wallpaper_path")
+                    .maybeSingle();
+                if (error || !updated) throw error || new Error("Изменения не были сохранены.");
+                Object.assign(currentChatRoom, updated);
+            }
+
+            await applyChatRoomAppearance(currentChatRoom);
+            const removeAvatar = document.getElementById("chat-remove-avatar");
+            const removeWallpaper = document.getElementById("chat-remove-wallpaper");
+            if (removeAvatar) removeAvatar.style.display = currentChatRoom.avatar_path ? "block" : "none";
+            if (removeWallpaper) removeWallpaper.style.display = currentChatRoom.wallpaper_path ? "block" : "none";
+            const headerTitle = document.getElementById("chat-room-title");
+            const infoTitle = document.getElementById("chat-group-info-title");
+            if (headerTitle) headerTitle.textContent = currentChatRoom.title || "Чат";
+            if (infoTitle) infoTitle.textContent = currentChatRoom.title || "Информация о группе";
+
+            if (oldPaths.length) {
+                const { error: cleanupError } = await supabaseClient.storage.from("chat-media").remove(oldPaths);
+                if (cleanupError) console.warn("Не удалось удалить старые файлы оформления:", cleanupError);
+            }
+            await loadChatRooms();
+            resetPendingGroupChanges();
+            const modal = document.getElementById("chat-group-info-modal");
+            if (modal) modal.style.display = "none";
+        } catch (error) {
+            console.error("Не удалось сохранить изменения группы:", error);
+            if (uploadedPaths.length) await supabaseClient.storage.from("chat-media").remove(uploadedPaths);
+            alert("Не удалось сохранить изменения. Проверь подключение и попробуй ещё раз.");
+        } finally {
+            if (saveButton) { saveButton.disabled = false; saveButton.textContent = "Сохранить"; }
+            if (cancelButton) cancelButton.disabled = false;
         }
-
-        currentChatRoom[column] = path;
-        await applyChatRoomAppearance(currentChatRoom);
-        const removeButton = document.getElementById(kind === "avatar" ? "chat-remove-avatar" : "chat-remove-wallpaper");
-        if (removeButton) removeButton.style.display = "block";
-
-        if (previousPath && previousPath !== path) {
-            await supabaseClient.storage.from("chat-media").remove([previousPath]);
-        }
-        const modal = document.getElementById("chat-group-info-modal");
-        if (modal) modal.style.display = "none";
     }
 
     async function loadChatMembers() {
@@ -765,6 +834,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const appearanceSection = document.getElementById("chat-group-appearance-section");
             const membersSection = document.getElementById("chat-group-members-section");
             if (renameSection) renameSection.style.display = canManage ? "block" : "none";
+            resetPendingGroupChanges();
             if (renameInput) renameInput.value = currentChatRoom.title || "";
             const removeAvatar = document.getElementById("chat-remove-avatar");
             const removeWallpaper = document.getElementById("chat-remove-wallpaper");
@@ -787,55 +857,34 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     const closeGroupInfo = document.getElementById("chat-group-info-close");
     if (closeGroupInfo) closeGroupInfo.addEventListener("click", function () {
+        resetPendingGroupChanges();
         document.getElementById("chat-group-info-modal").style.display = "none";
     });
 
 
-    const renameChatButton = document.getElementById("chat-room-rename-save");
-    if (renameChatButton) renameChatButton.addEventListener("click", async function () {
-        if (!currentChatRoom || !currentChatRoomId || !["owner", "admin"].includes(currentRole)) return;
-        const input = document.getElementById("chat-room-rename-input");
-        const newTitle = (input?.value || "").trim();
-        if (!newTitle) {
-            alert("Введи название чата.");
-            input?.focus();
-            return;
-        }
-        if (newTitle.length > 80) {
-            alert("Название чата должно быть не длиннее 80 символов.");
-            return;
-        }
-        renameChatButton.disabled = true;
-        const { data: updated, error } = await supabaseClient
-            .from("chat_rooms")
-            .update({ title: newTitle })
-            .eq("id", currentChatRoomId)
-            .select("id, title")
-            .maybeSingle();
-        renameChatButton.disabled = false;
-        if (error || !updated) {
-            console.error("Не удалось переименовать чат:", error);
-            alert("Не удалось изменить название чата. Проверь права доступа и попробуй ещё раз.");
-            return;
-        }
-        currentChatRoom.title = updated.title;
-        const headerTitle = document.getElementById("chat-room-title");
-        const infoTitle = document.getElementById("chat-group-info-title");
-        if (headerTitle) headerTitle.textContent = updated.title;
-        if (infoTitle) infoTitle.textContent = updated.title;
-        alert("Название чата изменено.");
-        await loadChatRooms();
+    const renameInput = document.getElementById("chat-room-rename-input");
+    if (renameInput) renameInput.addEventListener("input", function () {
+        const value = (renameInput.value || "").trim();
+        pendingGroupChanges.title = value === (currentChatRoom?.title || "") ? null : value;
+        refreshGroupPendingUI();
+    });
+
+    const saveGroupChangesButton = document.getElementById("chat-group-save-changes");
+    if (saveGroupChangesButton) saveGroupChangesButton.addEventListener("click", savePendingGroupChanges);
+    const cancelGroupChangesButton = document.getElementById("chat-group-cancel-changes");
+    if (cancelGroupChangesButton) cancelGroupChangesButton.addEventListener("click", function () {
+        resetPendingGroupChanges();
+        const modal = document.getElementById("chat-group-info-modal");
+        if (modal) modal.style.display = "none";
     });
 
     const avatarFileInput = document.getElementById("chat-avatar-file");
     if (avatarFileInput) avatarFileInput.addEventListener("change", function () {
-        uploadChatRoomImage("avatar", avatarFileInput.files?.[0]);
-        avatarFileInput.value = "";
+        stageChatRoomImage("avatar", avatarFileInput.files?.[0]);
     });
     const wallpaperFileInput = document.getElementById("chat-wallpaper-file");
     if (wallpaperFileInput) wallpaperFileInput.addEventListener("change", function () {
-        uploadChatRoomImage("wallpaper", wallpaperFileInput.files?.[0]);
-        wallpaperFileInput.value = "";
+        stageChatRoomImage("wallpaper", wallpaperFileInput.files?.[0]);
     });
 
     const changeAvatarButton = document.getElementById("chat-change-avatar");
@@ -847,40 +896,19 @@ document.addEventListener("DOMContentLoaded", function () {
         if (["owner", "admin"].includes(currentRole)) wallpaperFileInput?.click();
     });
 
-    async function deleteChatRoomImage(kind) {
+    function deleteChatRoomImage(kind) {
         if (!currentChatRoom || !currentChatRoomId || !["owner", "admin"].includes(currentRole)) return;
         const column = kind === "avatar" ? "avatar_path" : "wallpaper_path";
-        const path = currentChatRoom[column];
-        if (!path) return;
-        const label = kind === "avatar" ? "фото группы" : "обои чата";
-        if (!window.confirm("Полностью удалить " + label + " и вернуть оформление по умолчанию?")) return;
-
-        const { data: updated, error: updateError } = await supabaseClient
-            .from("chat_rooms")
-            .update({ [column]: null })
-            .eq("id", currentChatRoomId)
-            .select("id")
-            .maybeSingle();
-
-        if (updateError || !updated) {
-            console.error("Не удалось удалить оформление чата:", updateError);
-            alert("Не удалось удалить " + label + ". Проверь права доступа и попробуй ещё раз.");
-            return;
-        }
-
-        currentChatRoom[column] = null;
-        await applyChatRoomAppearance(currentChatRoom);
-
-        const removeButton = document.getElementById(kind === "avatar" ? "chat-remove-avatar" : "chat-remove-wallpaper");
-        if (removeButton) removeButton.style.display = "none";
-
-        const { error: storageError } = await supabaseClient.storage.from("chat-media").remove([path]);
-        if (storageError) {
-            console.warn("Оформление сброшено, но файл не удалось физически удалить:", storageError);
-            alert("Оформление удалено из чата. Неиспользуемый файл остался в хранилище и может быть удалён позже.");
+        const stagedFile = kind === "avatar" ? pendingGroupChanges.avatarFile : pendingGroupChanges.wallpaperFile;
+        if (!currentChatRoom[column] && !stagedFile) return;
+        if (kind === "avatar") {
+            pendingGroupChanges.avatarFile = null;
+            pendingGroupChanges.removeAvatar = Boolean(currentChatRoom.avatar_path);
         } else {
-            alert(kind === "avatar" ? "Фото группы полностью удалено." : "Обои чата полностью удалены.");
+            pendingGroupChanges.wallpaperFile = null;
+            pendingGroupChanges.removeWallpaper = Boolean(currentChatRoom.wallpaper_path);
         }
+        refreshGroupPendingUI();
     }
 
     const removeAvatarButton = document.getElementById("chat-remove-avatar");
