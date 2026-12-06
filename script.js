@@ -102,6 +102,12 @@ document.addEventListener("DOMContentLoaded", function () {
             if (item) item.style.display = "none";
         });
 
+        const mainContainer = document.querySelector("main");
+        const pageIsInsideMain = page === homePage || page === storyPage;
+        if (mainContainer) {
+            mainContainer.style.display = pageIsInsideMain ? "block" : "none";
+        }
+
         page.style.display = "block";
         window.scrollTo(0, 0);
     }
