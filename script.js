@@ -56,6 +56,8 @@ document.addEventListener("DOMContentLoaded", function () {
     };
     let staffMembersCache = [];
     let adminEditorUserId = null;
+    let accountAccessChannel = null;
+    let blockedSignOutInProgress = false;
 
     // =====================================
     // 3. ИСТОРИИ
@@ -1874,6 +1876,27 @@ document.addEventListener("DOMContentLoaded", function () {
 
         currentUser = user;
         currentRole = roleRecord?.role || "user";
+        if (accountAccessChannel) {
+            supabaseClient.removeChannel(accountAccessChannel);
+            accountAccessChannel = null;
+        }
+        accountAccessChannel = supabaseClient.channel("account-access-" + user.id)
+            .on("postgres_changes", {
+                event: "UPDATE",
+                schema: "public",
+                table: "profiles",
+                filter: "id=eq." + user.id
+            }, async payload => {
+                if (payload.new?.is_blocked === true) {
+                    blockedSignOutInProgress = true;
+                    await supabaseClient.auth.signOut({ scope: "local" });
+                    currentUser = null;
+                    currentRole = "user";
+                    updateChatNavVisibility();
+                    showAuth("Этот аккаунт заблокирован. Доступ к приложению закрыт.");
+                }
+            })
+            .subscribe();
         markCurrentUserActive();
 
         // Сразу выставляем видимость по уже подтверждённой роли.
@@ -2327,8 +2350,15 @@ document.addEventListener("DOMContentLoaded", function () {
         if (event === "SIGNED_OUT") {
             currentUser = null;
             currentRole = "user";
+            if (accountAccessChannel) {
+                supabaseClient.removeChannel(accountAccessChannel);
+                accountAccessChannel = null;
+            }
             updateChatNavVisibility();
-            showAuth("Открой приложение через Telegram.");
+            showAuth(blockedSignOutInProgress
+                ? "Этот аккаунт заблокирован. Доступ к приложению закрыт."
+                : "Открой приложение через Telegram.");
+            blockedSignOutInProgress = false;
         }
     });
 
