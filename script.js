@@ -203,7 +203,7 @@ document.addEventListener("DOMContentLoaded", function () {
             console.error("Ошибка загрузки чатов:", error);
             const message = document.createElement("p");
             message.className = "chat-empty-state";
-            message.textContent = "Не удалось загрузить чаты. Попробуй открыть раздел ещё раз.";
+            message.textContent = "Не удалось загрузить чаты: " + (error.message || "неизвестная ошибка");
             chatRoomsList.appendChild(message);
             return;
         }
