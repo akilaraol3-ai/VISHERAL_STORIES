@@ -1312,7 +1312,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const html = '<div class="chat-settings-card"><strong>' + safeName + '</strong><span class="chat-role-tag ' + (isOwner ? "owner" : isAdmin ? "admin" : "") + '">' + safeRole + '</span>' +
             (canEditTag ? '<label class="chat-settings-section-label" for="staff-member-tag">Тег участника</label><input id="staff-member-tag" class="chat-form-input" maxlength="32" placeholder="Например, Постоянный игрок" value="' + safeTag + '"><button type="button" class="chat-primary-action" id="staff-member-tag-save">Сохранить тег</button>' :
             isAdmin ? '<p class="chat-subview-description">Тег администратора можно изменить только в разделе «Администрация».</p>' : '<p class="chat-subview-description">Тег участника может изменять только владелец группы.</p>') +
-            (canRemoveStaffMembers() && !isOwner ? '<button type="button" class="chat-danger-action" id="staff-member-remove">Удалить из группы</button>' : '') + '</div>';
+            (canRemoveStaffMembers() && !isOwner && (isStaffOwner() || member.member_role === "player") ? '<button type="button" class="chat-danger-action" id="staff-member-remove">Удалить из группы</button>' : '') + '</div>';
         showChatGroupSubview("Профиль участника","Информация об участнике группы.",html);
         const save = document.getElementById("staff-member-tag-save");
         if (save) save.addEventListener("click",async function () {
