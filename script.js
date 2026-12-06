@@ -287,6 +287,11 @@ document.addEventListener("DOMContentLoaded", function () {
             profileSubtitle.textContent =
                 roleNames[currentRole] || "Участник VISHERAL STORIES";
         }
+
+        const avatar = document.querySelector(".profile-avatar");
+        if (avatar) {
+            avatar.textContent = username.charAt(0).toUpperCase() || "V";
+        }
     }
 
     // =====================================
@@ -409,7 +414,7 @@ document.addEventListener("DOMContentLoaded", function () {
         document.head.appendChild(style);
     }
 
-    function showPseudonymWindow(user) {
+    function showPseudonymWindow(user, currentNickname = "", isEdit = false) {
         return new Promise(function (resolve) {
             createPseudonymStyles();
 
@@ -424,13 +429,13 @@ document.addEventListener("DOMContentLoaded", function () {
                     <div class="pseudonym-symbol">✧</div>
 
                     <h2 class="pseudonym-title">
-                        Добро пожаловать!
+                        ${isEdit ? "Измени псевдоним" : "Добро пожаловать!"}
                     </h2>
 
                     <p class="pseudonym-description">
-                        Придумай себе псевдоним,
-                        под которым тебя будут знать
-                        в VISHERAL STORIES.
+                        ${isEdit
+                            ? "Укажи новое имя, под которым тебя будут видеть игроки."
+                            : "Придумай себе псевдоним, под которым тебя будут знать в VISHERAL STORIES."}
                     </p>
 
                     <form id="pseudonym-form">
@@ -441,6 +446,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             maxlength="20"
                             minlength="3"
                             placeholder="Твой псевдоним"
+                            value="${currentNickname.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"
                             autocomplete="nickname"
                             required
                         >
@@ -454,7 +460,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             id="pseudonym-submit"
                             type="submit"
                         >
-                            Продолжить
+                            ${isEdit ? "Сохранить изменения" : "Продолжить"}
                         </button>
                     </form>
                 </div>
@@ -506,7 +512,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     hint.classList.add("pseudonym-error");
 
                     button.disabled = false;
-                    button.textContent = "Продолжить";
+                    button.textContent = isEdit ? "Сохранить изменения" : "Продолжить";
                 }
             });
         });
@@ -775,6 +781,28 @@ document.addEventListener("DOMContentLoaded", function () {
         profileButton.addEventListener("click", function () {
             if (currentUser) {
                 showProfile();
+            }
+        });
+    }
+
+    const editProfileButton = document.getElementById("edit-profile-button");
+
+    if (editProfileButton) {
+        editProfileButton.addEventListener("click", async function () {
+            if (!currentUser) return;
+
+            const currentNickname =
+                document.querySelector(".profile-header h2")?.textContent || "";
+
+            const updatedProfile = await showPseudonymWindow(
+                currentUser,
+                currentNickname,
+                true
+            );
+
+            if (updatedProfile) {
+                currentRole = updatedProfile.role || currentRole;
+                updateProfileDisplay(updatedProfile);
             }
         });
     }
