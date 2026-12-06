@@ -417,7 +417,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (!window.confirm("Удалить это сообщение у всех участников?")) return;
                 const { error } = await supabaseClient
                     .from("chat_messages")
-                    .update({ deleted_at: new Date().toISOString() })
+                    .delete()
                     .eq("id", item.id);
                 if (error) {
                     console.error("Ошибка удаления сообщения:", error);
@@ -442,6 +442,7 @@ document.addEventListener("DOMContentLoaded", function () {
             .from("chat_messages")
             .select("id, room_id, sender_id, body, reply_to, created_at, edited_at, deleted_at")
             .eq("room_id", roomId)
+            .is("deleted_at", null)
             .order("created_at", { ascending: true })
             .limit(100);
 
@@ -517,8 +518,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             const body = document.createElement("p");
-            body.textContent = item.deleted_at ? "Сообщение удалено" : item.body;
-            if (item.deleted_at) body.classList.add("chat-message-deleted");
+            body.textContent = item.body;
             bubble.appendChild(body);
 
             const time = document.createElement("time");
