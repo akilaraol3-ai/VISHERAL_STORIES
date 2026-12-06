@@ -1948,3 +1948,14 @@ input:focus-visible {
 .chat-message-quote span { overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .chat-message-highlight .chat-message-bubble { outline: 2px solid var(--accent); }
 @keyframes chatMenuAppear { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+
+/* Управление удалением оформления чатов */
+.chat-setting-danger {
+    color: #ff8f9b;
+    border-color: rgba(255, 110, 130, .28);
+    background: rgba(150, 35, 55, .12);
+}
+.chat-setting-danger:active {
+    background: rgba(180, 45, 65, .22);
+}
