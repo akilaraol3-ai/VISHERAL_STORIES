@@ -1844,7 +1844,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const [profileResult, roleResult] = await Promise.all([
             supabaseClient
                 .from("profiles")
-                .select("username, avatar_url")
+                .select("username, avatar_url, is_blocked")
                 .eq("id", user.id)
                 .maybeSingle(),
             supabaseClient
@@ -1861,6 +1861,9 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         if (!profile) {
             throw new Error("Профиль пользователя не найден");
+        }
+        if (profile.is_blocked === true) {
+            throw new Error("Этот аккаунт заблокирован. Доступ к приложению закрыт.");
         }
 
         const { data: roleRecord, error: roleError } = roleResult;
