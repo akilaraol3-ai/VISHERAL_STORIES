@@ -1,3 +1,4 @@
+
 document.addEventListener("DOMContentLoaded", function () {
 
     // =====================================
@@ -118,9 +119,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Вход по email отключён:
-    // авторизация приложения выполняется через Telegram.
-
     if (authForm) {
         authForm.addEventListener("submit", function (event) {
             event.preventDefault();
@@ -147,6 +145,11 @@ document.addEventListener("DOMContentLoaded", function () {
             );
 
             if (script) {
+                if (window.Telegram && window.Telegram.WebApp) {
+                    resolve();
+                    return;
+                }
+
                 script.addEventListener("load", resolve, { once: true });
                 script.addEventListener("error", resolve, { once: true });
                 return;
@@ -209,7 +212,30 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =====================================
-    // 8. ПРОФИЛЬ И РОЛЬ
+    // 8. ПОЛУЧЕНИЕ ДАННЫХ TELEGRAM
+    // =====================================
+
+    function getTelegramUser(initData) {
+        try {
+            const telegramApp = window.Telegram?.WebApp;
+
+            if (telegramApp?.initDataUnsafe?.user) {
+                return telegramApp.initDataUnsafe.user;
+            }
+
+            const params = new URLSearchParams(initData);
+            const userData = params.get("user");
+
+            return userData ? JSON.parse(userData) : null;
+
+        } catch (error) {
+            console.error("Не удалось получить данные Telegram:", error);
+            return null;
+        }
+    }
+
+    // =====================================
+    // 9. ПРОФИЛЬ И РОЛЬ
     // =====================================
 
     async function loadUserData(user) {
@@ -232,10 +258,13 @@ document.addEventListener("DOMContentLoaded", function () {
         currentUser = user;
         currentRole = profile.role || "user";
 
-        const username =
-            profile.username ||
-            user.email?.split("@")[0] ||
-            "Участник";
+        updateProfileDisplay(profile);
+
+        return profile;
+    }
+
+    function updateProfileDisplay(profile) {
+        const username = profile.username || "Участник";
 
         const profileName =
             document.querySelector(".profile-header h2");
@@ -258,12 +287,269 @@ document.addEventListener("DOMContentLoaded", function () {
             profileSubtitle.textContent =
                 roleNames[currentRole] || "Участник VISHERAL STORIES";
         }
-
-        hideAuth();
     }
 
     // =====================================
-    // 9. ПРОВЕРКА ТЕКУЩЕГО TELEGRAM-АККАУНТА
+    // 10. ОКНО СОЗДАНИЯ ПСЕВДОНИМА
+    // =====================================
+
+    function createPseudonymStyles() {
+        if (document.getElementById("pseudonym-styles")) return;
+
+        const style = document.createElement("style");
+        style.id = "pseudonym-styles";
+
+        style.textContent = `
+            #pseudonym-overlay {
+                position: fixed;
+                inset: 0;
+                z-index: 99999;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 22px;
+                background: rgba(8, 7, 15, 0.94);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                box-sizing: border-box;
+            }
+
+            .pseudonym-card {
+                width: 100%;
+                max-width: 390px;
+                padding: 32px 24px;
+                box-sizing: border-box;
+                border: 1px solid rgba(190, 170, 230, 0.22);
+                border-radius: 22px;
+                background: linear-gradient(
+                    145deg,
+                    #211b32,
+                    #15121f 75%
+                );
+                box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+                text-align: center;
+                color: #eee9f7;
+            }
+
+            .pseudonym-symbol {
+                margin-bottom: 18px;
+                font-size: 30px;
+                color: #c9b8ec;
+            }
+
+            .pseudonym-title {
+                margin: 0 0 12px;
+                font-family: Georgia, serif;
+                font-size: 26px;
+                font-weight: normal;
+                color: #e8def8;
+            }
+
+            .pseudonym-description {
+                margin: 0 0 25px;
+                font-size: 14px;
+                line-height: 1.6;
+                color: #aaa1ba;
+            }
+
+            .pseudonym-input {
+                display: block;
+                width: 100%;
+                height: 50px;
+                padding: 0 15px;
+                margin-bottom: 12px;
+                box-sizing: border-box;
+                border: 1px solid rgba(190, 170, 230, 0.28);
+                border-radius: 12px;
+                outline: none;
+                background: rgba(255, 255, 255, 0.055);
+                color: #f4efff;
+                font-size: 16px;
+                text-align: center;
+            }
+
+            .pseudonym-input:focus {
+                border-color: #b7a0e3;
+            }
+
+            .pseudonym-input::placeholder {
+                color: #817990;
+            }
+
+            .pseudonym-hint {
+                min-height: 18px;
+                margin: 0 0 18px;
+                font-size: 12px;
+                color: #a69bb7;
+            }
+
+            .pseudonym-error {
+                color: #e8a1b5;
+            }
+
+            .pseudonym-submit {
+                display: block;
+                width: 100%;
+                min-height: 50px;
+                border: 0;
+                border-radius: 12px;
+                background: linear-gradient(110deg, #8f78b9, #68548e);
+                color: #fff;
+                font-size: 15px;
+                font-weight: 600;
+                cursor: pointer;
+            }
+
+            .pseudonym-submit:disabled {
+                opacity: 0.6;
+                cursor: wait;
+            }
+        `;
+
+        document.head.appendChild(style);
+    }
+
+    function showPseudonymWindow(user) {
+        return new Promise(function (resolve) {
+            createPseudonymStyles();
+
+            const oldOverlay = document.getElementById("pseudonym-overlay");
+            if (oldOverlay) oldOverlay.remove();
+
+            const overlay = document.createElement("div");
+            overlay.id = "pseudonym-overlay";
+
+            overlay.innerHTML = `
+                <div class="pseudonym-card">
+                    <div class="pseudonym-symbol">✧</div>
+
+                    <h2 class="pseudonym-title">
+                        Добро пожаловать!
+                    </h2>
+
+                    <p class="pseudonym-description">
+                        Придумай себе псевдоним,
+                        под которым тебя будут знать
+                        в VISHERAL STORIES.
+                    </p>
+
+                    <form id="pseudonym-form">
+                        <input
+                            class="pseudonym-input"
+                            id="pseudonym-input"
+                            type="text"
+                            maxlength="20"
+                            minlength="3"
+                            placeholder="Твой псевдоним"
+                            autocomplete="nickname"
+                            required
+                        >
+
+                        <p class="pseudonym-hint" id="pseudonym-hint">
+                            От 3 до 20 символов. Буквы, цифры и _
+                        </p>
+
+                        <button
+                            class="pseudonym-submit"
+                            id="pseudonym-submit"
+                            type="submit"
+                        >
+                            Продолжить
+                        </button>
+                    </form>
+                </div>
+            `;
+
+            document.body.appendChild(overlay);
+
+            const form = overlay.querySelector("#pseudonym-form");
+            const input = overlay.querySelector("#pseudonym-input");
+            const hint = overlay.querySelector("#pseudonym-hint");
+            const button = overlay.querySelector("#pseudonym-submit");
+
+            input.focus();
+
+            form.addEventListener("submit", async function (event) {
+                event.preventDefault();
+
+                const nickname = input.value.trim();
+
+                if (!/^[\p{L}\p{N}_]{3,20}$/u.test(nickname)) {
+                    hint.textContent =
+                        "Используй 3–20 символов: буквы, цифры или _";
+                    hint.classList.add("pseudonym-error");
+                    return;
+                }
+
+                button.disabled = true;
+                button.textContent = "Сохраняем...";
+                hint.textContent = "";
+
+                try {
+                    const { data, error } = await supabaseClient
+                        .from("profiles")
+                        .update({ username: nickname })
+                        .eq("id", user.id)
+                        .select("username, avatar_url, role")
+                        .single();
+
+                    if (error) throw error;
+
+                    overlay.remove();
+                    resolve(data);
+
+                } catch (error) {
+                    console.error("Ошибка сохранения псевдонима:", error);
+
+                    hint.textContent =
+                        "Не удалось сохранить псевдоним. Попробуй ещё раз.";
+                    hint.classList.add("pseudonym-error");
+
+                    button.disabled = false;
+                    button.textContent = "Продолжить";
+                }
+            });
+        });
+    }
+
+    // =====================================
+    // 11. ПРОВЕРКА: НУЖЕН ЛИ ПСЕВДОНИМ
+    // =====================================
+
+    async function ensurePseudonym(user, initData, profile) {
+        // Владельцу и администраторам окно не показываем.
+        if (profile.role === "owner" || profile.role === "admin") {
+            return profile;
+        }
+
+        const telegramUser = getTelegramUser(initData);
+
+        if (!telegramUser) {
+            return profile;
+        }
+
+        const telegramUsername = telegramUser.username || "";
+        const telegramFirstName = telegramUser.first_name || "";
+        const savedUsername = profile.username || "";
+
+        // При регистрации сервер временно записывает имя Telegram.
+        // Если оно всё ещё стоит в профиле, значит псевдоним
+        // пользователь ещё не выбирал.
+        const needsPseudonym =
+            !savedUsername ||
+            savedUsername === telegramUsername ||
+            savedUsername === telegramFirstName ||
+            savedUsername === "user";
+
+        if (!needsPseudonym) {
+            return profile;
+        }
+
+        return await showPseudonymWindow(user);
+    }
+
+    // =====================================
+    // 12. ПРОВЕРКА ТЕКУЩЕГО TELEGRAM-АККАУНТА
     // =====================================
 
     async function checkSession() {
@@ -284,7 +570,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const initData = telegramApp?.initData;
 
-            // Без данных Telegram вход запрещён.
             if (!initData) {
                 const { data } =
                     await supabaseClient.auth.getSession();
@@ -302,7 +587,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
-            // Удаляем предыдущую сессию на этом устройстве.
             const { data: sessionData } =
                 await supabaseClient.auth.getSession();
 
@@ -312,12 +596,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 });
             }
 
-            // Сервер проверяет ID текущего Telegram-аккаунта.
             const user = await loginWithTelegram(initData);
 
-            // Загружаем только профиль, соответствующий этому аккаунту.
-            await loadUserData(user);
+            let profile = await loadUserData(user);
 
+            // Для нового пользователя показываем окно псевдонима.
+            profile = await ensurePseudonym(user, initData, profile);
+
+            // Обновляем имя в профиле после сохранения.
+            updateProfileDisplay(profile);
+
+            hideAuth();
             showHome();
 
         } catch (error) {
@@ -327,13 +616,15 @@ document.addEventListener("DOMContentLoaded", function () {
             currentRole = "user";
 
             showAuth(error.message || "Ошибка авторизации");
+
         } finally {
             telegramAuthInProgress = false;
         }
     }
 
-    // Отслеживание изменений сессии.
-    // Во время проверки Telegram не реагируем на старую сессию.
+    // =====================================
+    // 13. ОТСЛЕЖИВАНИЕ СЕССИИ
+    // =====================================
 
     supabaseClient.auth.onAuthStateChange(function (event, session) {
         if (telegramAuthInProgress) return;
@@ -348,7 +639,7 @@ document.addEventListener("DOMContentLoaded", function () {
     checkSession();
 
     // =====================================
-    // 10. ФИЛЬТРАЦИЯ ЖАНРОВ
+    // 14. ФИЛЬТРАЦИЯ ЖАНРОВ
     // =====================================
 
     const genreButtons = document.querySelectorAll(
@@ -377,7 +668,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // =====================================
-    // 11. ОТКРЫТИЕ ИСТОРИЙ
+    // 15. ОТКРЫТИЕ ИСТОРИЙ
     // =====================================
 
     storyCards.forEach(function (card) {
@@ -400,7 +691,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // =====================================
-    // 12. КНОПКИ НАЗАД И КАТАЛОГ
+    // 16. КНОПКИ НАЗАД И КАТАЛОГ
     // =====================================
 
     const backToCatalog =
@@ -435,7 +726,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =====================================
-    // 13. ЗАПИСЬ НА ИГРУ — ДЕМО
+    // 17. ЗАПИСЬ НА ИГРУ — ДЕМО
     // =====================================
 
     const bookingButton =
@@ -474,7 +765,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // =====================================
-    // 14. ПРОФИЛЬ
+    // 18. ПРОФИЛЬ
     // =====================================
 
     const profileButton =
@@ -489,7 +780,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =====================================
-    // 15. НИЖНЕЕ МЕНЮ
+    // 19. НИЖНЕЕ МЕНЮ
     // =====================================
 
     const navLinks =
@@ -528,7 +819,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // =====================================
-    // 16. ОТЗЫВЫ
+    // 20. ОТЗЫВЫ
     // =====================================
 
     const reviewsButton =
