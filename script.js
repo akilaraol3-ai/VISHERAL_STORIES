@@ -1179,6 +1179,8 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     async function renderAdministration() {
+        if (!currentChatRoomId || !isStaffAdminRoom()) return;
+        await loadCurrentChatMembership(currentChatRoomId);
         if (!isStaffOwner()) return;
         showChatGroupSubview("Администрация", "Управление администраторами и их индивидуальными полномочиями.", '<div id="staff-admin-list"></div><button type="button" class="chat-primary-action" id="staff-add-admin">＋ Добавить администратора</button>');
         const list = document.getElementById("staff-admin-list");
@@ -1186,7 +1188,11 @@ document.addEventListener("DOMContentLoaded", function () {
         try {
             const members = await loadStaffRoster();
             list.textContent = "";
-            const owner = members.find(item => item.member_role === "owner");
+            const owner = members.find(item => item.member_role === "owner") || (currentChatMember?.member_role === "owner" ? {
+                user_id: currentChatMember.user_id,
+                member_role: "owner",
+                profile: { username: currentUser?.user_metadata?.username || currentUser?.username || "Мой аккаунт" }
+            } : null);
             const admins = members.filter(item => item.member_role === "admin");
             if (owner) list.appendChild(createStaffPersonButton(owner,"Владелец","owner",null));
             if (!admins.length) {
@@ -1200,8 +1206,10 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     async function renderAdminPicker() {
+        if (!currentChatRoomId || !isStaffAdminRoom()) return;
+        await loadCurrentChatMembership(currentChatRoomId);
         if (!isStaffOwner()) return;
-        showChatGroupSubview("Добавить администратора", "Выбери участника, который уже состоит в этой группе.", '<div id="staff-admin-picker"></div>');
+        showChatGroupSubview("Добавить администратора", "Выбери только из тех, кто уже состоит в этой группе.", '<div id="staff-admin-picker"></div>');
         const picker = document.getElementById("staff-admin-picker");
         picker.innerHTML = '<p class="chat-empty-note">Загружаем участников…</p>';
         try {
@@ -1253,7 +1261,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     async function renderAddMembers() {
         if (!canAddStaffMembers()) return;
-        showChatGroupSubview("Добавить участников","Выбери пользователей VISHERAL STORIES, которых нужно добавить в эту группу.",'<input id="staff-member-search" class="chat-form-input" placeholder="Поиск по нику"><div id="staff-member-picker" style="margin-top:12px;"></div>');
+        showChatGroupSubview("Добавить участников","Здесь все зарегистрированные пользователи VISHERAL STORIES, которых ещё нет в этой группе.",'<input id="staff-member-search" class="chat-form-input" placeholder="Поиск по нику"><div id="staff-member-picker" style="margin-top:12px;"></div>');
         const picker = document.getElementById("staff-member-picker");
         picker.innerHTML = '<p class="chat-empty-note">Загружаем пользователей…</p>';
         try {
