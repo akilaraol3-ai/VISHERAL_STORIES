@@ -276,8 +276,8 @@
 
         <div class="owner-panel-heading">
             <p class="eyebrow">VISHERAL STORIES</p>
-            <h1>Панель владельца</h1>
-            <p>Управление платформой и её участниками</p>
+            <h1 id="owner-panel-title">Панель владельца</h1>
+            <p id="owner-panel-description">Управление платформой и её участниками</p>
         </div>
 
         <div class="owner-panel-grid">
@@ -318,7 +318,7 @@
                 <span class="owner-panel-status">РАЗДЕЛ ГОТОВИТСЯ</span>
             </article>
 
-            <article class="owner-panel-card">
+            <article class="owner-panel-card" id="owner-settings-card">
                 <span class="owner-panel-number">06</span>
                 <h2>Настройки</h2>
                 <p>Основные параметры VISHERAL STORIES</p>
@@ -326,7 +326,31 @@
             </article>
         </div>
 
-        <p class="owner-panel-note">Эта панель доступна только владельцу платформы.</p>
+        <p class="owner-panel-note" id="owner-panel-note">Полный доступ владельца платформы.</p>
+    </section>
+
+    <section class="owner-panel-page" id="actor-panel-page" style="display: none;">
+        <button class="back-button" id="actor-panel-back" type="button">← В профиль</button>
+        <div class="owner-panel-heading">
+            <p class="eyebrow">VISHERAL STORIES</p>
+            <h1>Панель актёра</h1>
+            <p>Твоё расписание и участие в игровых историях</p>
+        </div>
+        <div class="owner-panel-grid">
+            <article class="owner-panel-card">
+                <span class="owner-panel-number">01</span>
+                <h2>Моя доступность</h2>
+                <p>Указание свободных дней и временных интервалов</p>
+                <span class="owner-panel-status">РАЗДЕЛ ГОТОВИТСЯ</span>
+            </article>
+            <article class="owner-panel-card">
+                <span class="owner-panel-number">02</span>
+                <h2>Расписание и записи</h2>
+                <p>Предстоящие игровые сессии и назначения</p>
+                <span class="owner-panel-status">РАЗДЕЛ ГОТОВИТСЯ</span>
+            </article>
+        </div>
+        <p class="owner-panel-note">Панель доступна пользователям с ролью актёра.</p>
     </section>
 
     <section class="owner-users-page" id="owner-users-page" style="display: none;">
