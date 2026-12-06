@@ -21,126 +21,141 @@
 
     <main>
 
-        <section class="welcome">
-            <p class="eyebrow">YOUR WORLD OF STORIES</p>
+        <div id="home-page">
 
-            <h1>
-                Истории,<br>
-                в которых ты<br>
-                <span>главный герой.</span>
-            </h1>
+            <section class="welcome">
+                <p class="eyebrow">YOUR WORLD OF STORIES</p>
 
-            <p class="welcome-text">
-                Выбирай свой мир. Принимай решения.
-                Узнавай, что ждёт тебя дальше.
-            </p>
-        </section>
+                <h1>
+                    Истории,<br>
+                    в которых ты<br>
+                    <span>главный герой.</span>
+                </h1>
 
-        <section class="featured">
-            <p class="section-label">НАЧНИ СВОЁ ПРИКЛЮЧЕНИЕ</p>
+                <p class="welcome-text">
+                    Выбирай свой мир. Принимай решения.
+                    Узнавай, что ждёт тебя дальше.
+                </p>
+            </section>
 
-            <div class="featured-card">
-                <div class="featured-content">
-                    <span class="tag">СКОРО</span>
-                    <h2>Твоя следующая история</h2>
-                    <p>Новые миры уже ждут тебя.</p>
-                    <button class="main-button">Смотреть истории</button>
+            <section class="featured">
+                <p class="section-label">НАЧНИ СВОЁ ПРИКЛЮЧЕНИЕ</p>
+
+                <div class="featured-card">
+                    <div class="featured-content">
+                        <span class="tag">СКОРО</span>
+                        <h2>Твоя следующая история</h2>
+                        <p>Новые миры уже ждут тебя.</p>
+                        <button class="main-button">Смотреть истории</button>
+                    </div>
                 </div>
+            </section>
+
+            <section class="catalog" id="catalog">
+
+                <div class="section-heading">
+                    <h2>Мир историй</h2>
+                    <span>КАТАЛОГ</span>
+                </div>
+
+                <p class="welcome-text">
+                    Выбери жанр, чтобы найти свою историю.
+                </p>
+
+                <div class="genre-filters">
+
+                    <button class="genre-button active" data-genre="all">Все</button>
+                    <button class="genre-button" data-genre="horror">Хоррор</button>
+                    <button class="genre-button" data-genre="detective">Детектив</button>
+                    <button class="genre-button" data-genre="romance">Романтика</button>
+                    <button class="genre-button" data-genre="drama">Драма</button>
+                    <button class="genre-button" data-genre="fantasy">Фэнтези</button>
+
+                </div>
+
+                <div class="stories-list">
+
+                    <article class="story-card" data-genre="horror" data-story="christmas">
+                        <span class="tag">ХОРРОР</span>
+                        <h3>Последнее Рождество</h3>
+                        <p>Праздник, который должен был стать самым счастливым, превращается в кошмар.</p>
+                        <span class="story-status">СКОРО</span>
+                    </article>
+
+                    <article class="story-card" data-genre="detective" data-story="mystery">
+                        <span class="tag">ДЕТЕКТИВ</span>
+                        <h3>Тайна без ответа</h3>
+                        <p>Каждая улика приближает тебя к правде. Но можно ли ей доверять?</p>
+                        <span class="story-status">СКОРО</span>
+                    </article>
+
+                    <article class="story-card" data-genre="romance" data-story="between">
+                        <span class="tag">РОМАНТИКА</span>
+                        <h3>Между нами</h3>
+                        <p>Одна встреча может изменить всё, если решишься сделать первый шаг.</p>
+                        <span class="story-status">СКОРО</span>
+                    </article>
+
+                    <article class="story-card" data-genre="drama" data-story="secrets">
+                        <span class="tag">ДРАМА</span>
+                        <h3>Чужие секреты</h3>
+                        <p>У каждого есть прошлое. Но не каждый готов рассказать правду.</p>
+                        <span class="story-status">СКОРО</span>
+                    </article>
+
+                    <article class="story-card" data-genre="fantasy" data-story="worlds">
+                        <span class="tag">ФЭНТЕЗИ</span>
+                        <h3>За гранью миров</h3>
+                        <p>Необычное путешествие начинается с одного загадочного выбора.</p>
+                        <span class="story-status">СКОРО</span>
+                    </article>
+
+                </div>
+            </section>
+
+        </div>
+
+        <section id="story-page" style="display: none;">
+
+            <button id="back-to-catalog" class="genre-button">
+                ← Назад к историям
+            </button>
+
+            <div class="story-cover">
+                <span class="tag" id="detail-genre">ЖАНР</span>
+                <h1 id="detail-title">Название истории</h1>
             </div>
-        </section>
 
-        <section class="catalog" id="catalog">
+            <section class="story-information">
+                <p class="section-label">ОБ ИСТОРИИ</p>
 
-            <div class="section-heading">
-                <h2>Мир историй</h2>
-                <span>КАТАЛОГ</span>
-            </div>
+                <h2>Описание сюжета</h2>
+                <p id="detail-description" class="welcome-text"></p>
 
-            <p class="welcome-text">
-                Выбери жанр, чтобы найти свою историю.
-            </p>
+                <div class="story-extra">
+                    <p class="section-label">ПРОДОЛЖИТЕЛЬНОСТЬ</p>
+                    <p id="detail-duration">Уточняется</p>
+                </div>
 
-            <div class="genre-filters">
+                <div class="story-extra">
+                    <p class="section-label">РЕЙТИНГ</p>
+                    <p id="detail-rating">Пока нет оценок</p>
+                </div>
 
-                <button class="genre-button active" data-genre="all">
-                    Все
+                <button id="booking-button" class="main-button">
+                    Записаться на игру
                 </button>
 
-                <button class="genre-button" data-genre="horror">
-                    Хоррор
-                </button>
-
-                <button class="genre-button" data-genre="detective">
-                    Детектив
-                </button>
-
-                <button class="genre-button" data-genre="romance">
-                    Романтика
-                </button>
-
-                <button class="genre-button" data-genre="drama">
-                    Драма
-                </button>
-
-                <button class="genre-button" data-genre="fantasy">
-                    Фэнтези
-                </button>
-
-            </div>
-
-            <div class="stories-list">
-
-                <article class="story-card" data-genre="horror">
-                    <span class="tag">ХОРРОР</span>
-                    <h3>Последнее Рождество</h3>
-                    <p>
-                        Праздник, который должен был стать самым
-                        счастливым, превращается в кошмар.
+                <div class="story-reviews">
+                    <h2>Отзывы игроков</h2>
+                    <p class="welcome-text">
+                        Отзывы появятся после первых прохождений истории.
                     </p>
-                    <span class="story-status">СКОРО</span>
-                </article>
-
-                <article class="story-card" data-genre="detective">
-                    <span class="tag">ДЕТЕКТИВ</span>
-                    <h3>Тайна без ответа</h3>
-                    <p>
-                        Каждая улика приближает тебя к правде.
-                        Но можно ли ей доверять?
-                    </p>
-                    <span class="story-status">СКОРО</span>
-                </article>
-
-                <article class="story-card" data-genre="romance">
-                    <span class="tag">РОМАНТИКА</span>
-                    <h3>Между нами</h3>
-                    <p>
-                        Одна встреча может изменить всё,
-                        если решишься сделать первый шаг.
-                    </p>
-                    <span class="story-status">СКОРО</span>
-                </article>
-
-                <article class="story-card" data-genre="drama">
-                    <span class="tag">ДРАМА</span>
-                    <h3>Чужие секреты</h3>
-                    <p>
-                        У каждого есть прошлое.
-                        Но не каждый готов рассказать правду.
-                    </p>
-                    <span class="story-status">СКОРО</span>
-                </article>
-
-                <article class="story-card" data-genre="fantasy">
-                    <span class="tag">ФЭНТЕЗИ</span>
-                    <h3>За гранью миров</h3>
-                    <p>
-                        Необычное путешествие начинается
-                        с одного загадочного выбора.
-                    </p>
-                    <span class="story-status">СКОРО</span>
-                </article>
-
-            </div>
+                    <button id="reviews-button" class="genre-button">
+                        Смотреть отзывы
+                    </button>
+                </div>
+            </section>
 
         </section>
 
