@@ -36,6 +36,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let currentRole = "user";
     let telegramAuthInProgress = false;
     let currentChatRoomId = null;
+    let currentChatRoomType = null;
     let chatRealtimeChannel = null;
 
     // =====================================
@@ -253,6 +254,14 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!room || !currentUser) return;
         stopChatRealtime();
         currentChatRoomId = room.id;
+        currentChatRoomType = room.room_type;
+        const finishButton = document.getElementById("finish-session-chat-button");
+        if (finishButton) {
+            finishButton.style.display =
+                room.room_type === "session" && ["owner", "admin"].includes(currentRole)
+                    ? "inline-flex"
+                    : "none";
+        }
         if (chatListView) chatListView.style.display = "none";
         if (chatConversationView) chatConversationView.style.display = "flex";
         document.getElementById("chat-room-title").textContent = room.title;
@@ -389,11 +398,48 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    const finishSessionChatButton = document.getElementById("finish-session-chat-button");
+    if (finishSessionChatButton) {
+        finishSessionChatButton.addEventListener("click", async function () {
+            if (!currentUser || !currentChatRoomId || currentChatRoomType !== "session") return;
+            if (!["owner", "admin"].includes(currentRole)) return;
+
+            const confirmed = window.confirm(
+                "Завершить сессию? Чат и вся переписка будут безвозвратно удалены у всех участников."
+            );
+            if (!confirmed) return;
+
+            finishSessionChatButton.disabled = true;
+            const roomIdToDelete = currentChatRoomId;
+            const { error } = await supabaseClient.rpc("finish_session_chat", {
+                p_room_id: roomIdToDelete
+            });
+            finishSessionChatButton.disabled = false;
+
+            if (error) {
+                console.error("Не удалось завершить сессию:", error);
+                alert("Не удалось завершить сессию. Попробуй ещё раз.");
+                return;
+            }
+
+            stopChatRealtime();
+            currentChatRoomId = null;
+            currentChatRoomType = null;
+            if (chatMessages) chatMessages.textContent = "";
+            if (chatConversationView) chatConversationView.style.display = "none";
+            if (chatListView) chatListView.style.display = "block";
+            finishSessionChatButton.style.display = "none";
+            await loadChatRooms();
+            alert("Сессия завершена. Чат и переписка удалены.");
+        });
+    }
+
     const chatBackButton = document.getElementById("chat-back-to-list");
     if (chatBackButton) {
         chatBackButton.addEventListener("click", function () {
             stopChatRealtime();
             currentChatRoomId = null;
+            currentChatRoomType = null;
             if (chatConversationView) chatConversationView.style.display = "none";
             if (chatListView) chatListView.style.display = "block";
             loadChatRooms();
