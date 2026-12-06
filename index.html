@@ -81,7 +81,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261206-30">
+    <link rel="stylesheet" href="style.css?v=20261206-31">
 </head>
 
 <body>
@@ -281,11 +281,13 @@
         </div>
 
         <div class="owner-panel-grid">
-            <article class="owner-panel-card">
-                <span class="owner-panel-number">01</span>
-                <h2>Пользователи</h2>
-                <p>Просмотр участников и управление их ролями</p>
-                <span class="owner-panel-status">РАЗДЕЛ ГОТОВИТСЯ</span>
+            <article class="owner-panel-card owner-users-card">
+                <button class="owner-users-open" id="owner-users-open" type="button">
+                    <span class="owner-panel-number">01</span>
+                    <h2>Пользователи <span id="owner-users-count">(…)</span></h2>
+                    <p>Поиск аккаунтов, Telegram и активности</p>
+                    <span class="owner-panel-status">ОТКРЫТЬ СПИСОК →</span>
+                </button>
             </article>
 
             <article class="owner-panel-card">
@@ -325,6 +327,21 @@
         </div>
 
         <p class="owner-panel-note">Эта панель доступна только владельцу платформы.</p>
+    </section>
+
+    <section class="owner-users-page" id="owner-users-page" style="display: none;">
+        <button class="back-button" id="owner-users-back" type="button">← В панель владельца</button>
+        <div class="owner-panel-heading">
+            <p class="eyebrow">VISHERAL STORIES</p>
+            <h1>Пользователи <span id="owner-users-page-count">(0)</span></h1>
+            <p>Все зарегистрированные аккаунты приложения</p>
+        </div>
+        <label class="owner-users-search-label" for="owner-users-search">Поиск пользователя</label>
+        <input id="owner-users-search" class="owner-users-search" type="search" placeholder="Telegram ID, @username или игровой ник">
+        <p id="owner-users-result-count" class="owner-users-result-count">Загружаем пользователей…</p>
+        <div id="owner-users-list" class="owner-users-list">
+            <p class="chat-empty-state">Загружаем пользователей…</p>
+        </div>
     </section>
 
     <section class="chats-page" id="chats-page" style="display: none;">
@@ -422,6 +439,6 @@
     </nav>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=20261206-27"></script>
+    <script src="script.js?v=20261206-28"></script>
 </body>
 </html>
