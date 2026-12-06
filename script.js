@@ -20,6 +20,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const homePage = document.getElementById("home-page");
     const storyPage = document.getElementById("story-page");
     const profilePage = document.getElementById("profile-page");
+    const ownerPanelPage = document.getElementById("owner-panel-page");
     const authOverlay = document.getElementById("auth-overlay");
     const authForm = document.getElementById("login-form");
     const authMessage = document.getElementById("auth-message");
@@ -82,7 +83,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function showPage(page) {
         if (!page) return;
 
-        [homePage, storyPage, profilePage].forEach(function (item) {
+        [homePage, storyPage, profilePage, ownerPanelPage].forEach(function (item) {
             if (item) item.style.display = "none";
         });
 
@@ -97,6 +98,11 @@ document.addEventListener("DOMContentLoaded", function () {
     function showProfile() {
         if (!currentUser) return;
         showPage(profilePage);
+    }
+
+    function showOwnerPanel() {
+        if (!currentUser || currentRole !== "owner") return;
+        showPage(ownerPanelPage);
     }
 
     // =====================================
@@ -286,6 +292,12 @@ document.addEventListener("DOMContentLoaded", function () {
         if (profileSubtitle) {
             profileSubtitle.textContent =
                 roleNames[currentRole] || "Участник VISHERAL STORIES";
+        }
+
+        const ownerPanelButton = document.getElementById("owner-panel-button");
+        if (ownerPanelButton) {
+            ownerPanelButton.style.display =
+                currentRole === "owner" ? "inline-flex" : "none";
         }
 
         const avatar = document.querySelector(".profile-avatar");
@@ -836,6 +848,16 @@ document.addEventListener("DOMContentLoaded", function () {
                 showProfile();
             }
         });
+    }
+
+    const ownerPanelButton = document.getElementById("owner-panel-button");
+    if (ownerPanelButton) {
+        ownerPanelButton.addEventListener("click", showOwnerPanel);
+    }
+
+    const ownerPanelBack = document.getElementById("owner-panel-back");
+    if (ownerPanelBack) {
+        ownerPanelBack.addEventListener("click", showProfile);
     }
 
     const editProfileButton = document.getElementById("edit-profile-button");
