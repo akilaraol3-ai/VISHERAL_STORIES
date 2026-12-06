@@ -126,20 +126,42 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    function canUseChats() {
-        return ["owner", "admin", "actor"].includes(currentRole);
+    async function canUseChats() {
+        if (!currentUser) return false;
+        if (["owner", "admin", "actor"].includes(currentRole)) return true;
+
+        // Игрок видит чаты только пока состоит в активном чате игровой сессии.
+        const { data, error } = await supabaseClient
+            .from("chat_members")
+            .select("id")
+            .eq("user_id", currentUser.id)
+            .eq("is_active", true)
+            .limit(1);
+
+        if (error) {
+            console.error("Не удалось проверить доступ к чатам:", error.message);
+            return false;
+        }
+
+        return Array.isArray(data) && data.length > 0;
     }
 
-    function updateChatNavVisibility() {
+    async function updateChatNavVisibility() {
         const chatsNavButton = document.getElementById("chats-nav-button");
-        if (chatsNavButton) {
-            chatsNavButton.style.display = canUseChats() ? "flex" : "none";
-        }
+        if (!chatsNavButton) return;
+
+        const checkedUserId = currentUser?.id || null;
+        const allowed = await canUseChats();
+
+        // Не применяем результат старой проверки после смены аккаунта.
+        if ((currentUser?.id || null) !== checkedUserId) return;
+        chatsNavButton.style.display = allowed ? "flex" : "none";
     }
 
     async function showChats() {
-        if (!currentUser || !chatsPage || !canUseChats()) {
-            console.warn("Раздел чатов доступен только владельцу, администрации и актёрам.");
+        if (!currentUser || !chatsPage || !(await canUseChats())) {
+            updateChatNavVisibility();
+            console.warn("Нет активного доступа к чатам.");
             return;
         }
 
@@ -1178,11 +1200,14 @@ document.addEventListener("DOMContentLoaded", function () {
         document.querySelectorAll(".bottom-nav a");
 
     navLinks.forEach(function (link, index) {
-        link.addEventListener("click", function (event) {
+        link.addEventListener("click", async function (event) {
             event.preventDefault();
 
             if (link.id === "chats-nav-button") {
-                if (!canUseChats()) return;
+                if (!(await canUseChats())) {
+                    updateChatNavVisibility();
+                    return;
+                }
                 navLinks.forEach(function (item) { item.classList.remove("active"); });
                 link.classList.add("active");
                 showChats();
@@ -1214,6 +1239,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 showProfile();
             }
         });
+    });
+
+    document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) updateChatNavVisibility();
     });
 
     // =====================================
