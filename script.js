@@ -303,9 +303,8 @@ document.addEventListener("DOMContentLoaded", function () {
         if (chatListView) chatListView.style.display = "none";
         if (chatConversationView) chatConversationView.style.display = "flex";
         document.getElementById("chat-room-title").textContent = room.title;
-        document.getElementById("chat-room-subtitle").textContent =
-            room.room_type === "session" ? "Игровая сессия" :
-            room.room_type === "actors" ? "Актёрский состав" : "Владелец и администрация";
+        document.getElementById("chat-room-subtitle").textContent = "Загружаем участников…";
+        updateChatRoomMemberCount(room.id);
         showPage(chatsPage);
         document.body.classList.add("chat-conversation-active");
         setChatTopbarHidden(true);
@@ -771,6 +770,24 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    async function updateChatRoomMemberCount(roomId) {
+        const subtitle = document.getElementById("chat-room-subtitle");
+        const heading = document.getElementById("chat-group-members-heading");
+        const { count, error } = await supabaseClient
+            .from("chat_members")
+            .select("id", { count: "exact", head: true })
+            .eq("room_id", roomId)
+            .eq("is_active", true);
+        if (error) {
+            console.warn("Не удалось получить количество участников:", error);
+            if (subtitle) subtitle.textContent = "Групповой чат";
+            return;
+        }
+        const total = Number(count || 0);
+        if (subtitle) subtitle.textContent = total + " " + (total === 1 ? "участник" : total >= 2 && total <= 4 ? "участника" : "участников");
+        if (heading) heading.textContent = "Участники (" + total + ")";
+    }
+
     async function loadChatMembers() {
         if (!currentChatRoomId || !currentChatRoom) return;
         const canSee = ["owner", "admin"].includes(currentRole) ||
@@ -840,6 +857,14 @@ document.addEventListener("DOMContentLoaded", function () {
             const removeWallpaper = document.getElementById("chat-remove-wallpaper");
             const infoTitle = document.getElementById("chat-group-info-title");
             if (infoTitle) infoTitle.textContent = currentChatRoom.title || "Информация о группе";
+            const hero = document.getElementById("chat-group-hero");
+            if (hero) {
+                const heroUrl = await getChatMediaUrl(currentChatRoom.avatar_path);
+                hero.style.backgroundImage = heroUrl
+                    ? "linear-gradient(180deg, rgba(10,12,17,.12), rgba(10,12,17,.38)), url('" + heroUrl + "')"
+                    : "linear-gradient(180deg, #303846 0%, #252b36 100%)";
+            }
+            updateChatRoomMemberCount(currentChatRoomId);
             if (appearanceSection) appearanceSection.style.display = canManage ? "block" : "none";
             if (membersSection) membersSection.style.display = canSeeMembers ? "block" : "none";
             if (removeAvatar) removeAvatar.style.display = currentChatRoom.avatar_path ? "block" : "none";
