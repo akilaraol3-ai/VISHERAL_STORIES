@@ -17,6 +17,16 @@ document.addEventListener("DOMContentLoaded", function () {
     let maintenanceFirstCheck = true;
     async function refreshMaintenanceMode() {
         if (!maintenanceOverlay) return;
+        // Не показываем экран до авторизации: роль пользователя ещё неизвестна.
+        if (!currentUser) {
+            maintenanceOverlay.hidden = true;
+            return;
+        }
+        // Владелец всегда остаётся в приложении и проверяет обновления.
+        if (currentRole === "owner") {
+            maintenanceOverlay.hidden = true;
+            return;
+        }
         try {
             const { data, error } = await supabaseClient
                 .from("app_runtime_status")
@@ -26,13 +36,9 @@ document.addEventListener("DOMContentLoaded", function () {
             if (error) throw error;
             // Владельцу профилактический экран не показываем: он должен проверять приложение.
             maintenanceOverlay.hidden = currentRole === "owner" || data?.maintenance_mode !== true;
-            const ownerFinish = document.getElementById("maintenance-owner-finish");
-            if (ownerFinish) ownerFinish.style.display = "none";
             maintenanceFirstCheck = false;
         } catch (error) {
             console.warn("Не удалось проверить режим профилактики:", error);
-            const ownerFinish = document.getElementById("maintenance-owner-finish");
-            if (ownerFinish) ownerFinish.style.display = "none";
             if (maintenanceFirstCheck) {
                 maintenanceOverlay.hidden = true;
                 maintenanceFirstCheck = false;
@@ -2084,6 +2090,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
         currentUser = user;
         currentRole = role || profile.role || "user";
+        // Сразу после определения роли убираем профилактический экран у владельца.
+        if (maintenanceOverlay) maintenanceOverlay.hidden = true;
+        if (currentRole !== "owner") refreshMaintenanceMode();
         if (accountAccessChannel) {
             supabaseClient.removeChannel(accountAccessChannel);
             accountAccessChannel = null;
@@ -2100,6 +2109,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     await supabaseClient.auth.signOut({ scope: "local" });
                     currentUser = null;
                     currentRole = "user";
+                    if (maintenanceOverlay) maintenanceOverlay.hidden = true;
                     updateChatNavVisibility();
                     showAuth(payload.new?.is_blocked === true
                         ? "Этот аккаунт заблокирован. Доступ к приложению закрыт."
@@ -2944,12 +2954,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     const maintenanceToggle = document.getElementById("owner-maintenance-toggle");
-    const maintenanceOwnerFinish = document.getElementById("maintenance-owner-finish");
-    if (maintenanceOwnerFinish) {
-        maintenanceOwnerFinish.addEventListener("click", function () {
-            if (currentRole === "owner" && maintenanceToggle) maintenanceToggle.click();
-        });
-    }
     if (maintenanceToggle) {
         maintenanceToggle.addEventListener("click", async function () {
             if (currentRole !== "owner" || !currentUser || maintenanceToggle.disabled) return;
@@ -2959,7 +2963,6 @@ document.addEventListener("DOMContentLoaded", function () {
             maintenanceToggle.textContent = wasActive ? "Завершаем…" : "Включаем…";
             // Владелец остаётся внутри приложения и может проверять его во время профилактики.
             if (maintenanceOverlay) maintenanceOverlay.hidden = true;
-            if (maintenanceOwnerFinish) maintenanceOwnerFinish.style.display = "none";
             try {
                 const { data, error } = await supabaseClient.functions.invoke("deployment-status", {
                     body: { action }
@@ -2967,7 +2970,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (error) throw error;
                 if (!data?.ok) throw new Error(data?.error || "Не удалось изменить режим профилактики");
                 if (maintenanceOverlay) maintenanceOverlay.hidden = true;
-                if (maintenanceOwnerFinish) maintenanceOwnerFinish.style.display = "none";
                 maintenanceToggle.dataset.active = wasActive ? "false" : "true";
                 maintenanceToggle.textContent = wasActive
                     ? "Начать профилактические работы"
