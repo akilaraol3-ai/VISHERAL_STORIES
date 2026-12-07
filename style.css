@@ -3821,3 +3821,37 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 .chat-compose-form #chat-send-button{display:none!important}
 .chat-compose-form .chat-record-button:active{transform:scale(.94)}
 .chat-compose-form .chat-attach-icon:active{opacity:.65}
+
+/* Single Telegram-style composer pill: sticker, text, attachment and action */
+.chat-compose-form{
+ display:flex!important;align-items:center!important;gap:5px!important;
+ width:100%!important;padding:5px 7px!important;margin:8px 0 calc(7px + env(safe-area-inset-bottom,0px))!important;
+ border:1px solid var(--border)!important;border-radius:28px!important;
+ background:var(--surface,#24202a)!important;
+}
+.chat-compose-form .chat-tool-button,
+.chat-compose-form .chat-record-button{
+ flex:0 0 38px!important;width:38px!important;min-width:38px!important;height:38px!important;
+ padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;
+ background:transparent!important;color:var(--muted,#c4bdc9)!important;
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ box-shadow:none!important;
+}
+.chat-compose-form .chat-tool-button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chat-compose-form .chat-sticker-icon svg{width:24px;height:24px}
+.chat-compose-form textarea{
+ flex:1 1 auto!important;width:0!important;min-width:0!important;min-height:38px!important;max-height:120px!important;
+ padding:9px 3px!important;margin:0!important;border:0!important;border-radius:0!important;
+ outline:none!important;box-shadow:none!important;background:transparent!important;
+ resize:none!important;color:var(--text)!important;
+}
+.chat-compose-form .chat-record-button{
+ flex:0 0 38px!important;width:38px!important;min-width:38px!important;height:38px!important;
+ background:var(--accent,#579bd1)!important;color:#fff!important;
+}
+.chat-compose-form .chat-record-button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chat-compose-form .chat-record-button .chat-composer-send{display:none}
+.chat-compose-form .chat-record-button.is-send-mode .chat-composer-mic{display:none}
+.chat-compose-form .chat-record-button.is-send-mode .chat-composer-send{display:block}
+.chat-compose-form .chat-record-button.is-send-mode{background:var(--accent,#579bd1)!important;color:#fff!important}
+.chat-compose-form #chat-send-button{display:none!important}
