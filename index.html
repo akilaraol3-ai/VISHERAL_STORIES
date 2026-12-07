@@ -239,11 +239,12 @@
 
         <div class="profile-header">
             <div class="profile-avatar">V</div>
-            <h2>Мой профиль</h2>
-            <p>Участник VISHERAL STORIES</p>
-            <button class="profile-edit-button" id="edit-profile-button" type="button">
-                Изменить псевдоним
-            </button>
+            <label class="profile-nickname-label" for="profile-nickname-input">ТВОЙ ПСЕВДОНИМ</label>
+            <div class="profile-nickname-editor">
+                <input id="profile-nickname-input" class="profile-nickname-input" type="text" minlength="3" maxlength="20" placeholder="Введи псевдоним" autocomplete="nickname">
+                <button class="profile-nickname-save" id="save-profile-nickname" type="button">Сохранить</button>
+            </div>
+            <p class="profile-role-badge" id="profile-role-badge">Игрок</p>
             <button class="owner-panel-button" id="owner-panel-button" type="button" style="display: none;">
                 Панель владельца
             </button>
@@ -482,7 +483,7 @@
     <nav class="bottom-nav">
         <a href="#" class="active">Главная</a>
         <a href="#catalog">Истории</a>
-        <a href="#chats" id="chats-nav-button" aria-label="Чаты" title="Чаты" style="display: none;"><svg class="chat-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg></a>
+        <a href="#chats" id="chats-nav-button" aria-label="Чаты" title="Чаты" style="display: none;"><svg class="chat-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg><span class="chat-nav-label">Чаты</span></a>
         <a href="#games">Мои игры</a>
         <a href="#profile" onclick="event.preventDefault();var p=document.getElementById('profile-page');var m=document.querySelector('main');if(m)m.style.display='none';['story-page','profile-page','owner-panel-page','actor-panel-page','owner-users-page','chats-page'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display=id==='profile-page'?'block':'none';});if(p){p.style.display='block';window.scrollTo(0,0);}">Профиль</a>
     </nav>
