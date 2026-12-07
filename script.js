@@ -64,9 +64,84 @@ document.addEventListener("DOMContentLoaded", function () {
     const authMessage = document.getElementById("auth-message");
 
     let currentStoryId = null;
+    let currentStoryRecord = null;
     let currentUser = null;
     let currentProfile = null;
     let currentRole = "user";
+
+
+    async function loadPublishedStories() {
+        const list = document.querySelector(".stories-list");
+        if (!list) return;
+        const { data, error } = await supabaseClient.from("stories")
+            .select("id,title,description,genre,duration_minutes,cover_url,status,sort_order")
+            .eq("status", "published").order("sort_order", { ascending: true });
+        if (error) { console.warn("Не удалось загрузить опубликованные истории:", error); return; }
+        if (!data?.length) return;
+        list.textContent = "";
+        data.forEach(story => {
+            const card = document.createElement("article");
+            card.className = "story-card";
+            card.dataset.dbStory = story.id;
+            const genres = Array.isArray(story.genre) ? story.genre : [];
+            card.dataset.genre = genres[0] || "all";
+            if (story.cover_url) {
+                const image = document.createElement("img");
+                image.src = story.cover_url; image.alt = ""; image.loading = "lazy";
+                card.appendChild(image);
+            }
+            const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = genres.join(" · ") || "ИСТОРИЯ";
+            const title = document.createElement("h3"); title.textContent = story.title;
+            const description = document.createElement("p"); description.textContent = story.description || "Описание скоро появится.";
+            card.append(tag, title, description);
+            card.addEventListener("click", () => {
+                currentStoryId = story.id; currentStoryRecord = story;
+                document.getElementById("detail-title").textContent = story.title;
+                document.getElementById("detail-genre").textContent = genres.join(" · ") || "ИСТОРИЯ";
+                document.getElementById("detail-description").textContent = story.description || "Описание пока не добавлено.";
+                document.getElementById("detail-duration").textContent = story.duration_minutes ? story.duration_minutes + " минут" : "Уточняется";
+                document.getElementById("detail-rating").textContent = "Пока нет оценок";
+                showPage(storyPage);
+            });
+            list.appendChild(card);
+        });
+    }
+
+    async function loadScheduleSlots() {
+        const list = document.querySelector(".schedule-list");
+        if (!list) return;
+        const { data, error } = await supabaseClient.from("schedule_slots")
+            .select("id,start_at,end_at,capacity,status").eq("status", "open")
+            .gte("start_at", new Date().toISOString()).order("start_at", { ascending: true }).limit(40);
+        if (error) { console.warn("Не удалось загрузить расписание:", error); list.textContent = "Не удалось загрузить расписание."; return; }
+        list.textContent = "";
+        if (!data?.length) {
+            const empty = document.createElement("p"); empty.className = "welcome-text";
+            empty.textContent = "Свободные игровые сеансы пока не опубликованы."; list.appendChild(empty); return;
+        }
+        data.forEach(slot => {
+            const start = new Date(slot.start_at);
+            const row = document.createElement("div"); row.className = "schedule-day";
+            const date = document.createElement("span");
+            date.textContent = start.toLocaleDateString("ru-RU", {weekday:"long",day:"numeric",month:"long"});
+            const button = document.createElement("button"); button.type = "button"; button.className = "schedule-slot"; button.dataset.slotId = slot.id;
+            button.textContent = start.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}) +
+                (slot.end_at ? " — " + new Date(slot.end_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}) : "") + " · Записаться";
+            row.append(date,button); list.appendChild(row);
+        });
+    }
+
+    async function requestBookingForSlot(slotId) {
+        if (!currentUser) { showAuth("Сначала войди в игровой аккаунт, чтобы записаться."); return; }
+        if (!currentStoryId || !currentStoryRecord) {
+            alert("Сначала выбери опубликованную историю в каталоге.");
+            document.getElementById("catalog")?.scrollIntoView({behavior:"smooth"}); return;
+        }
+        const { data, error } = await supabaseClient.rpc("request_booking", {p_story_id:currentStoryId,p_slot_id:slotId});
+        if (error) { alert(error.message || "Не удалось отправить заявку. Обнови расписание и попробуй снова."); return; }
+        alert("Заявка отправлена! Она появится в профиле и будет ожидать подтверждения команды.");
+        loadScheduleSlots(); loadMyBookings();
+    }
 
     // =====================================
     // ИНФОРМАЦИОННЫЕ РАЗДЕЛЫ ГЛАВНОЙ
@@ -364,6 +439,8 @@ document.addEventListener("DOMContentLoaded", function () {
         setBottomNavActive("home");
         showPage(homePage);
         loadInfoPages();
+        loadPublishedStories();
+        loadScheduleSlots();
     }
 
     function showProfile() {
@@ -3101,45 +3178,20 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =====================================
-    // 17. ЗАПИСЬ НА ИГРУ — ДЕМО
-    // =====================================
-
-    const bookingButton =
-        document.getElementById("booking-button");
-
-    if (bookingButton) {
-        bookingButton.addEventListener("click", function () {
-            showHome();
-
-            document.getElementById("schedule").scrollIntoView({
-                behavior: "smooth"
-            });
-        });
-    }
-
-    document.querySelectorAll(".schedule-slot").forEach(function (slot) {
-        slot.addEventListener("click", function () {
-            if (!currentStoryId) {
-                alert("Сначала выбери историю в каталоге!");
-
-                document.getElementById("catalog").scrollIntoView({
-                    behavior: "smooth"
-                });
-
-                return;
-            }
-
-            const day = slot.getAttribute("data-day");
-
-            alert(
-                "Выбрано время: " + day + ", 18:00" +
-                "\nИстория: " + stories[currentStoryId].title +
-                "\n\nНастоящая запись появится после подключения бронирования."
-            );
-        });
+    // 17. РЕАЛЬНАЯ ЗАПИСЬ НА ИГРУ
+    const bookingButton = document.getElementById("booking-button");
+    if (bookingButton) bookingButton.addEventListener("click", function () {
+        showHome();
+        document.getElementById("schedule")?.scrollIntoView({behavior:"smooth"});
+    });
+    const scheduleList = document.querySelector(".schedule-list");
+    if (scheduleList) scheduleList.addEventListener("click", function(event) {
+        const slotButton = event.target.closest("[data-slot-id]");
+        if (!slotButton) return;
+        slotButton.disabled = true;
+        requestBookingForSlot(slotButton.dataset.slotId).finally(() => { slotButton.disabled = false; });
     });
 
-    // =====================================
     // 18. ПРОФИЛЬ
     // =====================================
 
