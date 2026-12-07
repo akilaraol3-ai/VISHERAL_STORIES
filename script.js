@@ -2690,26 +2690,40 @@ document.addEventListener("DOMContentLoaded", function () {
         return true;
     }
 
-    if (chatAttachButton && chatAttachMenu) {
-        chatAttachButton.addEventListener("click",function(){ chatAttachMenu.hidden = !chatAttachMenu.hidden; });
-        chatAttachMenu.addEventListener("click",function(event){
-            const button = event.target.closest("[data-chat-attach]");
-            if (!button) return;
-            const kind = button.dataset.chatAttach;
-            const inputIds = {photo:"chat-photo-video-input",music:"chat-music-input",file:"chat-file-input"};
-            if (kind === "voice") { startChatVoiceRecording(); return; }
-            if (kind === "video-note") { startChatVideoNoteRecording(); return; }
-            const input = document.getElementById(inputIds[kind] || "");
-            if (input) input.click();
-        });
+    const chatStickerButton = document.getElementById("chat-sticker-button");
+    const chatStickerPanel = document.getElementById("chat-sticker-panel");
+    const chatCameraInput = document.getElementById("chat-camera-input");
+    const chatGalleryInput = document.getElementById("chat-gallery-input");
+    const chatRecordButton = document.getElementById("chat-record-button");
+    function closeChatPopovers(except) {
+        if (chatAttachPanel && except !== chatAttachPanel) chatAttachPanel.hidden = true;
+        if (chatStickerPanel && except !== chatStickerPanel) chatStickerPanel.hidden = true;
     }
+    const chatAttachPanel = document.getElementById("chat-attach-panel");
+    if (chatAttachButton && chatAttachPanel) chatAttachButton.addEventListener("click",function(){
+        const open = chatAttachPanel.hidden; closeChatPopovers(chatAttachPanel); chatAttachPanel.hidden = !open;
+    });
+    if (chatStickerButton && chatStickerPanel) chatStickerButton.addEventListener("click",function(){
+        const open = chatStickerPanel.hidden; closeChatPopovers(chatStickerPanel); chatStickerPanel.hidden = !open;
+    });
+    if (chatAttachPanel) chatAttachPanel.addEventListener("click",function(event){
+        const button = event.target.closest("[data-chat-attach]");
+        if (!button) return;
+        const kind = button.dataset.chatAttach;
+        const inputs = {camera:chatCameraInput,gallery:chatGalleryInput,music:document.getElementById("chat-music-input"),file:document.getElementById("chat-file-input")};
+        if (kind === "video-note") { closeChatPopovers(); startChatVideoNoteRecording(); return; }
+        if (kind === "poll") { alert("Создание опросов подключим следующим этапом."); return; }
+        const input = inputs[kind];
+        if (input) { closeChatPopovers(); input.click(); }
+    });
     [
-        ["chat-photo-video-input",file => uploadChatAttachment(file,file.type.startsWith("video/") ? "video" : "photo")],
+        ["chat-camera-input",file => uploadChatAttachment(file,file.type.startsWith("video/") ? "video" : "photo")],
+        ["chat-gallery-input",file => uploadChatAttachment(file,file.type.startsWith("video/") ? "video" : "photo")],
         ["chat-music-input",file => uploadChatAttachment(file,"music")],
         ["chat-file-input",file => uploadChatAttachment(file,"file")]
     ].forEach(([id,handler]) => {
         const input = document.getElementById(id);
-        if (input) input.addEventListener("change",function(){ const file=input.files?.[0]; if(file) handler(file); input.value=""; });
+        if (input) input.addEventListener("change",function(){ Array.from(input.files || []).forEach(handler); input.value=""; });
     });
 
     async function startChatVoiceRecording() {
