@@ -218,7 +218,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const editor = document.getElementById("owner-info-editor");
         const select = document.getElementById("info-editor-page");
         if (!editor || !select) return;
-        editor.style.display = "";
+        editor.style.display = "none";
         const { data, error } = await supabaseClient.from("info_pages")
             .select("id,slug,title,summary,body,link_url,is_published,sort_order")
             .order("sort_order", { ascending: true });
@@ -475,9 +475,53 @@ document.addEventListener("DOMContentLoaded", function () {
         profilePage.style.display = "block";
     }
 
+    function showOwnerSectionsHome() {
+        const panel = document.getElementById("owner-panel-page");
+        const menu = document.getElementById("owner-section-menu");
+        if (!panel) return;
+        panel.classList.remove("owner-section-open");
+        ["owner-stats-card", "owner-stories-manager", "owner-schedule-manager", "owner-info-editor"].forEach(id => {
+            const section = document.getElementById(id);
+            if (section) section.style.display = "none";
+        });
+        if (menu) menu.style.display = "";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openOwnerSection(sectionId) {
+        if (!currentUser || !["owner", "admin"].includes(currentRole)) return;
+        const panel = document.getElementById("owner-panel-page");
+        const menu = document.getElementById("owner-section-menu");
+        const section = document.getElementById(sectionId);
+        if (!panel || !section) return;
+        if (sectionId === "owner-stats-card" && currentRole !== "owner") return;
+        if (sectionId === "owner-info-editor" && currentRole !== "owner") return;
+        showOwnerSectionsHome();
+        panel.classList.add("owner-section-open");
+        if (menu) menu.style.display = "none";
+        section.style.display = "";
+        if (!section.querySelector(".owner-section-back")) {
+            const back = document.createElement("button");
+            back.type = "button";
+            back.className = "owner-section-back";
+            back.textContent = "← Ко всем разделам";
+            back.addEventListener("click", showOwnerSectionsHome);
+            section.insertBefore(back, section.firstChild);
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    const ownerSectionMenu = document.getElementById("owner-section-menu");
+    if (ownerSectionMenu) ownerSectionMenu.addEventListener("click", event => {
+        const button = event.target.closest("[data-owner-section]");
+        if (!button) return;
+        openOwnerSection(button.dataset.ownerSection);
+    });
+
     async function showOwnerPanel() {
         if (!currentUser || !["owner", "admin"].includes(currentRole)) return;
         showPage(ownerPanelPage);
+        showOwnerSectionsHome();
         const title = document.getElementById("owner-panel-title");
         const description = document.getElementById("owner-panel-description");
         const note = document.getElementById("owner-panel-note");
@@ -535,10 +579,6 @@ document.addEventListener("DOMContentLoaded", function () {
     let ownerActorsCache = [];
     async function loadOwnerOperations() {
         if (!currentUser || !["owner","admin"].includes(currentRole)) return;
-        const storiesPanel = document.getElementById("owner-stories-manager");
-        const schedulePanel = document.getElementById("owner-schedule-manager");
-        if (storiesPanel) storiesPanel.style.display = "";
-        if (schedulePanel) schedulePanel.style.display = "";
         await loadOwnerStories();
         await loadOwnerEpisodes();
         if (currentRole === "owner") await loadOwnerActors();
