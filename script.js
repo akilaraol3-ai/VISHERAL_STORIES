@@ -2665,7 +2665,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!currentUser) return;
             const input = document.getElementById("profile-nickname-input");
             const nickname = (input?.value || "").trim();
-            if (!/^[\\p{L}\\p{N}_]{3,20}$/u.test(nickname)) {
+            if (!/^[\p{L}\p{N}_]{3,20}$/u.test(nickname)) {
                 alert("Псевдоним должен содержать от 3 до 20 символов: буквы, цифры или _.");
                 input?.focus();
                 return;
