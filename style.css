@@ -3573,3 +3573,15 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 .owner-panel-grid>article:not(.owner-users-card):not(#owner-settings-card){display:none!important}
 .owner-panel-page.owner-section-open .owner-section-menu,.owner-panel-page.owner-section-open .owner-panel-grid{display:none!important}
 @media(min-width:560px){.owner-section-menu{grid-template-columns:repeat(2,minmax(0,1fr))}.owner-section-tile{min-height:86px}}
+
+
+/* Первичная проверка аккаунта и роли */
+#role-check-overlay{position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(16,14,18,.98);backdrop-filter:blur(14px)}
+.role-check-card{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;color:var(--text)}
+.role-check-mark{display:grid;place-items:center;width:58px;height:58px;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--primary);font-size:28px;font-weight:800}
+.role-check-card strong{font-size:16px}
+.role-check-card>span:last-of-type{color:var(--muted);font-size:13px}
+.role-check-card i{width:24px;height:24px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:roleCheckSpin .8s linear infinite}
+@keyframes roleCheckSpin{to{transform:rotate(360deg)}}
+.chat-message-row{animation:chatMessageAppear .18s ease-out}
+@keyframes chatMessageAppear{from{opacity:.45;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
