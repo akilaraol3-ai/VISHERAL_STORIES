@@ -2641,7 +2641,21 @@ document.addEventListener("DOMContentLoaded", function () {
             const url = data.signedUrl;
             if (media.kind === "photo") {
                 const img = document.createElement("img"); img.src = url; img.alt = media.name || "Фото"; img.loading = "lazy"; container.appendChild(img);
-            } else if (media.kind === "video" || media.kind === "video-note") {
+            } else if (media.kind === "video-note") {
+                const note = document.createElement("div"); note.className = "chat-video-note-player";
+                const video = document.createElement("video"); video.src = url; video.playsInline = true; video.preload = "metadata";
+                const play = document.createElement("button"); play.type = "button"; play.className = "chat-video-note-play"; play.textContent = "▶"; play.setAttribute("aria-label","Воспроизвести видеосообщение");
+                play.addEventListener("click",async event => {
+                    event.stopPropagation();
+                    if (video.paused) { try { await video.play(); } catch(error) { console.warn("Не удалось воспроизвести видеосообщение:",error); } }
+                    else video.pause();
+                });
+                video.addEventListener("click",event => { event.stopPropagation(); if(video.paused) video.play().catch(()=>{}); else video.pause(); });
+                video.addEventListener("play",()=>{ play.textContent = "Ⅱ"; });
+                video.addEventListener("pause",()=>{ play.textContent = "▶"; });
+                video.addEventListener("ended",()=>{ video.currentTime=0; play.textContent="▶"; });
+                note.append(video,play); container.appendChild(note);
+            } else if (media.kind === "video") {
                 const video = document.createElement("video"); video.src = url; video.controls = true; video.playsInline = true; container.appendChild(video);
             } else if (media.kind === "voice") {
                 const player = document.createElement("div"); player.className = "chat-voice-player";
