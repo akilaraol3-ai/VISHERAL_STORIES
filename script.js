@@ -39,6 +39,8 @@ document.addEventListener("DOMContentLoaded", function () {
     let currentProfile = null;
     let currentRole = "user";
     let pendingProfileOpen = false;
+    let earlyPseudonymPromptPromise = null;
+    let resolveEarlyPseudonymUser = null;
     let telegramAuthInProgress = false;
     let currentChatRoomId = null;
     let currentChatRoomType = null;
@@ -2302,7 +2304,7 @@ document.addEventListener("DOMContentLoaded", function () {
         ) || englishRoots.some(root => text.includes(root));
     }
 
-    function showPseudonymWindow(user, currentNickname = "", isEdit = false) {
+    function showPseudonymWindow(user, currentNickname = "", isEdit = false, userReadyPromise = null) {
         return new Promise(function (resolve) {
             createPseudonymStyles();
 
@@ -2383,14 +2385,19 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
 
                 button.disabled = true;
-                button.textContent = "Сохраняем...";
+                button.textContent = user ? "Сохраняем..." : "Подключаем аккаунт...";
                 hint.textContent = "";
 
                 try {
+                    const targetUser = user || (userReadyPromise ? await userReadyPromise : null);
+                    if (!targetUser?.id) {
+                        throw new Error("Не удалось подтвердить игровой аккаунт. Попробуй ещё раз.");
+                    }
+
                     const { data, error } = await supabaseClient
                         .from("profiles")
                         .update({ username: nickname })
-                        .eq("id", user.id)
+                        .eq("id", targetUser.id)
                         .select("username, avatar_url")
                         .single();
 
@@ -2438,9 +2445,18 @@ document.addEventListener("DOMContentLoaded", function () {
             savedUsername === "user";
 
         if (!needsPseudonym) {
+            if (earlyPseudonymPromptPromise) {
+                document.getElementById("pseudonym-overlay")?.remove();
+                earlyPseudonymPromptPromise = null;
+                resolveEarlyPseudonymUser?.(null);
+                resolveEarlyPseudonymUser = null;
+            }
             return profile;
         }
 
+        if (earlyPseudonymPromptPromise) {
+            return await earlyPseudonymPromptPromise;
+        }
         return await showPseudonymWindow(user);
     }
 
@@ -2455,6 +2471,19 @@ document.addEventListener("DOMContentLoaded", function () {
         updateChatNavVisibility();
 
         showAuth("Проверяем аккаунт Telegram...");
+
+        // После явного выхода из игрового аккаунта сразу показываем форму псевдонима.
+        // Сохранение будет ждать подтверждённого Supabase-пользователя в фоне.
+        try {
+            if (localStorage.getItem("vish_pending_pseudonym") === "1") {
+                const readyUser = new Promise(resolve => {
+                    resolveEarlyPseudonymUser = resolve;
+                });
+                earlyPseudonymPromptPromise = showPseudonymWindow(null, "", false, readyUser);
+            }
+        } catch (storageError) {
+            console.warn("Не удалось прочитать флаг приветственного окна:", storageError);
+        }
 
         try {
             await loadTelegramScript();
@@ -2495,6 +2524,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const loginResult = await loginWithTelegram(initData);
             const user = loginResult.user;
+            resolveEarlyPseudonymUser?.(user);
+            resolveEarlyPseudonymUser = null;
 
             let profile = await loadUserData(
                 user,
@@ -2513,6 +2544,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Для нового пользователя и после выхода из игрового аккаунта сразу запрашиваем псевдоним.
             profile = await ensurePseudonym(user, initData, profile);
+            earlyPseudonymPromptPromise = null;
+            try { localStorage.removeItem("vish_pending_pseudonym"); } catch (_) {}
 
             // Обновляем имя в профиле после сохранения.
             updateProfileDisplay(profile);
@@ -2526,6 +2559,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
         } catch (error) {
             console.error("Ошибка авторизации:", error);
+            resolveEarlyPseudonymUser?.(null);
+            resolveEarlyPseudonymUser = null;
+            if (earlyPseudonymPromptPromise) {
+                document.getElementById("pseudonym-overlay")?.remove();
+                earlyPseudonymPromptPromise = null;
+            }
 
             currentUser = null;
             currentProfile = null;
@@ -2889,6 +2928,11 @@ document.addEventListener("DOMContentLoaded", function () {
         try {
             const { error } = await supabaseClient.rpc("exit_game_account");
             if (error) throw error;
+            // Помечаем повторный вход, чтобы приветственная форма открылась сразу,
+            // пока Telegram и Supabase завершают авторизацию.
+            if (currentRole !== "owner") {
+                try { localStorage.setItem("vish_pending_pseudonym", "1"); } catch (_) {}
+            }
             // Не показываем экран обычного выхода: после повторного открытия
             // Telegram заново авторизует пользователя и запросит новый псевдоним.
             telegramAuthInProgress = true;
