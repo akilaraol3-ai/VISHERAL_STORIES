@@ -82,7 +82,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261207-42">
+    <link rel="stylesheet" href="style.css?v=20261207-43">
 </head>
 
 <body>
@@ -610,23 +610,40 @@
             <div id="chat-messages" class="chat-messages">
                 <p class="chat-empty-state">Загружаем сообщения...</p>
             </div>
-            <div id="chat-attach-menu" class="chat-attach-menu" hidden>
-                <button type="button" data-chat-attach="photo">Фото или видео</button>
-                <button type="button" data-chat-attach="voice">Записать голосовое</button>
-                <button type="button" data-chat-attach="video-note">Видеосообщение</button>
-                <button type="button" data-chat-attach="music">Музыка</button>
-                <button type="button" data-chat-attach="file">Файл</button>
-            </div>
-            <input id="chat-photo-video-input" type="file" accept="image/*,video/*" hidden>
+            <section id="chat-attach-panel" class="chat-attach-panel" hidden aria-label="Вложения">
+                <div class="chat-attach-camera" id="chat-attach-camera">
+                    <span class="chat-attach-camera-icon">◎</span>
+                    <strong>Камера</strong>
+                    <small>Сделать фото или видео</small>
+                    <button type="button" data-chat-attach="camera">Открыть камеру</button>
+                </div>
+                <div class="chat-attach-grid">
+                    <button type="button" data-chat-attach="gallery"><span>▧</span>Галерея</button>
+                    <button type="button" data-chat-attach="music"><span>♫</span>Музыка</button>
+                    <button type="button" data-chat-attach="file"><span>▤</span>Файл</button>
+                    <button type="button" data-chat-attach="poll"><span>☷</span>Опрос</button>
+                    <button type="button" data-chat-attach="video-note"><span>◉</span>Видеокружок</button>
+                </div>
+            </section>
+            <section id="chat-sticker-panel" class="chat-sticker-panel" hidden aria-label="Стикеры">
+                <div class="chat-sticker-panel-head"><strong>Стикеры</strong><span>Наборы появятся здесь</span></div>
+                <div class="chat-sticker-empty">Здесь можно будет выбрать и подключить наборы стикеров</div>
+            </section>
+            <input id="chat-camera-input" type="file" accept="image/*,video/*" capture="environment" hidden>
+            <input id="chat-gallery-input" type="file" accept="image/*,video/*" multiple hidden>
             <input id="chat-music-input" type="file" accept="audio/*" hidden>
-            <input id="chat-file-input" type="file" accept=".pdf,.zip,.txt,.csv,.rtf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" hidden>
+            <input id="chat-file-input" type="file" hidden>
             <form id="chat-compose-form" class="chat-compose-form">
-                <button type="button" id="chat-attach-button" class="chat-attach-button" aria-label="Прикрепить медиа">＋</button>
-                <textarea id="chat-message-input" rows="1" maxlength="4000" placeholder="Написать сообщение..." required></textarea>
-                <button type="submit" aria-label="Отправить сообщение">↑</button>
+                <button type="button" id="chat-sticker-button" class="chat-tool-button" aria-label="Стикеры">☻</button>
+                <textarea id="chat-message-input" rows="1" maxlength="4000" placeholder="Сообщение" required></textarea>
+                <button type="button" id="chat-attach-button" class="chat-tool-button" aria-label="Прикрепить файл">📎</button>
+                <button type="button" id="chat-record-button" class="chat-record-button" aria-label="Удерживай для записи голосового">🎙</button>
+                <button type="submit" id="chat-send-button" aria-label="Отправить сообщение">➤</button>
             </form>
             <div id="chat-recording-status" class="chat-recording-status" hidden>
-                <span>● Идёт запись голосового</span><div class="chat-recording-actions"><button type="button" id="chat-recording-cancel">Отмена</button><button type="button" id="chat-recording-stop">Отправить</button></div>
+                <span class="chat-recording-dot">●</span><span id="chat-recording-hint">Запись голосового…</span>
+                <span class="chat-recording-lock-hint">↑ Зафиксировать</span>
+                <div class="chat-recording-actions"><button type="button" id="chat-recording-cancel">Отмена</button><button type="button" id="chat-recording-stop">Отправить</button></div>
             </div>
             <div id="chat-video-note-status" class="chat-video-note-status" hidden>
                 <video id="chat-video-note-preview" class="chat-video-note-preview" autoplay muted playsinline></video>
@@ -705,6 +722,6 @@
 
         <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="script.js?v=20261207-52" defer></script>
+    <script src="script.js?v=20261207-53" defer></script>
 </body>
 </html>
