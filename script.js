@@ -177,11 +177,26 @@ document.addEventListener("DOMContentLoaded", function () {
         window.scrollTo(0, 0);
     }
 
+    function setBottomNavActive(section) {
+        document.querySelectorAll(".bottom-nav a").forEach(function (link) {
+            const active = section === "chats"
+                ? link.id === "chats-nav-button"
+                : section === "profile"
+                    ? link.getAttribute("href") === "#profile"
+                    : section === "home"
+                        ? link.getAttribute("href") === "#"
+                        : false;
+            link.classList.toggle("active", active);
+        });
+    }
+
     function showHome() {
+        setBottomNavActive("home");
         showPage(homePage);
     }
 
     function showProfile() {
+        setBottomNavActive("profile");
         if (!currentUser) {
             // Запоминаем нажатие, если авторизация ещё завершается.
             // После получения профиля сразу откроем заполненную страницу.
@@ -310,7 +325,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    function showOwnerUserDetails(user) {
+    async function showOwnerUserDetails(user) {
         const roleNames = { owner: "Владелец", admin: "Администратор", actor: "Актёр", user: "Игрок" };
         const modal = document.getElementById("owner-user-profile-modal");
         const avatar = document.getElementById("owner-user-profile-avatar");
@@ -320,7 +335,10 @@ document.addEventListener("DOMContentLoaded", function () {
         const telegramLink = document.getElementById("owner-user-telegram-link");
         const telegramNote = document.getElementById("owner-user-telegram-note");
         const accessButton = document.getElementById("owner-user-access-toggle");
+        const assignAdminButton = document.getElementById("owner-user-assign-admin");
+        const assignActorButton = document.getElementById("owner-user-assign-actor");
         if (!modal || !avatar || !name || !role || !details || !telegramLink || !telegramNote) return;
+        modal.dataset.userId = user.id;
 
         const displayName = user.username || user.pseudonym || "Без игрового ника";
         avatar.textContent = displayName.trim().charAt(0).toUpperCase() || "У";
@@ -392,6 +410,31 @@ document.addEventListener("DOMContentLoaded", function () {
             telegramLink.style.display = "none";
             telegramNote.textContent = "Telegram-данные для перехода не найдены.";
         }
+        const canAssignRoles = currentRole === "owner" && user.effective_role !== "owner" && !user.is_blocked;
+        if (assignAdminButton) assignAdminButton.style.display = canAssignRoles ? "block" : "none";
+        if (assignActorButton) assignActorButton.style.display = canAssignRoles ? "block" : "none";
+
+        if (canAssignRoles) {
+            const staffRoomId = "f9d94dcf-9741-43bb-b991-d9dbf8e8ef06";
+            const actorRoomId = "f97f4388-9a22-43b6-b973-0bd813cb3daa";
+            const { data: memberships, error: membershipError } = await supabaseClient
+                .from("chat_members")
+                .select("room_id,member_role")
+                .eq("user_id", user.id)
+                .eq("is_active", true)
+                .in("room_id", [staffRoomId, actorRoomId]);
+            if (membershipError) console.warn("Не удалось проверить членство пользователя в группах:", membershipError);
+            const activeRooms = new Set((memberships || []).map(item => item.room_id));
+            if (assignAdminButton) {
+                assignAdminButton.disabled = activeRooms.has(staffRoomId);
+                assignAdminButton.textContent = activeRooms.has(staffRoomId) ? "Уже в администрации" : "Назначить администратором";
+            }
+            if (assignActorButton) {
+                assignActorButton.disabled = activeRooms.has(actorRoomId);
+                assignActorButton.textContent = activeRooms.has(actorRoomId) ? "Уже в актёрском составе" : "Назначить актёром";
+            }
+        }
+
         modal.style.display = "flex";
     }
 
@@ -460,6 +503,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     async function showChats() {
+        setBottomNavActive("chats");
         // Роль уже проверена при входе и при нажатии на пункт меню.
         // Не делаем второй такой же запрос подряд.
         if (!currentUser || !chatsPage || !["owner", "admin", "actor"].includes(currentRole)) {
@@ -2764,6 +2808,63 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const ownerUsersBack = document.getElementById("owner-users-back");
     if (ownerUsersBack) ownerUsersBack.addEventListener("click", showOwnerPanel);
+
+    async function assignOwnerUserGroup(userId, group) {
+        if (currentRole !== "owner" || !userId) return;
+        const user = ownerUsersCache.find(item => item.id === userId);
+        if (!user || user.effective_role === "owner" || user.is_blocked) return;
+        const isAdmin = group === "admin";
+        const button = document.getElementById(isAdmin ? "owner-user-assign-admin" : "owner-user-assign-actor");
+        if (button) {
+            button.disabled = true;
+            button.textContent = "Добавляем…";
+        }
+        try {
+            const { error } = isAdmin
+                ? await supabaseClient.rpc("manage_staff_chat_member", {
+                    p_room_id: "f9d94dcf-9741-43bb-b991-d9dbf8e8ef06",
+                    p_user_id: userId,
+                    p_action: "add_member"
+                })
+                : await supabaseClient.rpc("manage_actor_chat_member", {
+                    p_room_id: "f97f4388-9a22-43b6-b973-0bd813cb3daa",
+                    p_user_id: userId,
+                    p_action: "add"
+                });
+            if (error) throw error;
+
+            const { data, error: refreshError } = await supabaseClient.rpc("list_platform_users");
+            if (refreshError) throw refreshError;
+            ownerUsersCache = (data || []).map(item => ({
+                ...item,
+                effective_role: item.effective_role || "user",
+                is_blocked: item.is_blocked === true
+            }));
+            const updatedUser = ownerUsersCache.find(item => item.id === userId);
+            renderOwnerUsers(document.getElementById("owner-users-search")?.value || "");
+            if (updatedUser) await showOwnerUserDetails(updatedUser);
+            alert(isAdmin
+                ? "Пользователь добавлен в администрацию и получил соответствующую роль."
+                : user.effective_role === "admin"
+                    ? "Пользователь добавлен в чат актёров. Его роль администратора сохранена."
+                    : "Пользователь добавлен в актёрский состав и получил роль актёра.");
+        } catch (error) {
+            console.error("Не удалось назначить роль:", error);
+            alert(error.message || "Не удалось добавить пользователя в группу.");
+            if (button) button.disabled = false;
+        }
+    }
+
+    const ownerUserAssignAdmin = document.getElementById("owner-user-assign-admin");
+    if (ownerUserAssignAdmin) ownerUserAssignAdmin.addEventListener("click", function () {
+        const selected = ownerUsersCache.find(item => item.id === document.getElementById("owner-user-profile-modal")?.dataset.userId);
+        if (selected) assignOwnerUserGroup(selected.id, "admin");
+    });
+    const ownerUserAssignActor = document.getElementById("owner-user-assign-actor");
+    if (ownerUserAssignActor) ownerUserAssignActor.addEventListener("click", function () {
+        const selected = ownerUsersCache.find(item => item.id === document.getElementById("owner-user-profile-modal")?.dataset.userId);
+        if (selected) assignOwnerUserGroup(selected.id, "actor");
+    });
 
     const ownerUserProfileClose = document.getElementById("owner-user-profile-close");
     if (ownerUserProfileClose) ownerUserProfileClose.addEventListener("click", closeOwnerUserDetails);
