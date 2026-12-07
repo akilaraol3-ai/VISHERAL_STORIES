@@ -59,6 +59,38 @@ document.addEventListener("DOMContentLoaded", function () {
     let accountAccessChannel = null;
     let blockedSignOutInProgress = false;
 
+    // Ранний резервный обработчик навигации.
+    // Он устанавливается до остальной инициализации и не зависит от нижних обработчиков.
+    document.addEventListener("click", function (event) {
+        const profileButton = event.target.closest(".profile-button");
+        const profileLink = event.target.closest('.bottom-nav a[href="#profile"]');
+        const chatsLink = event.target.closest("#chats-nav-button");
+
+        if (profileButton || profileLink) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (currentUser) {
+                showProfile();
+            } else {
+                showAuth("Не удалось восстановить игровой аккаунт. Обнови приложение через Telegram.");
+                console.warn("Переход в профиль остановлен: currentUser не загружен.");
+            }
+            return;
+        }
+
+        if (chatsLink) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (currentUser && ["owner", "admin", "actor"].includes(currentRole)) {
+                showChats();
+            } else if (!currentUser) {
+                showAuth("Не удалось восстановить игровой аккаунт. Обнови приложение через Telegram.");
+            } else {
+                alert("Чаты доступны владельцу, администраторам и актёрам.");
+            }
+        }
+    }, true);
+
     // =====================================
     // 3. ИСТОРИИ
     // =====================================
@@ -2494,17 +2526,6 @@ document.addEventListener("DOMContentLoaded", function () {
     // =====================================
     // 18. ПРОФИЛЬ
     // =====================================
-
-    const profileButton =
-        document.querySelector(".profile-button");
-
-    if (profileButton) {
-        profileButton.addEventListener("click", function () {
-            if (currentUser) {
-                showProfile();
-            }
-        });
-    }
 
     const ownerPanelButton = document.getElementById("owner-panel-button");
     if (ownerPanelButton) {
