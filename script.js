@@ -218,6 +218,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         page.style.display = "block";
+        document.body.classList.toggle("profile-view", page === profilePage);
         window.scrollTo(0, 0);
     }
 
@@ -2553,6 +2554,9 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    const openProfileButton = document.getElementById("open-profile-button");
+    if (openProfileButton) openProfileButton.addEventListener("click", showProfile);
+
     const backToHome =
         document.getElementById("back-to-home");
 
@@ -2681,7 +2685,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
             saveProfileNicknameButton.disabled = true;
-            saveProfileNicknameButton.textContent = "Сохраняем…";
+            saveProfileNicknameButton.textContent = "…";
             try {
                 const { data, error } = await supabaseClient
                     .from("profiles")
@@ -2695,12 +2699,12 @@ document.addEventListener("DOMContentLoaded", function () {
                     user.id === currentUser.id ? { ...user, username: data.username } : user
                 );
                 renderOwnerUsers(document.getElementById("owner-users-search")?.value || "");
-                saveProfileNicknameButton.textContent = "Сохранено";
-                setTimeout(() => { saveProfileNicknameButton.textContent = "Сохранить"; }, 1600);
+                saveProfileNicknameButton.textContent = "✓";
+                setTimeout(() => { saveProfileNicknameButton.textContent = "✎"; }, 1600);
             } catch (error) {
                 console.error("Ошибка сохранения псевдонима:", error);
                 alert("Не удалось сохранить псевдоним. Попробуй ещё раз.");
-                saveProfileNicknameButton.textContent = "Сохранить";
+                saveProfileNicknameButton.textContent = "✎";
             } finally {
                 saveProfileNicknameButton.disabled = false;
             }
