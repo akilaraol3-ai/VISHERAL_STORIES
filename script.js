@@ -2911,7 +2911,7 @@ document.addEventListener("DOMContentLoaded", function () {
         function finishChatHold(event) {
             if (chatHoldPointerId !== event.pointerId) return;
             chatHoldPointerId = null;
-            if (!chatHoldStarted) { chatHoldCancelled = true; return; }
+            if (!chatHoldStarted) { chatHoldCancelled = false; return; }
             if (!chatHoldLocked && !chatHoldCancelled && chatMediaRecorder?.state === "recording") chatMediaRecorder.stop();
             chatRecordButton.classList.remove("is-recording","is-locked");
             if (chatHoldLocked) {
