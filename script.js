@@ -68,6 +68,137 @@ document.addEventListener("DOMContentLoaded", function () {
     let currentProfile = null;
     let currentRole = "user";
 
+    // =====================================
+    // ИНФОРМАЦИОННЫЕ РАЗДЕЛЫ ГЛАВНОЙ
+    // =====================================
+    let infoPagesCache = [];
+    async function loadInfoPages() {
+        const grid = document.getElementById("home-info-grid");
+        if (!grid) return;
+        const { data, error } = await supabaseClient.from("info_pages")
+            .select("id,slug,title,summary,body,link_url,sort_order,is_published")
+            .eq("is_published", true).order("sort_order", { ascending: true });
+        if (error) {
+            console.warn("Не удалось загрузить информационные разделы:", error);
+            grid.textContent = "Информация временно недоступна.";
+            return;
+        }
+        infoPagesCache = data || [];
+        grid.textContent = "";
+        if (!infoPagesCache.length) {
+            grid.textContent = "Информационные разделы скоро появятся.";
+            return;
+        }
+        infoPagesCache.forEach(page => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "home-info-tile";
+            const title = document.createElement("strong");
+            title.textContent = page.title;
+            const summary = document.createElement("span");
+            summary.textContent = page.summary || "Подробнее";
+            button.append(title, summary);
+            button.addEventListener("click", () => openInfoPage(page));
+            grid.appendChild(button);
+        });
+    }
+
+    function openInfoPage(page) {
+        const overlay = document.getElementById("info-page-overlay");
+        if (!overlay || !page) return;
+        document.getElementById("info-page-title").textContent = page.title || "Информация";
+        document.getElementById("info-page-summary").textContent = page.summary || "";
+        document.getElementById("info-page-body").textContent = page.body || "Информация скоро появится.";
+        const link = document.getElementById("info-page-link");
+        if (link) {
+            const safeUrl = /^https?:\\/\\//i.test(page.link_url || "") ? page.link_url : "";
+            link.href = safeUrl || "#";
+            link.hidden = !safeUrl;
+        }
+        overlay.style.display = "flex";
+    }
+
+    function closeInfoPage() {
+        const overlay = document.getElementById("info-page-overlay");
+        if (overlay) overlay.style.display = "none";
+    }
+
+    async function loadOwnerInfoEditor() {
+        if (currentRole !== "owner" || !currentUser) return;
+        const editor = document.getElementById("owner-info-editor");
+        const select = document.getElementById("info-editor-page");
+        if (!editor || !select) return;
+        editor.style.display = "";
+        const { data, error } = await supabaseClient.from("info_pages")
+            .select("id,slug,title,summary,body,is_published,sort_order")
+            .order("sort_order", { ascending: true });
+        if (error) {
+            document.getElementById("info-editor-status").textContent = "Не удалось загрузить разделы.";
+            console.error("Ошибка загрузки информационных страниц:", error);
+            return;
+        }
+        infoPagesCache = data || [];
+        select.textContent = "";
+        infoPagesCache.forEach(page => {
+            const option = document.createElement("option");
+            option.value = page.id;
+            option.textContent = page.title;
+            select.appendChild(option);
+        });
+        fillInfoEditor();
+    }
+
+    function fillInfoEditor() {
+        const select = document.getElementById("info-editor-page");
+        const page = infoPagesCache.find(item => item.id === select?.value);
+        if (!page) return;
+        document.getElementById("info-editor-title").value = page.title || "";
+        document.getElementById("info-editor-summary").value = page.summary || "";
+        document.getElementById("info-editor-body").value = page.body || "";
+        document.getElementById("info-editor-published").checked = page.is_published === true;
+        const status = document.getElementById("info-editor-status");
+        if (status) status.textContent = "";
+    }
+
+    const infoEditorSelect = document.getElementById("info-editor-page");
+    if (infoEditorSelect) infoEditorSelect.addEventListener("change", fillInfoEditor);
+    const infoEditorSave = document.getElementById("info-editor-save");
+    if (infoEditorSave) infoEditorSave.addEventListener("click", async function () {
+        if (currentRole !== "owner" || !currentUser) return;
+        const id = document.getElementById("info-editor-page")?.value;
+        const title = document.getElementById("info-editor-title")?.value.trim();
+        const summary = document.getElementById("info-editor-summary")?.value.trim() || "";
+        const body = document.getElementById("info-editor-body")?.value || "";
+        const is_published = document.getElementById("info-editor-published")?.checked === true;
+        const status = document.getElementById("info-editor-status");
+        if (!id || !title) { if (status) status.textContent = "Укажи название раздела."; return; }
+        infoEditorSave.disabled = true;
+        if (status) status.textContent = "Сохраняем…";
+        const { data, error } = await supabaseClient.from("info_pages")
+            .update({ title, summary, body, is_published, updated_at: new Date().toISOString(), updated_by: currentUser.id })
+            .eq("id", id).select("id").maybeSingle();
+        infoEditorSave.disabled = false;
+        if (error || !data) {
+            console.error("Не удалось сохранить информационный раздел:", error);
+            if (status) status.textContent = error?.message || "Не удалось сохранить изменения.";
+            return;
+        }
+        if (status) status.textContent = "Сохранено.";
+        await loadInfoPages();
+        await loadOwnerInfoEditor();
+    });
+
+    const infoPageClose = document.getElementById("info-page-close");
+    if (infoPageClose) infoPageClose.addEventListener("click", closeInfoPage);
+    const infoPageOverlay = document.getElementById("info-page-overlay");
+    if (infoPageOverlay) infoPageOverlay.addEventListener("click", event => {
+        if (event.target === infoPageOverlay) closeInfoPage();
+    });
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeInfoPage();
+    });
+
+
     // Запускаем проверку после инициализации состояния, но до Telegram-входа.
     refreshMaintenanceMode();
     setInterval(refreshMaintenanceMode, 7000);
@@ -201,6 +332,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const mainContainer = document.querySelector("main");
         const pageIsInsideMain = page === homePage || page === storyPage;
+        const infoNav = document.getElementById("home-info-nav");
+        if (infoNav) infoNav.style.display = page === homePage ? "" : "none";
         if (mainContainer) {
             mainContainer.style.display = pageIsInsideMain ? "block" : "none";
         }
@@ -228,6 +361,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function showHome() {
         setBottomNavActive("home");
         showPage(homePage);
+        loadInfoPages();
     }
 
     function showProfile() {
@@ -293,7 +427,10 @@ document.addEventListener("DOMContentLoaded", function () {
             const countElement = document.getElementById("owner-users-count");
             if (countElement) countElement.textContent = "(" + Number(count || 0) + ")";
         }
-        if (isOwner) loadOwnerDashboardStats();
+        if (isOwner) {
+            loadOwnerDashboardStats();
+            loadOwnerInfoEditor();
+        }
     }
 
     async function loadOwnerDashboardStats() {
