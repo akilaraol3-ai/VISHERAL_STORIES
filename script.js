@@ -2859,7 +2859,12 @@ document.addEventListener("DOMContentLoaded", function () {
             if (chatMessageInput?.value.trim()) {
                 event.preventDefault();
                 chatComposeForm?.requestSubmit();
+                return;
             }
+            // Короткое нажатие открывает запись видеокружка;
+            // удержание (pointerdown) по-прежнему записывает голосовое.
+            event.preventDefault();
+            startChatVideoNoteRecording();
         });
         chatRecordButton.addEventListener("pointerdown",function(event) {
             if (chatMessageInput?.value.trim()) return;
