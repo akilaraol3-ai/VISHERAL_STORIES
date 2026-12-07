@@ -461,9 +461,23 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     async function canUseChats() {
-        // Пока чаты доступны только владельцу, администраторам и актёрам.
-        // Временный чат для игроков подключим отдельно на следующем этапе.
-        return Boolean(currentUser && ["owner", "admin", "actor"].includes(currentRole));
+        // Обновляем роль из базы перед проверкой доступа: после повторного входа
+        // локальное состояние интерфейса может ещё содержать старую роль.
+        if (!currentUser) return false;
+        const checkedUserId = currentUser.id;
+        const { data: roleRecord, error } = await supabaseClient
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", checkedUserId)
+            .maybeSingle();
+        if (currentUser?.id !== checkedUserId) return false;
+        if (!error && roleRecord?.role) currentRole = roleRecord.role;
+        const allowed = ["owner", "admin", "actor"].includes(currentRole);
+        if (allowed) {
+            const nav = document.getElementById("chats-nav-button");
+            if (nav) nav.style.display = "flex";
+        }
+        return allowed;
     }
 
     async function updateChatNavVisibility() {
