@@ -343,12 +343,10 @@ document.addEventListener("DOMContentLoaded", function () {
         if (chatsLink) {
             event.preventDefault();
             event.stopImmediatePropagation();
-            if (currentUser && ["owner", "admin", "actor"].includes(currentRole)) {
+            if (currentUser) {
                 showChats();
-            } else if (!currentUser) {
-                showAuth("Не удалось восстановить игровой аккаунт. Обнови приложение через Telegram.");
             } else {
-                alert("Чаты доступны владельцу, администраторам и актёрам.");
+                showAuth("Не удалось восстановить игровой аккаунт. Обнови приложение через Telegram.");
             }
         }
     }, true);
@@ -1184,12 +1182,11 @@ document.addEventListener("DOMContentLoaded", function () {
             .maybeSingle();
         if (currentUser?.id !== checkedUserId) return false;
         if (!error && roleRecord?.role) currentRole = roleRecord.role;
-        const allowed = ["owner", "admin", "actor"].includes(currentRole);
-        if (allowed) {
-            const nav = document.getElementById("chats-nav-button");
-            if (nav) nav.style.display = "flex";
-        }
-        return allowed;
+        // Любой вошедший игрок может открыть список своих игровых чатов.
+        // Доступ к конкретным комнатам по-прежнему ограничен членством и RLS.
+        const nav = document.getElementById("chats-nav-button");
+        if (nav) nav.style.display = "flex";
+        return true;
     }
 
     async function updateChatNavVisibility() {
