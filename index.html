@@ -82,7 +82,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261207-23">
+    <link rel="stylesheet" href="style.css?v=20261207-24">
 </head>
 
 <body>
@@ -340,6 +340,38 @@
             <p id="owner-panel-description">Управление платформой и её участниками</p>
         </div>
 
+        <section class="owner-stats-card" id="owner-stats-card">
+            <div class="owner-stats-heading">
+                <div>
+                    <p class="eyebrow">VISHERAL STORIES</p>
+                    <h2>Статистика платформы</h2>
+                    <p class="owner-stats-updated" id="owner-stats-updated">Загружаем показатели…</p>
+                </div>
+                <button class="owner-stats-refresh" id="owner-stats-refresh" type="button">Обновить</button>
+            </div>
+            <div class="owner-stats-grid" id="owner-stats-grid">
+                <article class="owner-stat"><span>Всего аккаунтов</span><strong id="owner-stat-registered">—</strong></article>
+                <article class="owner-stat"><span>Активные аккаунты</span><strong id="owner-stat-active">—</strong></article>
+                <article class="owner-stat"><span>Заходили за 24 часа</span><strong id="owner-stat-daily">—</strong></article>
+                <article class="owner-stat"><span>Активность за 24 часа</span><strong id="owner-stat-daily-percent">—</strong></article>
+                <article class="owner-stat"><span>Заходили за 7 дней</span><strong id="owner-stat-weekly">—</strong></article>
+                <article class="owner-stat"><span>Новые за 7 дней</span><strong id="owner-stat-new-week">—</strong></article>
+                <article class="owner-stat"><span>Новые за 30 дней</span><strong id="owner-stat-new-month">—</strong></article>
+                <article class="owner-stat"><span>Всего бронирований</span><strong id="owner-stat-bookings">—</strong></article>
+                <article class="owner-stat"><span>Записи сегодня</span><strong id="owner-stat-bookings-today">—</strong></article>
+                <article class="owner-stat"><span>Ожидают подтверждения</span><strong id="owner-stat-pending">—</strong></article>
+                <article class="owner-stat"><span>Подтверждены</span><strong id="owner-stat-confirmed">—</strong></article>
+                <article class="owner-stat"><span>Завершённые игры</span><strong id="owner-stat-completed">—</strong></article>
+                <article class="owner-stat"><span>Отменённые записи</span><strong id="owner-stat-cancelled">—</strong></article>
+                <article class="owner-stat"><span>Ближайшие сессии</span><strong id="owner-stat-upcoming">—</strong></article>
+                <article class="owner-stat"><span>Опубликованные истории</span><strong id="owner-stat-stories">—</strong></article>
+                <article class="owner-stat"><span>Активные актёры</span><strong id="owner-stat-actors">—</strong></article>
+                <article class="owner-stat"><span>Всего отзывов</span><strong id="owner-stat-reviews">—</strong></article>
+                <article class="owner-stat"><span>Средняя оценка</span><strong id="owner-stat-rating">—</strong></article>
+            </div>
+            <p class="owner-stats-footnote">Активность рассчитывается по последнему зафиксированному входу. Показатели бронирований и игр будут заполняться по мере работы приложения.</p>
+        </section>
+
         <div class="owner-panel-grid">
             <article class="owner-panel-card owner-users-card">
                 <button class="owner-users-open" id="owner-users-open" type="button">
@@ -555,6 +587,6 @@
 
         <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="script.js?v=20261207-27" defer></script>
+    <script src="script.js?v=20261207-28" defer></script>
 </body>
 </html>
