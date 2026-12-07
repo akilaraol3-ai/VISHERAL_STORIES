@@ -2643,9 +2643,29 @@ document.addEventListener("DOMContentLoaded", function () {
                 const img = document.createElement("img"); img.src = url; img.alt = media.name || "Фото"; img.loading = "lazy"; container.appendChild(img);
             } else if (media.kind === "video" || media.kind === "video-note") {
                 const video = document.createElement("video"); video.src = url; video.controls = true; video.playsInline = true; container.appendChild(video);
-            } else if (media.kind === "voice" || media.kind === "music") {
+            } else if (media.kind === "voice") {
+                const player = document.createElement("div"); player.className = "chat-voice-player";
+                const audio = document.createElement("audio"); audio.src = url; audio.preload = "metadata";
+                const play = document.createElement("button"); play.type = "button"; play.className = "chat-voice-play"; play.setAttribute("aria-label","Воспроизвести голосовое"); play.textContent = "▶";
+                const waveform = document.createElement("button"); waveform.type = "button"; waveform.className = "chat-voice-wave"; waveform.setAttribute("aria-label","Перемотать голосовое");
+                const bars = document.createElement("span"); bars.className = "chat-voice-bars";
+                for (let i=0;i<35;i++) { const bar=document.createElement("i"); const height=22+((i*17+Math.floor(i/3)*11)%70); bar.style.height=height+"%"; bars.appendChild(bar); }
+                const progress = document.createElement("span"); progress.className = "chat-voice-progress";
+                waveform.append(bars,progress);
+                const duration = document.createElement("span"); duration.className = "chat-voice-duration"; duration.textContent = "0:00";
+                [play,waveform].forEach(control => control.addEventListener("click",event=>event.stopPropagation()));
+                const formatTime = value => { if (!Number.isFinite(value)) return "0:00"; const total=Math.max(0,Math.floor(value)); return Math.floor(total/60)+":"+String(total%60).padStart(2,"0"); };
+                const update = () => { const ratio=audio.duration ? audio.currentTime/audio.duration : 0; progress.style.width=(Math.max(0,Math.min(1,ratio))*100)+"%"; duration.textContent=formatTime(audio.duration || audio.currentTime); };
+                play.addEventListener("click",async () => { if(audio.paused){ try{ await audio.play(); }catch(error){ console.warn("Не удалось воспроизвести голосовое:",error); } } else audio.pause(); });
+                audio.addEventListener("play",()=>{ play.textContent="Ⅱ"; play.setAttribute("aria-label","Приостановить голосовое"); });
+                audio.addEventListener("pause",()=>{ play.textContent="▶"; play.setAttribute("aria-label","Воспроизвести голосовое"); });
+                audio.addEventListener("ended",()=>{ audio.currentTime=0; update(); });
+                audio.addEventListener("loadedmetadata",update); audio.addEventListener("timeupdate",update);
+                waveform.addEventListener("click",event=>{ if(!Number.isFinite(audio.duration)) return; const rect=waveform.getBoundingClientRect(); audio.currentTime=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width))*audio.duration; update(); });
+                player.append(audio,play,waveform,duration); container.appendChild(player);
+            } else if (media.kind === "music") {
                 const audio = document.createElement("audio"); audio.src = url; audio.controls = true; container.appendChild(audio);
-                const name = document.createElement("div"); name.className = "chat-media-file-name"; name.textContent = media.kind === "voice" ? "Голосовое сообщение" : (media.name || "Аудиофайл"); container.appendChild(name);
+                const name = document.createElement("div"); name.className = "chat-media-file-name"; name.textContent = media.name || "Аудиофайл"; container.appendChild(name);
             } else {
                 const link = document.createElement("a"); link.className = "chat-media-file"; link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer";
                 const icon = document.createElement("span"); icon.textContent = "📎";
@@ -2705,6 +2725,14 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
     if (chatRecordingStop) chatRecordingStop.addEventListener("click",function(){ if(chatMediaRecorder?.state==="recording") chatMediaRecorder.stop(); });
+    const chatRecordingCancel = document.getElementById("chat-recording-cancel");
+    if (chatRecordingCancel) chatRecordingCancel.addEventListener("click",function(){
+        if (chatMediaRecorder && chatMediaRecorder.state !== "inactive") {
+            chatMediaRecorder.onstop = () => { chatMediaStream?.getTracks().forEach(track=>track.stop()); chatMediaStream=null; chatMediaChunks=[]; };
+            chatMediaRecorder.stop();
+        } else { chatMediaStream?.getTracks().forEach(track=>track.stop()); chatMediaStream=null; chatMediaChunks=[]; }
+        if (chatRecordingStatus) chatRecordingStatus.hidden = true;
+    });
 
     const chatComposeForm = document.getElementById("chat-compose-form");
     if (chatComposeForm) {
