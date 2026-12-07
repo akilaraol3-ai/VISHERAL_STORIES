@@ -81,7 +81,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261207-06">
+    <link rel="stylesheet" href="style.css?v=20261207-07">
 </head>
 
 <body>
@@ -90,7 +90,7 @@
             <span class="brand-mark">V</span>
             <span>VISHERAL</span>
         </div>
-        <button class="profile-button" type="button" onclick="var p=document.getElementById('profile-page');var m=document.querySelector('main');if(m)m.style.display='none';['story-page','profile-page','owner-panel-page','actor-panel-page','owner-users-page','chats-page'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display=id==='profile-page'?'block':'none';});if(p){p.style.display='block';window.scrollTo(0,0);}" style="position:relative;z-index:1002;pointer-events:auto;">Профиль</button>
+        <button class="profile-button" id="open-profile-button" type="button">Профиль</button>
     </header>
 
     <main>
@@ -236,7 +236,7 @@
 
     <section class="profile-page" id="profile-page" style="display: none;">
         <div class="profile-page-heading">
-            <button class="back-button" id="back-to-home" type="button">← На главную</button>
+            <button class="back-button" id="back-to-home" type="button">‹</button>
             <h1>Профиль</h1>
         </div>
         <div class="profile-identity-card">
@@ -244,7 +244,7 @@
             <div class="profile-identity-details">
                 <label class="profile-nickname-label" for="profile-nickname-input">ТВОЙ ПСЕВДОНИМ</label>
                 <div class="profile-nickname-editor">
-                    <input id="profile-nickname-input" class="profile-nickname-input" type="text" minlength="3" maxlength="20" placeholder="Введи псевдоним" autocomplete="nickname">
+                    <input id="profile-nickname-input" class="profile-nickname-input" type="text" minlength="3" maxlength="20" placeholder="Введите псевдоним" autocomplete="nickname">
                     <button class="profile-nickname-save" id="save-profile-nickname" type="button" aria-label="Сохранить псевдоним">✎</button>
                 </div>
                 <p class="profile-role-badge" id="profile-role-badge">Игрок</p>
@@ -479,6 +479,6 @@
     </nav>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=20261207-07"></script>
+    <script src="script.js?v=20261207-08"></script>
 </body>
 </html>
