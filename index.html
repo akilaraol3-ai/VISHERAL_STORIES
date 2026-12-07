@@ -82,7 +82,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261207-24">
+    <link rel="stylesheet" href="style.css?v=20261207-25">
 </head>
 
 <body>
@@ -146,6 +146,21 @@
         </div>
         <button class="profile-button" id="open-profile-button" type="button">Профиль</button>
     </header>
+
+    <section class="home-info-nav" id="home-info-nav" aria-label="Информация о проекте">
+        <div class="home-info-grid" id="home-info-grid"><p class="home-info-loading">Загружаем разделы…</p></div>
+    </section>
+
+    <div class="info-page-overlay" id="info-page-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="info-page-title">
+        <article class="info-page-card">
+            <button class="info-page-close" id="info-page-close" type="button" aria-label="Закрыть">×</button>
+            <p class="eyebrow">VISHERAL STORIES</p>
+            <h2 id="info-page-title">Информация</h2>
+            <p class="info-page-summary" id="info-page-summary"></p>
+            <div class="info-page-body" id="info-page-body"></div>
+            <a class="info-page-link" id="info-page-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Перейти по ссылке →</a>
+        </article>
+    </div>
 
     <main>
         <div id="home-page">
@@ -339,6 +354,21 @@
             <h1 id="owner-panel-title">Панель владельца</h1>
             <p id="owner-panel-description">Управление платформой и её участниками</p>
         </div>
+
+        <section class="owner-info-editor owner-stats-card" id="owner-info-editor" style="display:none;">
+            <div class="owner-stats-heading"><div><p class="eyebrow">КОНТЕНТ САЙТА</p><h2>Информационные разделы</h2><p class="owner-stats-updated">Редактирование окошек под шапкой главной страницы</p></div></div>
+            <label class="info-editor-label" for="info-editor-page">Раздел</label>
+            <select id="info-editor-page" class="owner-users-search"></select>
+            <label class="info-editor-label" for="info-editor-title">Название</label>
+            <input id="info-editor-title" class="owner-users-search" maxlength="80" type="text">
+            <label class="info-editor-label" for="info-editor-summary">Короткое описание</label>
+            <input id="info-editor-summary" class="owner-users-search" maxlength="180" type="text">
+            <label class="info-editor-label" for="info-editor-body">Текст страницы</label>
+            <textarea id="info-editor-body" class="owner-users-search" rows="6" style="height:auto;min-height:130px;resize:vertical;"></textarea>
+            <label class="info-editor-published"><input id="info-editor-published" type="checkbox" checked> Показывать раздел игрокам</label>
+            <button class="owner-maintenance-button" id="info-editor-save" type="button">Сохранить раздел</button>
+            <p class="owner-stats-updated" id="info-editor-status" aria-live="polite"></p>
+        </section>
 
         <section class="owner-stats-card" id="owner-stats-card">
             <div class="owner-stats-heading">
@@ -587,6 +617,6 @@
 
         <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="script.js?v=20261207-29" defer></script>
+    <script src="script.js?v=20261207-30" defer></script>
 </body>
 </html>
