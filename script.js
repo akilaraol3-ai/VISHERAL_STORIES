@@ -84,7 +84,8 @@ document.addEventListener("DOMContentLoaded", function () {
             card.className = "story-card";
             card.dataset.dbStory = story.id;
             const genres = Array.isArray(story.genre) ? story.genre : [];
-            card.dataset.genre = genres[0] || "all";
+            const genreText = genres.join(" ").toLowerCase();
+            card.dataset.genre = /хоррор|ужас/.test(genreText) ? "horror" : /детектив/.test(genreText) ? "detective" : /романтик/.test(genreText) ? "romance" : /драм/.test(genreText) ? "drama" : /фэнтези|фентези/.test(genreText) ? "fantasy" : "all";
             if (story.cover_url) {
                 const image = document.createElement("img");
                 image.src = story.cover_url; image.alt = ""; image.loading = "lazy";
@@ -646,7 +647,7 @@ document.addEventListener("DOMContentLoaded", function () {
     async function updateBookingStatus(bookingId,status) {
         const {error}=await supabaseClient.from("bookings").update({status}).eq("id",bookingId);
         if(error){alert(error.message || "Не удалось обновить запись.");return;}
-        await Promise.all([loadOwnerBookings(),loadOwnerDashboardStats()]);
+        await Promise.all([loadOwnerBookings(), currentRole === "owner" ? loadOwnerDashboardStats() : Promise.resolve()]);
     }
 
     const ownerSlotForm = document.getElementById("owner-slot-form");
@@ -3263,7 +3264,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             button.classList.add("active");
 
-            storyCards.forEach(function (card) {
+            document.querySelectorAll(".story-card").forEach(function (card) {
                 const cardGenre = card.getAttribute("data-genre");
 
                 card.style.display =
@@ -3284,6 +3285,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!story) return;
 
             currentStoryId = storyId;
+            currentStoryRecord = null;
 
             document.getElementById("detail-title").textContent = story.title;
             document.getElementById("detail-genre").textContent = story.genre;
