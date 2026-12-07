@@ -443,11 +443,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 ? link.id === "chats-nav-button"
                 : section === "profile"
                     ? link.getAttribute("href") === "#profile"
-                    : section === "home"
-                        ? link.getAttribute("href") === "#"
-                        : section === "catalog"
-                            ? link.getAttribute("href") === "#catalog"
-                            : false;
+                    : section === "games"
+                        ? link.getAttribute("href") === "#games"
+                        : section === "home"
+                            ? link.getAttribute("href") === "#"
+                            : section === "catalog"
+                                ? link.getAttribute("href") === "#catalog"
+                                : false;
             link.classList.toggle("active", active);
         });
     }
@@ -528,7 +530,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const settingsCard = document.getElementById("owner-settings-card");
         const statsCard = document.getElementById("owner-stats-card");
         const isOwner = currentRole === "owner";
-        if (statsCard) statsCard.style.display = isOwner ? "" : "none";
+        if (statsCard) statsCard.style.display = "none";
         if (title) title.textContent = isOwner ? "Панель владельца" : "Панель администратора";
         if (description) description.textContent = isOwner
             ? "Управление платформой и её участниками"
@@ -1196,17 +1198,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Кнопка чатов доступна только по подтверждённой глобальной роли.
         // Членство в отдельной комнате само по себе не открывает раздел игроку.
-        chatsNavButton.style.display =
-            currentUser && ["owner", "admin", "actor"].includes(currentRole)
-                ? "flex"
-                : "none";
+        chatsNavButton.style.display = currentUser ? "flex" : "none";
     }
 
     async function showChats() {
         setBottomNavActive("chats");
         // Роль уже проверена при входе и при нажатии на пункт меню.
         // Не делаем второй такой же запрос подряд.
-        if (!currentUser || !chatsPage || !["owner", "admin", "actor"].includes(currentRole)) {
+        if (!currentUser || !chatsPage) {
             updateChatNavVisibility();
             console.warn("Нет активного доступа к чатам.");
             return;
@@ -1517,7 +1516,6 @@ document.addEventListener("DOMContentLoaded", function () {
         const { data, error } = await supabaseClient.from("chat_messages")
             .select("id, room_id, sender_id, body, reply_to, created_at, edited_at, deleted_at, pinned_at")
             .eq("room_id",roomId).is("deleted_at",null).order("created_at",{ascending:true}).limit(100);
-        chatMessages.textContent = "";
         if (error) {
             console.error("Ошибка загрузки сообщений:",error);
             const message = document.createElement("p"); message.className = "chat-empty-state"; message.textContent = "Не удалось загрузить сообщения."; chatMessages.appendChild(message); return;
@@ -1534,6 +1532,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (profilesResult.error) console.warn(profilesResult.error);
         if (membersResult.error) console.warn(membersResult.error);
         if (reactionsResult.error) console.warn(reactionsResult.error);
+        chatMessages.textContent = "";
         const names = new Map((profilesResult.data || []).map(profile => [profile.id,profile.username || profile.pseudonym || "Участник"]));
         const memberMap = new Map((membersResult.data || []).map(member => [member.user_id,member]));
         const messagesById = new Map(data.map(item => [item.id,item]));
@@ -3453,6 +3452,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         } finally {
             telegramAuthInProgress = false;
+            const roleOverlay = document.getElementById("role-check-overlay");
+            if (roleOverlay) roleOverlay.style.display = "none";
         }
     }
 
@@ -4010,6 +4011,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (index === 3) {
                 showProfile();
+                setBottomNavActive("games");
                 const bookingsList = document.getElementById("profile-bookings-list");
                 if (bookingsList) bookingsList.hidden = false;
                 loadMyBookings();
