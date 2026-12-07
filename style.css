@@ -1720,10 +1720,62 @@ input:focus-visible {
 .chat-compose-form {
     display: flex;
     align-items: flex-end;
-    gap: 9px;
-    padding-top: 10px;
+    gap: 8px;
+    padding: 9px 10px calc(9px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--border);
 }
+.chat-compose-form textarea {
+    border-radius: 22px;
+    min-height: 44px;
+    max-height: 132px;
+    padding: 11px 16px;
+    resize: none;
+}
+.chat-compose-form .chat-tool-button,
+.chat-compose-form .chat-record-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text);
+    box-shadow: none;
+}
+.chat-compose-form .chat-attach-icon svg {
+    width: 25px;
+    height: 25px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.chat-compose-form .chat-record-button {
+    background: transparent !important;
+    color: var(--text) !important;
+}
+.chat-record-button svg {
+    width: 25px;
+    height: 25px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.chat-record-button .chat-composer-send { display: none; }
+.chat-record-button.is-send-mode {
+    background: var(--accent) !important;
+    color: #17121a !important;
+}
+.chat-record-button.is-send-mode .chat-composer-mic { display: none; }
+.chat-record-button.is-send-mode .chat-composer-send { display: block; }
 
 .chat-compose-form textarea {
     flex: 1;
@@ -3764,3 +3816,8 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 .chat-record-button.is-recording{background:#df5965!important;touch-action:none}
 .chat-record-button.is-locked{background:#df5965!important}
 @media(max-width:380px){.chat-attach-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.chat-compose-form{gap:4px!important;padding:7px 6px!important}}
+
+/* Telegram-like dynamic composer icons */
+.chat-compose-form #chat-send-button{display:none!important}
+.chat-compose-form .chat-record-button:active{transform:scale(.94)}
+.chat-compose-form .chat-attach-icon:active{opacity:.65}
