@@ -172,8 +172,18 @@ document.addEventListener("DOMContentLoaded", function () {
             const button = document.createElement("button");
             button.type = "button";
             button.className = "home-info-tile";
+            const shortTitles = {
+                about: "О нас",
+                booking: "Запись",
+                staff: "Сотрудникам",
+                rules: "Правила",
+                faq: "Вопросы",
+                contacts: "Контакты"
+            };
             const title = document.createElement("strong");
-            title.textContent = page.title;
+            title.textContent = shortTitles[page.slug] || page.title;
+            button.title = page.title;
+            button.setAttribute("aria-label", page.title);
             const summary = document.createElement("span");
             summary.textContent = page.summary || "Подробнее";
             button.append(title, summary);
