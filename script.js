@@ -175,7 +175,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const shortTitles = {
                 about: "О нас",
                 booking: "Запись",
-                staff: "Сотрудникам",
+                staff: "Стать сотрудником",
                 rules: "Правила",
                 faq: "Вопросы",
                 contacts: "Контакты"
