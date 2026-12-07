@@ -82,7 +82,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261207-29">
+    <link rel="stylesheet" href="style.css?v=20261207-30">
 </head>
 
 <body>
@@ -280,6 +280,19 @@
                     <p id="detail-rating">Пока нет оценок</p>
                 </div>
 
+                <section class="story-episodes-section" id="story-episodes-section">
+                    <p class="section-label">ЭПИЗОДЫ ИСТОРИИ</p>
+                    <h2>Выбери серию</h2>
+                    <div id="story-episodes-list" class="story-episodes-list"><p class="welcome-text">Загружаем серии…</p></div>
+                    <article id="episode-reader" class="episode-reader" hidden>
+                        <button id="episode-reader-back" class="genre-button" type="button">← К списку серий</button>
+                        <p class="section-label" id="episode-reader-number">СЕРИЯ 1</p>
+                        <h2 id="episode-reader-title"></h2>
+                        <p id="episode-reader-summary" class="welcome-text"></p>
+                        <div id="episode-reader-content" class="episode-reader-content"></div>
+                    </article>
+                </section>
+
                 <button id="booking-button" class="main-button" type="button">Записаться на игру</button>
 
                 <div class="story-reviews">
@@ -378,6 +391,24 @@
             <select id="owner-story-status" class="owner-users-search"><option value="draft">Черновик</option><option value="published">Опубликована в каталоге</option></select>
             <button class="owner-maintenance-button" id="owner-story-save" type="button">Сохранить историю</button>
             <p class="owner-stats-updated" id="owner-story-status-message" aria-live="polite"></p>
+
+            <div class="owner-episode-editor">
+                <h3>Серии выбранной истории</h3>
+                <label class="info-editor-label" for="owner-episode-select">Серия</label>
+                <select id="owner-episode-select" class="owner-users-search"><option value="">＋ Новая серия</option></select>
+                <label class="info-editor-label" for="owner-episode-number">Номер серии</label>
+                <input id="owner-episode-number" class="owner-users-search" type="number" min="1" step="1" placeholder="1">
+                <label class="info-editor-label" for="owner-episode-title">Название серии</label>
+                <input id="owner-episode-title" class="owner-users-search" type="text" maxlength="120" placeholder="Например, Начало">
+                <label class="info-editor-label" for="owner-episode-summary">Краткое описание (необязательно)</label>
+                <textarea id="owner-episode-summary" class="owner-users-search" rows="3" style="height:auto;min-height:70px;resize:vertical;" placeholder="Краткое описание серии"></textarea>
+                <label class="info-editor-label" for="owner-episode-content">Текст серии</label>
+                <textarea id="owner-episode-content" class="owner-users-search" rows="8" style="height:auto;min-height:180px;resize:vertical;" placeholder="Полный текст серии"></textarea>
+                <label class="info-editor-label" for="owner-episode-status">Статус серии</label>
+                <select id="owner-episode-status" class="owner-users-search"><option value="draft">Черновик</option><option value="published">Опубликована</option></select>
+                <button class="owner-maintenance-button" id="owner-episode-save" type="button">Сохранить серию</button>
+                <p class="owner-stats-updated" id="owner-episode-status-message" aria-live="polite"></p>
+            </div>
         </section>
 
         <section class="owner-stats-card owner-operations-card" id="owner-schedule-manager" style="display:none;">
@@ -644,6 +675,6 @@
 
         <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="script.js?v=20261207-36" defer></script>
+    <script src="script.js?v=20261207-37" defer></script>
 </body>
 </html>
