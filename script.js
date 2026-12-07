@@ -1236,7 +1236,7 @@ document.addEventListener("DOMContentLoaded", function () {
         // Чаты доступны только владельцу, администраторам и актёрам.
         const allowed = ["owner", "admin", "actor"].includes(currentRole);
         const nav = document.getElementById("chats-nav-button");
-        if (nav) nav.style.display = allowed ? "flex" : "none";
+        if (nav) nav.hidden = !allowed;
         return allowed;
     }
 
@@ -1245,10 +1245,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!chatsNavButton) return;
 
         // Обычные игроки не видят кнопку чатов.
-        chatsNavButton.style.display =
-            currentUser && ["owner", "admin", "actor"].includes(currentRole)
-                ? "flex"
-                : "none";
+        chatsNavButton.hidden = !(currentUser && ["owner", "admin", "actor"].includes(currentRole));
     }
 
     async function showChats() {
@@ -3020,8 +3017,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Сразу выставляем видимость по уже подтверждённой роли.
         const chatsNavButton = document.getElementById("chats-nav-button");
-        if (chatsNavButton && ["owner", "admin", "actor"].includes(currentRole)) {
-            chatsNavButton.style.display = "flex";
+        if (chatsNavButton) {
+            chatsNavButton.hidden = !(currentUser && ["owner", "admin", "actor"].includes(currentRole));
         }
 
         updateProfileDisplay(profile);
