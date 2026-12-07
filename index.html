@@ -81,7 +81,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261207-09">
+    <link rel="stylesheet" href="style.css?v=20261207-10">
 </head>
 
 <body>
@@ -244,8 +244,9 @@
             <div class="profile-identity-details">
                 <label class="profile-nickname-label" for="profile-nickname-input">ТВОЙ ПСЕВДОНИМ</label>
                 <div class="profile-nickname-editor">
-                    <input id="profile-nickname-input" class="profile-nickname-input" type="text" minlength="3" maxlength="20" placeholder="Введите псевдоним" autocomplete="nickname">
-                    <button class="profile-nickname-save" id="save-profile-nickname" type="button" aria-label="Сохранить псевдоним">✎</button>
+                    <span id="profile-nickname-display" class="profile-nickname-display">Введите псевдоним…</span>
+                    <input id="profile-nickname-input" class="profile-nickname-input" type="text" minlength="3" maxlength="20" placeholder="Введите псевдоним…" autocomplete="nickname" hidden>
+                    <button class="profile-nickname-save" id="save-profile-nickname" type="button" aria-label="Изменить псевдоним">✎</button>
                 </div>
                 <p class="profile-role-badge" id="profile-role-badge">Игрок</p>
             </div>
@@ -479,6 +480,6 @@
     </nav>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=20261207-11"></script>
+    <script src="script.js?v=20261207-12"></script>
 </body>
 </html>
