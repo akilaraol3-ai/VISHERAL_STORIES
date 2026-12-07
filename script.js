@@ -2846,18 +2846,26 @@ document.addEventListener("DOMContentLoaded", function () {
     let chatHoldCancelled = false;
     function updateChatRecordMode() {
         if (!chatRecordButton) return;
-        chatRecordButton.textContent = chatRecordMode === "voice" ? "🎙" : "◉";
-        chatRecordButton.setAttribute("aria-label",chatRecordMode === "voice" ? "Удерживай для записи голосового; нажми для видеосообщения" : "Удерживай для записи видеосообщения; нажми для голосового");
-        chatRecordButton.title = chatRecordMode === "voice" ? "Голосовое · нажми для видеосообщения" : "Видеосообщение · нажми для голосового";
+        const hasText = Boolean(chatMessageInput?.value.trim());
+        chatRecordButton.classList.toggle("is-send-mode", hasText);
+        chatRecordButton.setAttribute("aria-label", hasText ? "Отправить сообщение" : (chatRecordMode === "voice" ? "Удерживай для записи голосового; нажми для видеосообщения" : "Удерживай для записи видеосообщения; нажми для голосового"));
+        chatRecordButton.title = hasText ? "Отправить сообщение" : (chatRecordMode === "voice" ? "Голосовое · нажми для видеосообщения" : "Видеосообщение · нажми для голосового");
     }
+    chatMessageInput?.addEventListener("input", updateChatRecordMode);
     updateChatRecordMode();
     if (chatRecordButton) {
         chatRecordButton.addEventListener("click",function(event) {
             if (chatHoldStarted || chatHoldCancelled) { event.preventDefault(); chatHoldCancelled = false; return; }
+            if (chatMessageInput?.value.trim()) {
+                event.preventDefault();
+                chatComposeForm?.requestSubmit();
+                return;
+            }
             chatRecordMode = chatRecordMode === "voice" ? "video" : "voice";
             updateChatRecordMode();
         });
         chatRecordButton.addEventListener("pointerdown",function(event) {
+            if (chatMessageInput?.value.trim()) return;
             if (event.button !== undefined && event.button !== 0) return;
             event.preventDefault();
             chatHoldPointerId = event.pointerId;
