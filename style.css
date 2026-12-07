@@ -3215,21 +3215,22 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 
 /* Final profile polish: centered avatar plus and clean nickname display */
 #profile-page #profile-avatar-button.profile-avatar-upload > span{
-  top:50%!important;
-  right:-15px!important;
-  bottom:auto!important;
-  transform:translateY(-50%)!important;
+  top:auto!important;
+  right:-7px!important;
+  bottom:-7px!important;
+  transform:none!important;
   margin:0!important;
+  padding:2px 0 0 0!important;
 }
 #profile-page .profile-nickname-editor{
   display:flex!important;
   align-items:center!important;
-  min-height:42px!important;
-  padding:0!important;
-  border:0!important;
-  border-radius:0!important;
-  background:transparent!important;
-  box-shadow:none!important;
+  min-height:48px!important;
+  padding:8px 9px 8px 13px!important;
+  border:1px solid rgba(235,151,191,.2)!important;
+  border-radius:22px!important;
+  background:rgba(255,235,244,.055)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.035)!important;
 }
 #profile-page .profile-nickname-display{
   display:block;
