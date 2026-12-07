@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#100e12">
     <title>VISHERAL STORIES</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
     <style>
         html.browser-landing, html.browser-landing body {
             min-height: 100%;
@@ -65,7 +65,8 @@
     <script>
         (function () {
             const telegramApp = window.Telegram && window.Telegram.WebApp;
-            if (telegramApp && telegramApp.initData) return;
+            const telegramUserAgent = /Telegram/i.test(navigator.userAgent || "");
+            if (telegramUserAgent || (telegramApp && telegramApp.initData)) return;
 
             document.documentElement.classList.add("browser-landing");
             document.addEventListener("DOMContentLoaded", function () {
@@ -81,10 +82,52 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261207-17">
+    <link rel="stylesheet" href="style.css?v=20261207-18">
 </head>
 
 <body>
+    <script>
+        (function () {
+            let pending = false;
+            try { pending = localStorage.getItem("vish_pending_pseudonym") === "1"; } catch (_) {}
+            if (!pending) return;
+
+            const style = document.createElement("style");
+            style.id = "pseudonym-styles";
+            style.textContent = `
+                #pseudonym-overlay{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(10,9,12,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-sizing:border-box}
+                .pseudonym-card{width:100%;max-width:390px;padding:32px 24px;box-sizing:border-box;border:1px solid rgba(215,203,220,.22);border-radius:22px;background:linear-gradient(145deg,#29242e,#100e12 75%);box-shadow:0 18px 60px rgba(0,0,0,.45);text-align:center;color:#f5f2f7}
+                .pseudonym-symbol{margin-bottom:18px;font-size:30px;color:#d7cbdc}
+                .pseudonym-title{margin:0 0 12px;font-family:Georgia,serif;font-size:26px;font-weight:normal;color:#f5f2f7}
+                .pseudonym-description{margin:0 0 25px;font-size:14px;line-height:1.6;color:#a39ba9}
+                .pseudonym-input{display:block;width:100%;height:50px;padding:0 15px;margin-bottom:12px;box-sizing:border-box;border:1px solid rgba(215,203,220,.25);border-radius:12px;outline:none;background:rgba(255,255,255,.045);color:#f5f2f7;font-size:16px;text-align:center}
+                .pseudonym-input:focus{border-color:#d7cbdc}
+                .pseudonym-input::placeholder{color:#817986}
+                .pseudonym-hint{min-height:18px;margin:0 0 18px;font-size:12px;color:#a39ba9}
+                .pseudonym-error{color:#d9a8b7}
+                .pseudonym-submit{display:block;width:100%;min-height:50px;border:0;border-radius:12px;background:linear-gradient(110deg,#d7cbdc,#b9aebe);color:#17121a;font-size:15px;font-weight:600;cursor:pointer}
+                .pseudonym-submit:disabled{opacity:.6;cursor:wait}
+            `;
+            document.head.appendChild(style);
+
+            const overlay = document.createElement("div");
+            overlay.id = "pseudonym-overlay";
+            overlay.dataset.earlyWelcome = "1";
+            overlay.innerHTML = `
+                <div class="pseudonym-card">
+                    <div class="pseudonym-symbol">✧</div>
+                    <h2 class="pseudonym-title">Добро пожаловать!</h2>
+                    <p class="pseudonym-description">Введи свой псевдоним, под которым тебя будут знать в VISHERAL STORIES.</p>
+                    <form id="pseudonym-form">
+                        <input class="pseudonym-input" id="pseudonym-input" type="text" maxlength="20" minlength="3" placeholder="Введите свой псевдоним" autocomplete="nickname" required>
+                        <p class="pseudonym-hint" id="pseudonym-hint">От 3 до 20 символов. Буквы, цифры и _</p>
+                        <button class="pseudonym-submit" id="pseudonym-submit" type="submit">Продолжить</button>
+                    </form>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+        })();
+    </script>
     <header class="topbar" id="app-topbar">
         <div class="brand">
             <span class="brand-mark">V</span>
@@ -483,7 +526,8 @@
         <a href="#profile" onclick="event.preventDefault();var p=document.getElementById('profile-page');var m=document.querySelector('main');if(m)m.style.display='none';['story-page','profile-page','owner-panel-page','actor-panel-page','owner-users-page','chats-page'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display=id==='profile-page'?'block':'none';});if(p){p.style.display='block';window.scrollTo(0,0);}">Профиль</a>
     </nav>
 
+        <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=20261207-17"></script>
+    <script src="script.js?v=20261207-18"></script>
 </body>
 </html>
