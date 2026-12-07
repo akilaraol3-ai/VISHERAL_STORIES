@@ -330,6 +330,8 @@ document.addEventListener("DOMContentLoaded", function () {
     let currentChatRoom = null;
     let chatRealtimeChannel = null;
     let pendingChatReply = null;
+    let chatMessageLoadVersion = 0;
+    let isSendingChatMessage = false;
     let messageActionMenu = null;
     let messageLongPressTimer = null;
     let pendingGroupChanges = { title: null, avatarFile: null, wallpaperFile: null, removeAvatar: false, removeWallpaper: false };
@@ -1590,16 +1592,19 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     async function loadChatMessages(roomId) {
-        if (!chatMessages) return;
+        if (!chatMessages || !roomId) return;
+        const requestVersion = ++chatMessageLoadVersion;
+        const isLatestRequest = () => requestVersion === chatMessageLoadVersion && currentChatRoomId === roomId;
         const { data, error } = await supabaseClient.from("chat_messages")
             .select("id, room_id, sender_id, body, reply_to, created_at, edited_at, deleted_at, pinned_at")
             .eq("room_id",roomId).is("deleted_at",null).order("created_at",{ascending:true}).limit(100);
+        if (!isLatestRequest()) return;
         if (error) {
             console.error("Ошибка загрузки сообщений:",error);
-            const message = document.createElement("p"); message.className = "chat-empty-state"; message.textContent = "Не удалось загрузить сообщения."; chatMessages.appendChild(message); return;
+            const message = document.createElement("p"); message.className = "chat-empty-state"; message.textContent = "Не удалось загрузить сообщения."; chatMessages.replaceChildren(message); return;
         }
         if (!data || !data.length) {
-            const empty = document.createElement("p"); empty.className = "chat-empty-state"; empty.textContent = "Здесь пока тихо. Напиши первое сообщение."; chatMessages.appendChild(empty); return;
+            const empty = document.createElement("p"); empty.className = "chat-empty-state"; empty.textContent = "Здесь пока тихо. Напиши первое сообщение."; chatMessages.replaceChildren(empty); return;
         }
         const senderIds = [...new Set(data.map(item => item.sender_id))];
         const [profilesResult,membersResult,reactionsResult] = await Promise.all([
@@ -1610,7 +1615,8 @@ document.addEventListener("DOMContentLoaded", function () {
         if (profilesResult.error) console.warn(profilesResult.error);
         if (membersResult.error) console.warn(membersResult.error);
         if (reactionsResult.error) console.warn(reactionsResult.error);
-        chatMessages.textContent = "";
+        if (!isLatestRequest()) return;
+        chatMessages.replaceChildren();
         let pinnedBanner = document.getElementById("chat-pinned-banner");
         if (!pinnedBanner) {
             pinnedBanner = document.createElement("button");
@@ -1622,6 +1628,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const { data: pinnedRows, error: pinnedError } = await supabaseClient.from("chat_messages")
             .select("id,body,sender_id").eq("room_id",roomId).is("deleted_at",null)
             .not("pinned_at","is",null).order("pinned_at",{ascending:false}).limit(1);
+        if (!isLatestRequest()) return;
         if (pinnedError) console.warn("Не удалось загрузить закреплённое сообщение:",pinnedError);
         const topPinned = pinnedRows && pinnedRows[0];
         if (topPinned) {
@@ -2702,7 +2709,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (chatComposeForm) {
         chatComposeForm.addEventListener("submit", async function (event) {
             event.preventDefault();
-            if (!currentUser || !currentChatRoomId || !chatMessageInput) return;
+            if (isSendingChatMessage || !currentUser || !currentChatRoomId || !chatMessageInput) return;
 
             const body = chatMessageInput.value.trim();
             if (!body) return;
@@ -2711,29 +2718,34 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
+            isSendingChatMessage = true;
+            const roomId = currentChatRoomId;
+            const replyTo = pendingChatReply ? pendingChatReply.id : null;
             const sendButton = chatComposeForm.querySelector("button[type='submit']");
             if (sendButton) sendButton.disabled = true;
 
-            const { error } = await supabaseClient
-                .from("chat_messages")
-                .insert({
-                    room_id: currentChatRoomId,
-                    sender_id: currentUser.id,
-                    body: body,
-                    reply_to: pendingChatReply ? pendingChatReply.id : null
-                });
-
-            if (sendButton) sendButton.disabled = false;
-
-            if (error) {
+            try {
+                const { error } = await supabaseClient
+                    .from("chat_messages")
+                    .insert({
+                        room_id: roomId,
+                        sender_id: currentUser.id,
+                        body: body,
+                        reply_to: replyTo
+                    });
+                if (error) throw error;
+                if (chatMessageInput.value.trim() === body) chatMessageInput.value = "";
+                if (currentChatRoomId === roomId) {
+                    if ((pendingChatReply?.id || null) === replyTo) clearChatReply();
+                    await loadChatMessages(roomId);
+                }
+            } catch (error) {
                 console.error("Ошибка отправки сообщения:", error);
                 alert("Не удалось отправить сообщение. Попробуй ещё раз.");
-                return;
+            } finally {
+                isSendingChatMessage = false;
+                if (sendButton) sendButton.disabled = false;
             }
-
-            chatMessageInput.value = "";
-            clearChatReply();
-            await loadChatMessages(currentChatRoomId);
         });
     }
 
