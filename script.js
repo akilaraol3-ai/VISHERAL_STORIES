@@ -3778,7 +3778,10 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             if (index === 3) {
-                alert("Раздел «Мои игры» скоро появится!");
+                showProfile();
+                const bookingsList = document.getElementById("profile-bookings-list");
+                if (bookingsList) bookingsList.hidden = false;
+                loadMyBookings();
             }
 
             if (index === 4) {
