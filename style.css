@@ -3705,3 +3705,7 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 @media (max-width: 390px) {
     #home-info-grid .home-info-tile strong { font-size: 8px; }
 }
+
+
+/* Role-gated navigation: hidden must override the global flex !important rule. */
+.bottom-nav a#chats-nav-button[hidden] { display: none !important; }
