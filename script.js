@@ -252,7 +252,9 @@ document.addEventListener("DOMContentLoaded", function () {
         const description = document.getElementById("owner-panel-description");
         const note = document.getElementById("owner-panel-note");
         const settingsCard = document.getElementById("owner-settings-card");
+        const statsCard = document.getElementById("owner-stats-card");
         const isOwner = currentRole === "owner";
+        if (statsCard) statsCard.style.display = isOwner ? "" : "none";
         if (title) title.textContent = isOwner ? "Панель владельца" : "Панель администратора";
         if (description) description.textContent = isOwner
             ? "Управление платформой и её участниками"
