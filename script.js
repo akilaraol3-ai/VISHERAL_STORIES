@@ -201,7 +201,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 contacts: "Контакты"
             };
             const title = document.createElement("strong");
-            title.textContent = shortTitles[page.slug] || page.title;
+            if (page.slug === "staff") {
+                button.classList.add("home-info-tile-staff");
+                title.append("Стать", document.createElement("br"), "сотрудником");
+            } else {
+                title.textContent = shortTitles[page.slug] || page.title;
+            }
             button.title = page.title;
             button.setAttribute("aria-label", page.title);
             const summary = document.createElement("span");
