@@ -1616,7 +1616,6 @@ document.addEventListener("DOMContentLoaded", function () {
         if (membersResult.error) console.warn(membersResult.error);
         if (reactionsResult.error) console.warn(reactionsResult.error);
         if (!isLatestRequest()) return;
-        chatMessages.replaceChildren();
         let pinnedBanner = document.getElementById("chat-pinned-banner");
         if (!pinnedBanner) {
             pinnedBanner = document.createElement("button");
@@ -1655,6 +1654,8 @@ document.addEventListener("DOMContentLoaded", function () {
         const memberMap = new Map((membersResult.data || []).map(member => [member.user_id,member]));
         const messagesById = new Map(data.map(item => [item.id,item]));
         const reactions = reactionsResult.data || [];
+        if (!isLatestRequest()) return;
+        chatMessages.replaceChildren();
         data.forEach(item => {
             const own = item.sender_id === currentUser.id;
             const senderName = names.get(item.sender_id) || (own ? "Вы" : "Участник");
