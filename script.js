@@ -2353,54 +2353,40 @@ document.addEventListener("DOMContentLoaded", function () {
             createPseudonymStyles();
 
             const oldOverlay = document.getElementById("pseudonym-overlay");
-            if (oldOverlay) oldOverlay.remove();
+            const useEarlyOverlay = !!(
+                oldOverlay &&
+                oldOverlay.dataset.earlyWelcome === "1" &&
+                !isEdit
+            );
+            const overlay = useEarlyOverlay ? oldOverlay : document.createElement("div");
 
-            const overlay = document.createElement("div");
-            overlay.id = "pseudonym-overlay";
-
-            overlay.innerHTML = `
-                <div class="pseudonym-card">
-                    <div class="pseudonym-symbol">✧</div>
-
-                    <h2 class="pseudonym-title">
-                        ${isEdit ? "Измени псевдоним" : "Добро пожаловать!"}
-                    </h2>
-
-                    <p class="pseudonym-description">
-                        ${isEdit
+            if (!useEarlyOverlay) {
+                if (oldOverlay) oldOverlay.remove();
+                overlay.id = "pseudonym-overlay";
+                overlay.innerHTML = `
+                    <div class="pseudonym-card">
+                        <div class="pseudonym-symbol">✧</div>
+                        <h2 class="pseudonym-title">${isEdit ? "Измени псевдоним" : "Добро пожаловать!"}</h2>
+                        <p class="pseudonym-description">${isEdit
                             ? "Укажи новое имя, под которым тебя будут видеть игроки."
-                            : "Введи свой псевдоним, под которым тебя будут знать в VISHERAL STORIES."}
-                    </p>
-
-                    <form id="pseudonym-form">
-                        <input
-                            class="pseudonym-input"
-                            id="pseudonym-input"
-                            type="text"
-                            maxlength="20"
-                            minlength="3"
-                            placeholder="Введите свой псевдоним"
-                            value="${currentNickname.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"
-                            autocomplete="nickname"
-                            required
-                        >
-
-                        <p class="pseudonym-hint" id="pseudonym-hint">
-                            От 3 до 20 символов. Буквы, цифры и _
-                        </p>
-
-                        <button
-                            class="pseudonym-submit"
-                            id="pseudonym-submit"
-                            type="submit"
-                        >
-                            ${isEdit ? "Сохранить изменения" : "Продолжить"}
-                        </button>
-                    </form>
-                </div>
-            `;
-
-            document.body.appendChild(overlay);
+                            : "Введи свой псевдоним, под которым тебя будут знать в VISHERAL STORIES."}</p>
+                        <form id="pseudonym-form">
+                            <input class="pseudonym-input" id="pseudonym-input" type="text"
+                                maxlength="20" minlength="3" placeholder="Введите свой псевдоним"
+                                value="${currentNickname.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"
+                                autocomplete="nickname" required>
+                            <p class="pseudonym-hint" id="pseudonym-hint">От 3 до 20 символов. Буквы, цифры и _</p>
+                            <button class="pseudonym-submit" id="pseudonym-submit" type="submit">
+                                ${isEdit ? "Сохранить изменения" : "Продолжить"}
+                            </button>
+                        </form>
+                    </div>
+                `;
+                document.body.appendChild(overlay);
+            } else {
+                const earlyInput = overlay.querySelector("#pseudonym-input");
+                if (earlyInput && currentNickname) earlyInput.value = currentNickname;
+            }
 
             const form = overlay.querySelector("#pseudonym-form");
             const input = overlay.querySelector("#pseudonym-input");
