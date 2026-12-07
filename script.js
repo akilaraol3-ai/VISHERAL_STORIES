@@ -2848,8 +2848,8 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!chatRecordButton) return;
         const hasText = Boolean(chatMessageInput?.value.trim());
         chatRecordButton.classList.toggle("is-send-mode", hasText);
-        chatRecordButton.setAttribute("aria-label", hasText ? "Отправить сообщение" : (chatRecordMode === "voice" ? "Удерживай для записи голосового; нажми для видеосообщения" : "Удерживай для записи видеосообщения; нажми для голосового"));
-        chatRecordButton.title = hasText ? "Отправить сообщение" : (chatRecordMode === "voice" ? "Голосовое · нажми для видеосообщения" : "Видеосообщение · нажми для голосового");
+        chatRecordButton.setAttribute("aria-label", hasText ? "Отправить сообщение" : "Удерживай для голосового · нажми для видеокружка");
+        chatRecordButton.title = hasText ? "Отправить сообщение" : "Нажми — записать видеокружок · удерживай — голосовое";
     }
     chatMessageInput?.addEventListener("input", updateChatRecordMode);
     updateChatRecordMode();
@@ -2859,10 +2859,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (chatMessageInput?.value.trim()) {
                 event.preventDefault();
                 chatComposeForm?.requestSubmit();
-                return;
             }
-            chatRecordMode = chatRecordMode === "voice" ? "video" : "voice";
-            updateChatRecordMode();
         });
         chatRecordButton.addEventListener("pointerdown",function(event) {
             if (chatMessageInput?.value.trim()) return;
