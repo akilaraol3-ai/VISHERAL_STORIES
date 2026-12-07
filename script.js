@@ -343,10 +343,12 @@ document.addEventListener("DOMContentLoaded", function () {
         if (chatsLink) {
             event.preventDefault();
             event.stopImmediatePropagation();
-            if (currentUser) {
+            if (currentUser && ["owner", "admin", "actor"].includes(currentRole)) {
                 showChats();
-            } else {
+            } else if (!currentUser) {
                 showAuth("Не удалось восстановить игровой аккаунт. Обнови приложение через Telegram.");
+            } else {
+                updateChatNavVisibility();
             }
         }
     }, true);
@@ -1182,20 +1184,22 @@ document.addEventListener("DOMContentLoaded", function () {
             .maybeSingle();
         if (currentUser?.id !== checkedUserId) return false;
         if (!error && roleRecord?.role) currentRole = roleRecord.role;
-        // Любой вошедший игрок может открыть список своих игровых чатов.
-        // Доступ к конкретным комнатам по-прежнему ограничен членством и RLS.
+        // Чаты доступны только владельцу, администраторам и актёрам.
+        const allowed = ["owner", "admin", "actor"].includes(currentRole);
         const nav = document.getElementById("chats-nav-button");
-        if (nav) nav.style.display = "flex";
-        return true;
+        if (nav) nav.style.display = allowed ? "flex" : "none";
+        return allowed;
     }
 
     async function updateChatNavVisibility() {
         const chatsNavButton = document.getElementById("chats-nav-button");
         if (!chatsNavButton) return;
 
-        // Кнопка чатов доступна только по подтверждённой глобальной роли.
-        // Членство в отдельной комнате само по себе не открывает раздел игроку.
-        chatsNavButton.style.display = currentUser ? "flex" : "none";
+        // Обычные игроки не видят кнопку чатов.
+        chatsNavButton.style.display =
+            currentUser && ["owner", "admin", "actor"].includes(currentRole)
+                ? "flex"
+                : "none";
     }
 
     async function showChats() {
