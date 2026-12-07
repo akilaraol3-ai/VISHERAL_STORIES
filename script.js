@@ -487,19 +487,12 @@ document.addEventListener("DOMContentLoaded", function () {
         const chatsNavButton = document.getElementById("chats-nav-button");
         if (!chatsNavButton) return;
 
-        // Для владельца, администраторов и актёров доступ определяется уже загруженной ролью.
-        // Показываем кнопку сразу, не ожидая лишней проверки базы.
-        if (["owner", "admin", "actor"].includes(currentRole) && currentUser) {
-            chatsNavButton.style.display = "flex";
-            return;
-        }
-
-        const checkedUserId = currentUser?.id || null;
-        const allowed = await canUseChats();
-
-        // Не применяем результат старой проверки после смены аккаунта.
-        if ((currentUser?.id || null) !== checkedUserId) return;
-        chatsNavButton.style.display = allowed ? "flex" : "none";
+        // Кнопка чатов доступна только по подтверждённой глобальной роли.
+        // Членство в отдельной комнате само по себе не открывает раздел игроку.
+        chatsNavButton.style.display =
+            currentUser && ["owner", "admin", "actor"].includes(currentRole)
+                ? "flex"
+                : "none";
     }
 
     async function showChats() {
@@ -2543,15 +2536,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
-            const { data: sessionData } =
-                await supabaseClient.auth.getSession();
-
-            if (sessionData.session) {
-                await supabaseClient.auth.signOut({
-                    scope: "local"
-                });
-            }
-
+            // Telegram initData — источник идентификации для этого входа.
+            // Не выполняем лишний последовательный getSession/signOut перед
+            // серверной проверкой: это добавляло ещё один сетевой круг.
             const loginResult = await loginWithTelegram(initData);
             const user = loginResult.user;
             resolveEarlyPseudonymUser?.(user);
