@@ -1433,6 +1433,32 @@ document.addEventListener("DOMContentLoaded", function () {
         overlay.className = "chat-message-menu-overlay";
         const menu = document.createElement("div");
         menu.className = "chat-message-menu";
+        const reactionPicker = document.createElement("div");
+        reactionPicker.className = "chat-menu-reactions";
+        const availableReactions = isStaffAdminRoom()
+            ? (currentChatPermissions.allowed_reactions || [])
+            : ["❤️","😂","😡","😢","👍","🔥","🥰","👏"];
+        if (availableReactions.length) {
+            availableReactions.forEach(emoji => {
+                const reactionButton = document.createElement("button");
+                reactionButton.type = "button";
+                reactionButton.className = "chat-menu-reaction";
+                reactionButton.textContent = emoji;
+                reactionButton.disabled = !canReactInStaffRoom();
+                reactionButton.addEventListener("click", async function () {
+                    const { data: existing } = await supabaseClient.from("chat_message_reactions")
+                        .select("id").eq("message_id",item.id).eq("user_id",currentUser.id).eq("emoji",emoji).maybeSingle();
+                    const result = existing
+                        ? await supabaseClient.from("chat_message_reactions").delete().eq("id",existing.id)
+                        : await supabaseClient.from("chat_message_reactions").insert({message_id:item.id,user_id:currentUser.id,emoji});
+                    if (result.error) { console.warn("Не удалось изменить реакцию:",result.error); return; }
+                    closeMessageActionMenu();
+                    await loadChatMessages(currentChatRoomId);
+                });
+                reactionPicker.appendChild(reactionButton);
+            });
+            menu.appendChild(reactionPicker);
+        }
         const heading = document.createElement("div");
         heading.className = "chat-message-menu-heading";
         heading.textContent = "Действия с сообщением";
@@ -1461,7 +1487,7 @@ document.addEventListener("DOMContentLoaded", function () {
         addAction("Скопировать", function () {
             return copyChatMessage(item);
         }, "▢");
-        if (isStaffAdminRoom() && canPinInStaffRoom()) {
+        if (canPinInStaffRoom()) {
             addAction(item.pinned_at ? "Открепить сообщение" : "Закрепить сообщение", async function () {
                 const { error } = await supabaseClient.rpc("toggle_staff_chat_pin",{p_message_id:item.id});
                 if (error) { console.error(error); alert("Не удалось изменить закрепление сообщения."); return; }
@@ -1534,6 +1560,39 @@ document.addEventListener("DOMContentLoaded", function () {
         if (membersResult.error) console.warn(membersResult.error);
         if (reactionsResult.error) console.warn(reactionsResult.error);
         chatMessages.textContent = "";
+        let pinnedBanner = document.getElementById("chat-pinned-banner");
+        if (!pinnedBanner) {
+            pinnedBanner = document.createElement("button");
+            pinnedBanner.id = "chat-pinned-banner";
+            pinnedBanner.type = "button";
+            pinnedBanner.className = "chat-pinned-banner";
+            chatMessages.parentNode.insertBefore(pinnedBanner,chatMessages);
+        }
+        const { data: pinnedRows, error: pinnedError } = await supabaseClient.from("chat_messages")
+            .select("id,body,sender_id").eq("room_id",roomId).is("deleted_at",null)
+            .not("pinned_at","is",null).order("pinned_at",{ascending:false}).limit(1);
+        if (pinnedError) console.warn("Не удалось загрузить закреплённое сообщение:",pinnedError);
+        const topPinned = pinnedRows && pinnedRows[0];
+        if (topPinned) {
+            pinnedBanner.style.display = "flex";
+            pinnedBanner.textContent = "";
+            const mark = document.createElement("span"); mark.textContent = "📌";
+            const details = document.createElement("span"); details.className = "chat-pinned-banner-details";
+            const title = document.createElement("strong"); title.textContent = "Закреплённое сообщение";
+            const snippet = document.createElement("small"); snippet.textContent = topPinned.body || "Медиа-сообщение";
+            details.append(title,snippet); pinnedBanner.append(mark,details);
+            pinnedBanner.onclick = function() {
+                const target = chatMessages.querySelector('[data-message-id="' + topPinned.id + '"]');
+                if (target) {
+                    target.scrollIntoView({behavior:"smooth",block:"center"});
+                    target.classList.add("chat-message-highlight");
+                    setTimeout(() => target.classList.remove("chat-message-highlight"),1400);
+                }
+            };
+        } else {
+            pinnedBanner.style.display = "none";
+            pinnedBanner.onclick = null;
+        }
         const names = new Map((profilesResult.data || []).map(profile => [profile.id,profile.username || profile.pseudonym || "Участник"]));
         const memberMap = new Map((membersResult.data || []).map(member => [member.user_id,member]));
         const messagesById = new Map(data.map(item => [item.id,item]));
@@ -1572,30 +1631,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 bubble.appendChild(quote);
             }
             const body = document.createElement("p"); body.textContent = item.body; bubble.appendChild(body);
-            const availableReactions = isStaffAdminRoom()
-                ? (currentChatPermissions.allowed_reactions || [])
-                : ["❤️","😂","😡","😢","👍","🔥"];
-            if (availableReactions.length) {
-                const picker = document.createElement("div");
-                picker.className = "chat-message-reactions";
-                availableReactions.forEach(emoji => {
-                    const add = document.createElement("button");
-                    add.type = "button";
-                    add.className = "chat-message-reaction chat-message-reaction-add";
-                    add.textContent = emoji;
-                    add.disabled = !canReactInStaffRoom();
-                    add.addEventListener("click", async function () {
-                        const existing = reactions.find(reaction => reaction.message_id === item.id && reaction.user_id === currentUser.id && reaction.emoji === emoji);
-                        const result = existing
-                            ? await supabaseClient.from("chat_message_reactions").delete().eq("id",existing.id)
-                            : await supabaseClient.from("chat_message_reactions").insert({message_id:item.id,user_id:currentUser.id,emoji});
-                        if (result.error) { console.warn("Не удалось поставить реакцию:",result.error); return; }
-                        await loadChatMessages(roomId);
-                    });
-                    picker.appendChild(add);
-                });
-                bubble.appendChild(picker);
-            }
             const messageReactions = reactions.filter(reaction => reaction.message_id === item.id);
             if (messageReactions.length) {
                 const bar = document.createElement("div"); bar.className = "chat-message-reactions";
@@ -1626,14 +1661,26 @@ document.addEventListener("DOMContentLoaded", function () {
             bubble.appendChild(time);
             wrapper.dataset.messageId = item.id;
             if (!item.deleted_at) {
-                const showMenu = function(event) { if (event) {event.preventDefault();event.stopPropagation();} openMessageActionMenu(item,senderName); };
-                bubble.addEventListener("contextmenu",showMenu);
+                let touchStartX = null, touchStartY = null, swipeHandled = false;
                 bubble.addEventListener("pointerdown",function(event) {
                     if (event.pointerType === "mouse" && event.button !== 0) return;
-                    clearTimeout(messageLongPressTimer); messageLongPressTimer = setTimeout(() => showMenu(event),500);
+                    touchStartX = event.clientX; touchStartY = event.clientY; swipeHandled = false;
                 });
-                bubble.addEventListener("pointermove",function(event) { if (Math.abs(event.movementX || 0)+Math.abs(event.movementY || 0)>10) clearTimeout(messageLongPressTimer); });
-                ["pointerup","pointerleave","pointercancel"].forEach(name => bubble.addEventListener(name,() => clearTimeout(messageLongPressTimer)));
+                bubble.addEventListener("pointerup",function(event) {
+                    if (touchStartX === null) return;
+                    const dx = event.clientX - touchStartX, dy = event.clientY - touchStartY;
+                    if (dx < -55 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+                        swipeHandled = true; setChatReply(item,senderName);
+                        bubble.classList.add("chat-message-swipe-reply");
+                        setTimeout(() => bubble.classList.remove("chat-message-swipe-reply"),220);
+                    }
+                    touchStartX = null; touchStartY = null;
+                });
+                bubble.addEventListener("pointercancel",function(){ touchStartX = null; touchStartY = null; });
+                bubble.addEventListener("click",function(event) {
+                    if (swipeHandled) { event.preventDefault(); event.stopPropagation(); swipeHandled = false; return; }
+                    openMessageActionMenu(item,senderName);
+                });
             }
             wrapper.appendChild(bubble); chatMessages.appendChild(wrapper);
         });
