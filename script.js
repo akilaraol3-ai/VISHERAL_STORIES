@@ -111,7 +111,8 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("info-page-body").textContent = page.body || "Информация скоро появится.";
         const link = document.getElementById("info-page-link");
         if (link) {
-            const safeUrl = /^https?:\\/\\//i.test(page.link_url || "") ? page.link_url : "";
+            const rawUrl = String(page.link_url || "").trim();
+            const safeUrl = rawUrl.startsWith("https://") || rawUrl.startsWith("http://") ? rawUrl : "";
             link.href = safeUrl || "#";
             link.hidden = !safeUrl;
         }
@@ -186,6 +187,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (status) status.textContent = "Сохранено.";
         await loadInfoPages();
         await loadOwnerInfoEditor();
+        if (status) status.textContent = "Сохранено.";
     });
 
     const infoPageClose = document.getElementById("info-page-close");
