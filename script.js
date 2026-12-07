@@ -2144,7 +2144,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (avatar.firstChild) avatar.firstChild.textContent = username.charAt(0).toUpperCase() || "V";
             }
         }
-        loadCompletedStories();
+        if (currentRole === "user") loadCompletedStories();
     }
 
     async function loadOwnerPrivateTelegramData() {
