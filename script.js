@@ -25,9 +25,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 .maybeSingle();
             if (error) throw error;
             maintenanceOverlay.hidden = data?.maintenance_mode !== true;
+            const ownerFinish = document.getElementById("maintenance-owner-finish");
+            if (ownerFinish) ownerFinish.style.display =
+                data?.maintenance_mode === true && currentRole === "owner" ? "block" : "none";
             maintenanceFirstCheck = false;
         } catch (error) {
             console.warn("Не удалось проверить режим профилактики:", error);
+            const ownerFinish = document.getElementById("maintenance-owner-finish");
+            if (ownerFinish) ownerFinish.style.display = "none";
             if (maintenanceFirstCheck) {
                 maintenanceOverlay.hidden = true;
                 maintenanceFirstCheck = false;
@@ -2939,6 +2944,12 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     const maintenanceToggle = document.getElementById("owner-maintenance-toggle");
+    const maintenanceOwnerFinish = document.getElementById("maintenance-owner-finish");
+    if (maintenanceOwnerFinish) {
+        maintenanceOwnerFinish.addEventListener("click", function () {
+            if (currentRole === "owner" && maintenanceToggle) maintenanceToggle.click();
+        });
+    }
     if (maintenanceToggle) {
         maintenanceToggle.addEventListener("click", async function () {
             if (currentRole !== "owner" || !currentUser || maintenanceToggle.disabled) return;
@@ -2946,7 +2957,10 @@ document.addEventListener("DOMContentLoaded", function () {
             const action = wasActive ? "finish" : "start";
             maintenanceToggle.disabled = true;
             maintenanceToggle.textContent = wasActive ? "Завершаем…" : "Включаем…";
-            if (!wasActive && maintenanceOverlay) maintenanceOverlay.hidden = false;
+            if (!wasActive && maintenanceOverlay) {
+                maintenanceOverlay.hidden = false;
+                if (maintenanceOwnerFinish) maintenanceOwnerFinish.style.display = "block";
+            }
             try {
                 const { data, error } = await supabaseClient.functions.invoke("deployment-status", {
                     body: { action }
@@ -2954,6 +2968,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (error) throw error;
                 if (!data?.ok) throw new Error(data?.error || "Не удалось изменить режим профилактики");
                 if (maintenanceOverlay) maintenanceOverlay.hidden = !wasActive;
+                if (maintenanceOwnerFinish) maintenanceOwnerFinish.style.display = wasActive ? "none" : "block";
                 maintenanceToggle.dataset.active = wasActive ? "false" : "true";
                 maintenanceToggle.textContent = wasActive
                     ? "Начать профилактические работы"
