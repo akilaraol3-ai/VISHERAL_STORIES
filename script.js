@@ -2759,7 +2759,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (error) throw error;
 
                 updateProfileDisplay(data);
-                setProfileNicknameEditMode(false);
                 ownerUsersCache = ownerUsersCache.map(user =>
                     user.id === currentUser.id ? { ...user, avatar_url: avatarUrl } : user
                 );
