@@ -3350,3 +3350,41 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 }
 .actor-data-item strong, .profile-booking-item strong { display:block; margin-bottom:5px; }
 .actor-data-item small, .profile-booking-item small { color:var(--muted); line-height:1.5; }
+
+
+/* Экран профилактических работ */
+#maintenance-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 24px;
+    background: radial-gradient(ellipse at 50% 25%, #351528 0%, #170b13 55%, #0d080d 100%);
+    color: #f8eaf2;
+}
+#maintenance-overlay[hidden] { display: none !important; }
+.maintenance-card {
+    width: 100%;
+    max-width: 430px;
+    padding: 34px 25px;
+    box-sizing: border-box;
+    text-align: center;
+    border: 1px solid rgba(226,139,184,.3);
+    border-radius: 25px;
+    background: linear-gradient(145deg, rgba(80,35,61,.78), rgba(25,12,22,.96));
+    box-shadow: 0 20px 65px rgba(0,0,0,.4);
+}
+.maintenance-mark { margin-bottom: 20px; color: #e99bc2; font-size: 38px; }
+.maintenance-card h1 { margin: 0 0 14px; font-size: 24px; line-height: 1.25; }
+.maintenance-card p { margin: 0 0 25px; color: #e3c7d6; font-size: 15px; line-height: 1.6; }
+.maintenance-card small { display:block; margin-top:22px; color:#c9aabb; font-size:12px; line-height:1.6; }
+.maintenance-spinner {
+    width: 32px; height: 32px; margin: 0 auto;
+    border: 3px solid rgba(233,155,194,.22);
+    border-top-color: #e99bc2; border-radius: 50%;
+    animation: maintenance-spin .85s linear infinite;
+}
+@keyframes maintenance-spin { to { transform: rotate(360deg); } }
