@@ -3658,3 +3658,50 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 .schedule-delete-day{font-size:9px;color:var(--muted)}
 .owner-calendar-day{margin-bottom:0}
 @media(max-width:380px){.schedule-day-row{grid-template-columns:55px minmax(0,1fr);padding:8px}.schedule-slot-pill{padding:6px 7px;gap:4px}}
+
+
+/* Полноширинная информационная полоса под шапкой */
+#app-topbar {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    box-sizing: border-box;
+}
+#home-info-nav {
+    display: block;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+#home-info-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: 100%;
+    min-height: 48px;
+    margin: 0;
+    overflow: hidden;
+    border-top: 0;
+    border-radius: 0 0 12px 12px;
+}
+#home-info-grid .home-info-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    width: 100%;
+    min-height: 48px;
+    padding: 5px 3px;
+    box-sizing: border-box;
+    text-align: center;
+}
+#home-info-grid .home-info-tile strong {
+    display: block;
+    width: 100%;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 390px) {
+    #home-info-grid .home-info-tile strong { font-size: 8px; }
+}
