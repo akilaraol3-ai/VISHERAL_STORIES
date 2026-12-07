@@ -250,7 +250,7 @@ document.addEventListener("DOMContentLoaded", function () {
             ? "Полный доступ владельца платформы."
             : "Панель администратора: доступны все основные разделы, кроме настроек приложения.";
         if (settingsCard) settingsCard.style.display = isOwner ? "" : "none";
-        const { count, error } = await supabaseClient.from("profiles").select("id", { count: "exact", head: true });
+        const { count, error } = await supabaseClient.from("profiles").select("id", { count: "exact", head: true }).eq("is_active", true);
         if (!error) {
             const countElement = document.getElementById("owner-users-count");
             if (countElement) countElement.textContent = "(" + Number(count || 0) + ")";
@@ -1928,7 +1928,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const [profileResult, roleResult] = await Promise.all([
             supabaseClient
                 .from("profiles")
-                .select("username, avatar_url, is_blocked, role")
+                .select("username, avatar_url, is_blocked, role, is_active")
                 .eq("id", user.id)
                 .maybeSingle(),
             supabaseClient
@@ -1948,6 +1948,9 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         if (profile.is_blocked === true) {
             throw new Error("Этот аккаунт заблокирован. Доступ к приложению закрыт.");
+        }
+        if (profile.is_active === false) {
+            throw new Error("Игровой аккаунт неактивен. Открой приложение через Telegram, чтобы зарегистрироваться снова.");
         }
 
         const { data: roleRecord, error: roleError } = roleResult;
@@ -1969,13 +1972,15 @@ document.addEventListener("DOMContentLoaded", function () {
                 table: "profiles",
                 filter: "id=eq." + user.id
             }, async payload => {
-                if (payload.new?.is_blocked === true) {
+                if (payload.new?.is_blocked === true || payload.new?.is_active === false) {
                     blockedSignOutInProgress = true;
                     await supabaseClient.auth.signOut({ scope: "local" });
                     currentUser = null;
                     currentRole = "user";
                     updateChatNavVisibility();
-                    showAuth("Этот аккаунт заблокирован. Доступ к приложению закрыт.");
+                    showAuth(payload.new?.is_blocked === true
+                        ? "Этот аккаунт заблокирован. Доступ к приложению закрыт."
+                        : "Игровой аккаунт завершён. Открой приложение через Telegram, чтобы войти снова.");
                 }
             })
             .subscribe();
@@ -2716,19 +2721,18 @@ document.addEventListener("DOMContentLoaded", function () {
     if (profileLogoutButton) profileLogoutButton.addEventListener("click", async function () {
         if (!currentUser) return;
         const confirmed = await showAppConfirm("Выйти из игрового аккаунта?",
-            "Псевдоним будет сброшен, и при следующем входе приложение попросит придумать новый. Telegram-привязка, роль, аватар, бронирования и отзывы останутся сохранены. История прохождений сохранится, если она уже записана в бронированиях.",
-            "Выйти и сменить псевдоним");
+            "Аккаунт станет неактивным и исчезнет из списка пользователей. Профиль, аватар, бронирования, отзывы и история сохранятся; псевдоним можно будет выбрать заново. Если у тебя роль администратора или актёра, при следующем входе ты вернёшься как игрок. Владелец всегда сохранит свою роль и доступ.",
+            "Выйти из аккаунта");
         if (!confirmed) return;
         profileLogoutButton.disabled = true;
         try {
-            const { error } = await supabaseClient.from("profiles")
-                .update({ username: null, pseudonym: null }).eq("id", currentUser.id);
+            const { error } = await supabaseClient.rpc("exit_game_account");
             if (error) throw error;
             await supabaseClient.auth.signOut({ scope: "local" });
             window.location.reload();
         } catch (error) {
             console.error("Ошибка выхода из игрового аккаунта:", error);
-            showAppNotice("Не удалось сбросить псевдоним. Данные аккаунта не изменены.");
+            showAppNotice("Не удалось завершить игровой аккаунт. Данные не изменены. Попробуй ещё раз.");
             profileLogoutButton.disabled = false;
         }
     });
