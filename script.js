@@ -1381,7 +1381,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const title = document.createElement("strong");
         title.textContent = "Ответ для " + senderName;
         const snippet = document.createElement("span");
-        snippet.textContent = item.deleted_at ? "Сообщение удалено" : item.body;
+        snippet.textContent = item.deleted_at ? "Сообщение удалено" : getChatMessagePreview(item.body);
         details.append(title, snippet);
         const cancel = document.createElement("button");
         cancel.type = "button";
@@ -1579,7 +1579,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const mark = document.createElement("span"); mark.textContent = "📌";
             const details = document.createElement("span"); details.className = "chat-pinned-banner-details";
             const title = document.createElement("strong"); title.textContent = "Закреплённое сообщение";
-            const snippet = document.createElement("small"); snippet.textContent = topPinned.body || "Медиа-сообщение";
+            const snippet = document.createElement("small"); snippet.textContent = getChatMessagePreview(topPinned.body) || "Медиа-сообщение";
             details.append(title,snippet); pinnedBanner.append(mark,details);
             pinnedBanner.onclick = function() {
                 const target = chatMessages.querySelector('[data-message-id="' + topPinned.id + '"]');
@@ -1622,7 +1622,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 const replied = messagesById.get(item.reply_to);
                 const quote = document.createElement("div"); quote.className = "chat-message-quote";
                 const quoteName = document.createElement("strong"); quoteName.textContent = replied ? (names.get(replied.sender_id) || "Участник") : "Ответ на сообщение";
-                const quoteText = document.createElement("span"); quoteText.textContent = !replied || replied.deleted_at ? "Сообщение удалено" : replied.body;
+                const quoteText = document.createElement("span"); quoteText.textContent = !replied || replied.deleted_at ? "Сообщение удалено" : getChatMessagePreview(replied.body);
                 quote.append(quoteName,quoteText);
                 if (replied) quote.addEventListener("click",function () {
                     const target = chatMessages.querySelector('[data-message-id="' + item.reply_to + '"]');
@@ -1630,7 +1630,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 });
                 bubble.appendChild(quote);
             }
-            const body = document.createElement("p"); body.textContent = item.body; bubble.appendChild(body);
+            if (!renderChatMediaMessage(item.body,bubble)) {
+                const body = document.createElement("p"); body.textContent = item.body; bubble.appendChild(body);
+            }
             const messageReactions = reactions.filter(reaction => reaction.message_id === item.id);
             if (messageReactions.length) {
                 const bar = document.createElement("div"); bar.className = "chat-message-reactions";
@@ -2502,6 +2504,148 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 
+
+    // Медиа в игровых чатах: вложения хранятся в приватном Storage,
+    // а в сообщении сохраняется только метадата и путь к файлу.
+    const CHAT_MEDIA_MARKER = "__VSH_MEDIA__:";
+    const chatAttachButton = document.getElementById("chat-attach-button");
+    const chatAttachMenu = document.getElementById("chat-attach-menu");
+    const chatRecordingStatus = document.getElementById("chat-recording-status");
+    const chatRecordingStop = document.getElementById("chat-recording-stop");
+    let chatMediaRecorder = null;
+    let chatMediaStream = null;
+    let chatMediaChunks = [];
+
+    function canSendChatMedia(kind) {
+        if (!currentUser || !currentChatRoomId) return false;
+        if (!isStaffAdminRoom()) return true;
+        if (kind === "photo" || kind === "video") return currentChatPermissions.media_photo_video !== false;
+        if (kind === "voice") return currentChatPermissions.media_voice !== false;
+        if (kind === "video-note") return currentChatPermissions.media_photo_video !== false && currentChatPermissions.media_video_note !== false;
+        if (kind === "music") return currentChatPermissions.media_music !== false;
+        return currentChatPermissions.media_files !== false;
+    }
+
+    function getChatMediaPayload(body) {
+        if (typeof body !== "string" || !body.startsWith(CHAT_MEDIA_MARKER)) return null;
+        try { return JSON.parse(body.slice(CHAT_MEDIA_MARKER.length)); } catch (_) { return null; }
+    }
+
+    function getChatMessagePreview(body) {
+        const media = getChatMediaPayload(body);
+        if (!media) return body || "";
+        const labels = {photo:"Фото",video:"Видео",voice:"Голосовое сообщение","video-note":"Видеосообщение",music:"Музыка",file:"Файл"};
+        return labels[media.kind] || "Вложение";
+    }
+
+    async function uploadChatAttachment(file, kind) {
+        if (!file || !currentUser || !currentChatRoomId) return;
+        if (!canSendChatMedia(kind)) { alert("Отправка этого типа медиа запрещена настройками чата."); return; }
+        if (file.size > 50 * 1024 * 1024) { alert("Максимальный размер файла — 50 МБ."); return; }
+        const mime = file.type || "application/octet-stream";
+        const safeName = (file.name || (kind + ".bin")).replace(/[^a-zA-Z0-9._-]/g,"_").slice(-90);
+        const prefix = kind === "video-note" ? "video-note-" : kind + "-";
+        const path = currentChatRoomId + "/" + currentUser.id + "/" + prefix + Date.now() + "-" + safeName;
+        const sendButton = chatComposeForm?.querySelector("button[type='submit']");
+        if (sendButton) sendButton.disabled = true;
+        try {
+            const { error: uploadError } = await supabaseClient.storage.from("chat-media").upload(path,file,{contentType:mime,upsert:false});
+            if (uploadError) throw uploadError;
+            const payload = {kind:kind,path:path,name:file.name || safeName,mime:mime,size:file.size};
+            const { error } = await supabaseClient.from("chat_messages").insert({
+                room_id:currentChatRoomId,sender_id:currentUser.id,
+                body:CHAT_MEDIA_MARKER + JSON.stringify(payload),
+                reply_to:pendingChatReply ? pendingChatReply.id : null
+            });
+            if (error) throw error;
+            clearChatReply();
+            if (chatAttachMenu) chatAttachMenu.hidden = true;
+            await loadChatMessages(currentChatRoomId);
+        } catch (error) {
+            console.error("Не удалось отправить медиа:",error);
+            alert("Не удалось отправить файл. Проверь формат, размер и права чата.");
+        } finally {
+            if (sendButton) sendButton.disabled = false;
+        }
+    }
+
+    function renderChatMediaMessage(body,bubble) {
+        const media = getChatMediaPayload(body);
+        if (!media || !media.path) return false;
+        const container = document.createElement("div");
+        container.className = "chat-media-content";
+        const loading = document.createElement("span"); loading.textContent = "Загружаем вложение…";
+        container.appendChild(loading); bubble.appendChild(container);
+        supabaseClient.storage.from("chat-media").createSignedUrl(media.path,3600).then(({data,error}) => {
+            container.textContent = "";
+            if (error || !data?.signedUrl) { container.textContent = "Вложение недоступно"; return; }
+            const url = data.signedUrl;
+            if (media.kind === "photo") {
+                const img = document.createElement("img"); img.src = url; img.alt = media.name || "Фото"; img.loading = "lazy"; container.appendChild(img);
+            } else if (media.kind === "video" || media.kind === "video-note") {
+                const video = document.createElement("video"); video.src = url; video.controls = true; video.playsInline = true; container.appendChild(video);
+            } else if (media.kind === "voice" || media.kind === "music") {
+                const audio = document.createElement("audio"); audio.src = url; audio.controls = true; container.appendChild(audio);
+                const name = document.createElement("div"); name.className = "chat-media-file-name"; name.textContent = media.kind === "voice" ? "Голосовое сообщение" : (media.name || "Аудиофайл"); container.appendChild(name);
+            } else {
+                const link = document.createElement("a"); link.className = "chat-media-file"; link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer";
+                const icon = document.createElement("span"); icon.textContent = "📎";
+                const name = document.createElement("span"); name.className = "chat-media-file-name"; name.textContent = media.name || "Скачать файл";
+                link.append(icon,name); container.appendChild(link);
+            }
+        }).catch(error => { console.warn("Не удалось получить ссылку на медиа:",error); container.textContent = "Вложение недоступно"; });
+        return true;
+    }
+
+    if (chatAttachButton && chatAttachMenu) {
+        chatAttachButton.addEventListener("click",function(){ chatAttachMenu.hidden = !chatAttachMenu.hidden; });
+        chatAttachMenu.addEventListener("click",function(event){
+            const button = event.target.closest("[data-chat-attach]");
+            if (!button) return;
+            const kind = button.dataset.chatAttach;
+            const inputIds = {photo:"chat-photo-video-input","video-note":"chat-video-note-input",music:"chat-music-input",file:"chat-file-input"};
+            if (kind === "voice") { startChatVoiceRecording(); return; }
+            const input = document.getElementById(inputIds[kind] || "");
+            if (input) input.click();
+        });
+    }
+    [
+        ["chat-photo-video-input",file => uploadChatAttachment(file,file.type.startsWith("video/") ? "video" : "photo")],
+        ["chat-video-note-input",file => uploadChatAttachment(file,"video-note")],
+        ["chat-music-input",file => uploadChatAttachment(file,"music")],
+        ["chat-file-input",file => uploadChatAttachment(file,"file")]
+    ].forEach(([id,handler]) => {
+        const input = document.getElementById(id);
+        if (input) input.addEventListener("change",function(){ const file=input.files?.[0]; if(file) handler(file); input.value=""; });
+    });
+
+    async function startChatVoiceRecording() {
+        if (!canSendChatMedia("voice")) { alert("Голосовые сообщения запрещены настройками чата."); return; }
+        if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { alert("Запись голосовых не поддерживается этим браузером. Можно прикрепить аудиофайл через «Музыка»."); return; }
+        if (chatMediaRecorder && chatMediaRecorder.state === "recording") { chatMediaRecorder.stop(); return; }
+        try {
+            chatMediaStream = await navigator.mediaDevices.getUserMedia({audio:true});
+            chatMediaChunks = [];
+            const mimeType = ["audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus"].find(type => MediaRecorder.isTypeSupported(type));
+            chatMediaRecorder = new MediaRecorder(chatMediaStream,mimeType ? {mimeType} : undefined);
+            chatMediaRecorder.ondataavailable = event => { if(event.data?.size) chatMediaChunks.push(event.data); };
+            chatMediaRecorder.onstop = async function(){
+                chatMediaStream?.getTracks().forEach(track => track.stop()); chatMediaStream = null;
+                if (chatRecordingStatus) chatRecordingStatus.hidden = true;
+                const type = chatMediaRecorder?.mimeType || "audio/webm";
+                const blob = new Blob(chatMediaChunks,{type});
+                if (blob.size) await uploadChatAttachment(new File([blob],"voice-"+Date.now()+".webm",{type}),"voice");
+                chatMediaChunks = [];
+            };
+            chatMediaRecorder.start();
+            if (chatAttachMenu) chatAttachMenu.hidden = true;
+            if (chatRecordingStatus) chatRecordingStatus.hidden = false;
+        } catch(error) {
+            console.error("Не удалось начать запись:",error);
+            alert("Не удалось включить микрофон. Разреши доступ к микрофону и попробуй снова.");
+        }
+    }
+    if (chatRecordingStop) chatRecordingStop.addEventListener("click",function(){ if(chatMediaRecorder?.state==="recording") chatMediaRecorder.stop(); });
 
     const chatComposeForm = document.getElementById("chat-compose-form");
     if (chatComposeForm) {
