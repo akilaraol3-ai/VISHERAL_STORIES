@@ -602,7 +602,8 @@ document.addEventListener("DOMContentLoaded", function () {
         createOption.value = ""; createOption.textContent = "＋ Новая история"; select.appendChild(createOption);
         ownerStoriesCache.forEach(story => {
             const option = document.createElement("option");
-            option.value = story.id; option.textContent = story.title; select.appendChild(option);
+            const statusLabel = story.status === "published" ? "Опубликована" : story.status === "archived" ? "На паузе" : "Черновик";
+            option.value = story.id; option.textContent = story.title + " · " + statusLabel; select.appendChild(option);
         });
         fillOwnerStoryEditor();
     }
@@ -645,7 +646,7 @@ document.addEventListener("DOMContentLoaded", function () {
             : await supabaseClient.from("stories").insert({...payload,sort_order:ownerStoriesCache.length+1}).select("id").single();
         ownerStorySave.disabled = false;
         if (result.error || !result.data) { console.error("Ошибка сохранения истории:",result.error); message.textContent = result.error?.message || "Не удалось сохранить."; return; }
-        message.textContent = status === "published" ? "Сохранено и опубликовано в каталоге." : "Черновик сохранён.";
+        message.textContent = status === "published" ? "История сохранена и опубликована в каталоге." : status === "archived" ? "История сохранена и поставлена на паузу. В каталоге её не видно." : "Черновик сохранён. В каталоге его не видно.";
         await loadOwnerStories();
         ownerStorySelect.value = result.data.id;
         fillOwnerStoryEditor();
