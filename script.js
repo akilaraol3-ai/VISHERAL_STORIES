@@ -291,6 +291,47 @@ document.addEventListener("DOMContentLoaded", function () {
             const countElement = document.getElementById("owner-users-count");
             if (countElement) countElement.textContent = "(" + Number(count || 0) + ")";
         }
+        if (isOwner) loadOwnerDashboardStats();
+    }
+
+    async function loadOwnerDashboardStats() {
+        const updated = document.getElementById("owner-stats-updated");
+        const refresh = document.getElementById("owner-stats-refresh");
+        if (!currentUser || currentRole !== "owner") return;
+        if (refresh) refresh.disabled = true;
+        if (updated) updated.textContent = "Обновляем показатели…";
+        const { data, error } = await supabaseClient.rpc("get_owner_dashboard_stats");
+        if (refresh) refresh.disabled = false;
+        if (error || !data) {
+            console.error("Не удалось загрузить статистику владельца:", error);
+            if (updated) updated.textContent = "Не удалось загрузить статистику. Нажми «Обновить».";
+            return;
+        }
+        const values = {
+            "owner-stat-registered": data.registered_total,
+            "owner-stat-active": data.active_users,
+            "owner-stat-daily": data.active_24h,
+            "owner-stat-daily-percent": Number(data.active_24h_percent || 0).toLocaleString("ru-RU") + "%",
+            "owner-stat-weekly": data.active_7d,
+            "owner-stat-new-week": data.new_users_7d,
+            "owner-stat-new-month": data.new_users_30d,
+            "owner-stat-bookings": data.bookings_total,
+            "owner-stat-bookings-today": data.bookings_today,
+            "owner-stat-pending": data.bookings_pending,
+            "owner-stat-confirmed": data.bookings_confirmed,
+            "owner-stat-completed": data.bookings_completed,
+            "owner-stat-cancelled": data.bookings_cancelled,
+            "owner-stat-upcoming": data.upcoming_sessions,
+            "owner-stat-stories": data.stories_published,
+            "owner-stat-actors": data.actors_active,
+            "owner-stat-reviews": data.reviews_total,
+            "owner-stat-rating": Number(data.reviews_average || 0).toLocaleString("ru-RU", {minimumFractionDigits:1, maximumFractionDigits:1})
+        };
+        Object.entries(values).forEach(([id, value]) => {
+            const node = document.getElementById(id);
+            if (node) node.textContent = String(value ?? 0);
+        });
+        if (updated) updated.textContent = "Обновлено: " + new Date().toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"});
     }
 
     function showActorPanel() {
@@ -2187,7 +2228,10 @@ document.addEventListener("DOMContentLoaded", function () {
             roleBadge.dataset.role = currentRole;
         }
 
-        const ownerPanelButton = document.getElementById("owner-panel-button");
+        const ownerStatsRefresh = document.getElementById("owner-stats-refresh");
+    if (ownerStatsRefresh) ownerStatsRefresh.addEventListener("click", loadOwnerDashboardStats);
+
+    const ownerPanelButton = document.getElementById("owner-panel-button");
         if (ownerPanelButton) {
             const panelRoles = ["owner", "admin", "actor"];
             ownerPanelButton.style.display = panelRoles.includes(currentRole) ? "flex" : "none";
