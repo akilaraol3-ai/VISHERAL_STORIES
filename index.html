@@ -82,7 +82,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261207-36">
+    <link rel="stylesheet" href="style.css?v=20261207-37">
 </head>
 
 <body>
@@ -200,6 +200,7 @@
                 <p class="welcome-text">
                     Выбери удобное время для своего приключения.
                 </p>
+                <div class="schedule-legend"><span><i class="schedule-legend-free"></i> Свободно</span><span><i class="schedule-legend-busy"></i> Занято</span></div>
                 <div class="schedule-list">
                     <p class="welcome-text">Загружаем доступные игровые сеансы…</p>
                 </div>
@@ -432,8 +433,9 @@
                 <input id="owner-slot-capacity" class="owner-users-search" type="number" min="1" max="50" value="1" required>
                 <button class="owner-maintenance-button" type="submit">Добавить время в расписание</button>
             </form>
-            <h3 class="owner-operations-subtitle">Ближайшие сеансы</h3>
-            <div id="owner-slots-list" class="actor-data-list">Загружаем…</div>
+            <h3 class="owner-operations-subtitle">Календарь расписания</h3>
+            <div class="schedule-legend"><span><i class="schedule-legend-free"></i> Свободно</span><span><i class="schedule-legend-busy"></i> Занято</span></div>
+            <div id="owner-slots-list" class="owner-calendar">Загружаем…</div>
             <h3 class="owner-operations-subtitle">Заявки игроков и назначение актёров</h3>
             <div id="owner-bookings-list" class="actor-data-list">Загружаем…</div>
         </section>
@@ -700,6 +702,6 @@
 
         <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="script.js?v=20261207-45" defer></script>
+    <script src="script.js?v=20261207-46" defer></script>
 </body>
 </html>
