@@ -2542,7 +2542,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!file || !currentUser || !currentChatRoomId) return;
         if (!canSendChatMedia(kind)) { alert("Отправка этого типа медиа запрещена настройками чата."); return; }
         if (file.size > 50 * 1024 * 1024) { alert("Максимальный размер файла — 50 МБ."); return; }
-        const mime = file.type || "application/octet-stream";
+        const mime = (file.type || "application/octet-stream").split(";")[0].trim().toLowerCase();
         const safeName = (file.name || (kind + ".bin")).replace(/[^a-zA-Z0-9._-]/g,"_").slice(-90);
         const prefix = kind === "video-note" ? "video-note-" : kind + "-";
         const path = currentChatRoomId + "/" + currentUser.id + "/" + prefix + Date.now() + "-" + safeName;
