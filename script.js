@@ -2445,13 +2445,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
             let profile = await loadUserData(user);
 
-            // Для нового пользователя показываем окно псевдонима.
+            // Убираем экран проверки авторизации ДО показа обязательного окна псевдонима.
+            // Иначе auth-overlay перекрывает pseudonym-overlay, и приветствие не видно при входе.
+            hideAuth();
+
+            // Для нового пользователя и после выхода из игрового аккаунта сразу запрашиваем псевдоним.
             profile = await ensurePseudonym(user, initData, profile);
 
             // Обновляем имя в профиле после сохранения.
             updateProfileDisplay(profile);
 
-            hideAuth();
             showHome();
             updateChatNavVisibility();
 
