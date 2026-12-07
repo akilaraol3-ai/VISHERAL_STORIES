@@ -3476,3 +3476,6 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 .owner-operations-card .actor-data-item { padding:13px; border:1px solid var(--border); border-radius:13px; background:rgba(255,255,255,.025); }
 .owner-operations-card .actor-data-item button { margin:8px 6px 0 0; padding:8px 11px; border:1px solid var(--border); border-radius:9px; background:rgba(255,255,255,.06); color:var(--text); font:inherit; font-size:11px; }
 .owner-operations-card .actor-data-item button:disabled { opacity:.5; }
+
+.actor-assignment-controls { display:flex; flex-direction:column; gap:7px; width:100%; margin-top:10px; }
+.actor-assignment-controls select,.actor-assignment-controls input { width:100%; box-sizing:border-box; }
