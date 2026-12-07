@@ -2682,15 +2682,15 @@ document.addEventListener("DOMContentLoaded", function () {
             const button = event.target.closest("[data-chat-attach]");
             if (!button) return;
             const kind = button.dataset.chatAttach;
-            const inputIds = {photo:"chat-photo-video-input","video-note":"chat-video-note-input",music:"chat-music-input",file:"chat-file-input"};
+            const inputIds = {photo:"chat-photo-video-input",music:"chat-music-input",file:"chat-file-input"};
             if (kind === "voice") { startChatVoiceRecording(); return; }
+            if (kind === "video-note") { startChatVideoNoteRecording(); return; }
             const input = document.getElementById(inputIds[kind] || "");
             if (input) input.click();
         });
     }
     [
         ["chat-photo-video-input",file => uploadChatAttachment(file,file.type.startsWith("video/") ? "video" : "photo")],
-        ["chat-video-note-input",file => uploadChatAttachment(file,"video-note")],
         ["chat-music-input",file => uploadChatAttachment(file,"music")],
         ["chat-file-input",file => uploadChatAttachment(file,"file")]
     ].forEach(([id,handler]) => {
@@ -2724,6 +2724,79 @@ document.addEventListener("DOMContentLoaded", function () {
             alert("Не удалось включить микрофон. Разреши доступ к микрофону и попробуй снова.");
         }
     }
+    let chatVideoNoteStream = null;
+    let chatVideoNotePreview = document.getElementById("chat-video-note-preview");
+    const chatVideoNoteStatus = document.getElementById("chat-video-note-status");
+    const chatVideoNoteStop = document.getElementById("chat-video-note-stop");
+    const chatVideoNoteCancel = document.getElementById("chat-video-note-cancel");
+
+    async function startChatVideoNoteRecording() {
+        if (!canSendChatMedia("video-note")) { alert("Видеосообщения запрещены настройками чата."); return; }
+        if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+            alert("Запись видеосообщений недоступна в этом браузере. Проверь разрешение камеры в Telegram или браузере.");
+            return;
+        }
+        if (chatMediaRecorder && chatMediaRecorder.state !== "inactive") return;
+        try {
+            chatVideoNoteStream = await navigator.mediaDevices.getUserMedia({
+                audio: true,
+                video: { facingMode: { ideal: "user" }, width: { ideal: 480 }, height: { ideal: 480 }, aspectRatio: { ideal: 1 } }
+            });
+            if (chatVideoNotePreview) {
+                chatVideoNotePreview.srcObject = chatVideoNoteStream;
+                await chatVideoNotePreview.play().catch(()=>{});
+            }
+            const mimeType = ["video/webm;codecs=vp8,opus","video/webm;codecs=vp9,opus","video/webm"].find(type => MediaRecorder.isTypeSupported(type));
+            chatMediaChunks = [];
+            chatMediaRecorder = new MediaRecorder(chatVideoNoteStream,mimeType ? {mimeType} : undefined);
+            chatMediaRecorder.ondataavailable = event => { if (event.data?.size) chatMediaChunks.push(event.data); };
+            chatMediaRecorder.onstop = async function() {
+                chatVideoNoteStream?.getTracks().forEach(track => track.stop());
+                chatVideoNoteStream = null;
+                if (chatVideoNotePreview) chatVideoNotePreview.srcObject = null;
+                if (chatVideoNoteStatus) chatVideoNoteStatus.hidden = true;
+                const type = chatMediaRecorder?.mimeType || "video/webm";
+                const blob = new Blob(chatMediaChunks,{type});
+                const roomId = currentChatRoomId;
+                if (blob.size && roomId) {
+                    const ext = type.includes("mp4") ? "mp4" : "webm";
+                    await uploadChatAttachment(new File([blob],"video-note-"+Date.now()+"."+ext,{type}),"video-note");
+                }
+                chatMediaChunks = [];
+            };
+            chatMediaRecorder.start(250);
+            if (chatAttachMenu) chatAttachMenu.hidden = true;
+            if (chatVideoNoteStatus) chatVideoNoteStatus.hidden = false;
+        } catch(error) {
+            console.error("Не удалось начать видеосообщение:",error);
+            chatVideoNoteStream?.getTracks().forEach(track=>track.stop());
+            chatVideoNoteStream = null;
+            if (chatVideoNotePreview) chatVideoNotePreview.srcObject = null;
+            if (chatVideoNoteStatus) chatVideoNoteStatus.hidden = true;
+            alert("Не удалось включить камеру или микрофон. Разреши доступ и попробуй снова.");
+        }
+    }
+
+    if (chatVideoNoteStop) chatVideoNoteStop.addEventListener("click",function() {
+        if (chatMediaRecorder?.state === "recording") chatMediaRecorder.stop();
+    });
+    if (chatVideoNoteCancel) chatVideoNoteCancel.addEventListener("click",function() {
+        if (chatMediaRecorder && chatMediaRecorder.state !== "inactive") {
+            chatMediaRecorder.onstop = () => {
+                chatVideoNoteStream?.getTracks().forEach(track=>track.stop());
+                chatVideoNoteStream = null;
+                if (chatVideoNotePreview) chatVideoNotePreview.srcObject = null;
+                chatMediaChunks = [];
+            };
+            chatMediaRecorder.stop();
+        } else {
+            chatVideoNoteStream?.getTracks().forEach(track=>track.stop());
+            chatVideoNoteStream = null;
+            if (chatVideoNotePreview) chatVideoNotePreview.srcObject = null;
+        }
+        if (chatVideoNoteStatus) chatVideoNoteStatus.hidden = true;
+    });
+
     if (chatRecordingStop) chatRecordingStop.addEventListener("click",function(){ if(chatMediaRecorder?.state==="recording") chatMediaRecorder.stop(); });
     const chatRecordingCancel = document.getElementById("chat-recording-cancel");
     if (chatRecordingCancel) chatRecordingCancel.addEventListener("click",function(){
