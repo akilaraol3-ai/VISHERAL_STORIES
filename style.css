@@ -3629,3 +3629,32 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 .chat-media-content audio{display:block;width:min(70vw,300px);max-width:100%;margin-top:7px}
 .chat-media-file{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid var(--border);border-radius:10px;color:var(--text);text-decoration:none}
 .chat-media-file-name{overflow-wrap:anywhere;font-size:12px}
+
+
+/* Расписание: единая недельная панель по дням */
+.schedule-legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0;color:var(--muted);font-size:10px}
+.schedule-legend span{display:flex;align-items:center;gap:6px}
+.schedule-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.schedule-legend-free{background:#55bd83}.schedule-legend-busy{background:#d76b78}
+.schedule-list,.owner-calendar{display:flex;flex-direction:column;gap:7px;width:100%}
+.schedule-day-row,.owner-calendar-day{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--border);border-radius:11px;background:var(--surface)}
+.schedule-day-row{display:grid;grid-template-columns:68px minmax(0,1fr);gap:9px;align-items:center}
+.schedule-day-label{display:flex;flex-direction:column;gap:3px}
+.schedule-day-label strong,.owner-calendar-day-head strong{font-size:12px;text-transform:capitalize}
+.schedule-day-label span{font-size:10px;color:var(--muted)}
+.schedule-day-times,.owner-calendar-times{display:flex;flex-wrap:wrap;gap:7px;min-width:0}
+.schedule-slot-pill,.owner-calendar-slot{display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid transparent;border-radius:8px;font:inherit}
+.schedule-slot-pill{cursor:pointer}
+.schedule-slot-pill strong,.owner-calendar-slot strong{font-size:11px}
+.schedule-slot-pill small,.owner-calendar-slot small{font-size:9px}
+.schedule-slot-pill.is-free,.owner-calendar-slot.is-free{background:rgba(85,189,131,.13);border-color:rgba(85,189,131,.35);color:#79d6a0}
+.schedule-slot-pill.is-busy,.owner-calendar-slot.is-busy{background:rgba(215,107,120,.13);border-color:rgba(215,107,120,.35);color:#e58c98}
+.schedule-slot-pill:disabled{cursor:not-allowed;opacity:.85}
+.schedule-no-times{align-self:center;color:var(--muted);font-size:10px}
+.owner-calendar-day-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.owner-calendar-slot{position:relative;padding-right:30px}
+.owner-calendar-slot button,.schedule-delete-day{border:0;border-radius:7px;background:rgba(255,255,255,.08);color:var(--text);padding:4px 7px;font-size:11px}
+.owner-calendar-slot button{position:absolute;right:3px;top:3px}
+.schedule-delete-day{font-size:9px;color:var(--muted)}
+.owner-calendar-day{margin-bottom:0}
+@media(max-width:380px){.schedule-day-row{grid-template-columns:55px minmax(0,1fr);padding:8px}.schedule-slot-pill{padding:6px 7px;gap:4px}}
