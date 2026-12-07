@@ -519,6 +519,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     let ownerStoriesCache = [];
+    let ownerActorsCache = [];
     async function loadOwnerOperations() {
         if (!currentUser || !["owner","admin"].includes(currentRole)) return;
         const storiesPanel = document.getElementById("owner-stories-manager");
@@ -526,6 +527,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (storiesPanel) storiesPanel.style.display = "";
         if (schedulePanel) schedulePanel.style.display = "";
         await loadOwnerStories();
+        if (currentRole === "owner") await loadOwnerActors();
         await Promise.all([loadOwnerSlots(), loadOwnerBookings()]);
     }
 
@@ -591,6 +593,29 @@ document.addEventListener("DOMContentLoaded", function () {
         await loadPublishedStories();
     });
 
+
+    async function loadOwnerActors() {
+        if (currentRole !== "owner") return;
+        const {data:roles,error:roleError}=await supabaseClient.from("user_roles").select("user_id").eq("role","actor");
+        if(roleError){console.warn("Не удалось получить список актёров:",roleError);ownerActorsCache=[];return;}
+        const ids=(roles||[]).map(row=>row.user_id);
+        if(!ids.length){ownerActorsCache=[];return;}
+        const {data:profiles,error}=await supabaseClient.from("profiles").select("id,username").in("id",ids).eq("is_active",true);
+        if(error){console.warn("Не удалось загрузить профили актёров:",error);ownerActorsCache=[];return;}
+        ownerActorsCache=profiles||[];
+    }
+
+    async function assignActorToBooking(bookingId, assignmentId, actorId, characterName) {
+        if(currentRole!=="owner" || !actorId) return;
+        const payload={booking_id:bookingId,actor_id:actorId,character_name:characterName||null};
+        const result=assignmentId
+            ? await supabaseClient.from("session_actor_assignments").update({actor_id:actorId,character_name:characterName||null}).eq("id",assignmentId)
+            : await supabaseClient.from("session_actor_assignments").insert(payload);
+        if(result.error){alert(result.error.message||"Не удалось назначить актёра.");return;}
+        await loadOwnerBookings();
+        alert("Актёр назначен на игровую сессию.");
+    }
+
     async function loadOwnerSlots() {
         const list = document.getElementById("owner-slots-list");
         if (!list) return;
@@ -624,7 +649,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const list = document.getElementById("owner-bookings-list");
         if (!list) return;
         const {data,error} = await supabaseClient.from("bookings")
-            .select("id,status,created_at,stories(title),schedule_slots(start_at,end_at)")
+            .select("id,status,created_at,stories(title),schedule_slots(start_at,end_at),session_actor_assignments(id,actor_id,character_name)")
             .in("status",["pending","confirmed"]).order("created_at",{ascending:false}).limit(80);
         list.textContent = "";
         if (error) { list.textContent = "Не удалось загрузить заявки."; console.error(error); return; }
@@ -636,6 +661,19 @@ document.addEventListener("DOMContentLoaded", function () {
             const slot=booking.schedule_slots;
             detail.textContent=(slot?.start_at?new Date(slot.start_at).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short"}):"Дата уточняется")+" · "+(booking.status==="pending"?"Ожидает подтверждения":"Подтверждена");
             item.append(title,detail);
+            const assignment = Array.isArray(booking.session_actor_assignments) ? booking.session_actor_assignments[0] : null;
+            if(currentRole==="owner" && ownerActorsCache.length){
+                const assignmentRow=document.createElement("div"); assignmentRow.className="actor-assignment-controls";
+                const actorSelect=document.createElement("select"); actorSelect.className="owner-users-search";
+                const emptyActor=document.createElement("option"); emptyActor.value=""; emptyActor.textContent="Выбрать актёра"; actorSelect.appendChild(emptyActor);
+                ownerActorsCache.forEach(actor=>{const option=document.createElement("option");option.value=actor.id;option.textContent=actor.username||"Актёр";if(actor.id===assignment?.actor_id)option.selected=true;actorSelect.appendChild(option);});
+                const characterInput=document.createElement("input");characterInput.className="owner-users-search";characterInput.placeholder="Имя персонажа (необязательно)";characterInput.value=assignment?.character_name||"";
+                const assignButton=document.createElement("button");assignButton.type="button";assignButton.textContent=assignment?"Обновить актёра":"Назначить актёра";
+                assignButton.addEventListener("click",()=>assignActorToBooking(booking.id,assignment?.id,actorSelect.value,characterInput.value.trim()));
+                assignmentRow.append(actorSelect,characterInput,assignButton);item.appendChild(assignmentRow);
+            } else if(currentRole==="owner") {
+                const noActors=document.createElement("small");noActors.textContent="Пока нет назначенных актёров.";item.appendChild(noActors);
+            }
             if(booking.status==="pending"){
                 const confirm=document.createElement("button"); confirm.type="button"; confirm.textContent="Подтвердить";
                 confirm.addEventListener("click",()=>updateBookingStatus(booking.id,"confirmed"));
