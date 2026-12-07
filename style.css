@@ -3096,3 +3096,38 @@ body.profile-view #app-topbar{display:none!important}
 #profile-page .profile-completed-copy strong{font-size:29px}
 #profile-page .profile-completed-copy small{font-size:13px}
 }
+
+
+/* Avatar upload control alignment and photo preview */
+#profile-avatar-button.profile-avatar-upload{
+  display:grid;
+  place-items:center;
+  overflow:visible;
+  background-position:center;
+  background-size:cover;
+  background-repeat:no-repeat;
+  line-height:1;
+  padding:0;
+}
+#profile-avatar-button.profile-avatar-upload > span{
+  display:grid;
+  place-items:center;
+  box-sizing:border-box;
+  width:30px;
+  height:30px;
+  padding:0 0 2px 0;
+  line-height:1;
+  text-align:center;
+  font-family:Arial,sans-serif;
+  font-size:22px;
+  font-weight:500;
+  transform:translate(0,0);
+}
+#profile-avatar-button.profile-avatar-upload.has-photo{
+  color:transparent;
+  background-color:#210b18;
+}
+#profile-avatar-button.profile-avatar-upload.avatar-uploading{
+  opacity:.7;
+  cursor:progress;
+}
