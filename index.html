@@ -294,6 +294,7 @@
                 <p class="profile-role-badge" id="profile-role-badge">Игрок</p>
             </div>
         </div>
+        <button class="owner-panel-button" id="owner-panel-button" type="button" style="display: none;">Панель</button>
         <button class="profile-completed-card" id="profile-completed-open" type="button">
             <span class="profile-completed-icon">✓</span>
             <span class="profile-completed-copy"><strong id="profile-completed-count">0</strong><small>Пройденных историй</small></span>
@@ -302,7 +303,20 @@
         <section class="profile-completed-list" id="profile-completed-list" hidden>
             <h2>Пройденные истории</h2><div id="profile-completed-items"><p>Пока нет пройденных историй.</p></div>
         </section>
-        <button class="owner-panel-button" id="owner-panel-button" type="button" style="display: none;">Панель владельца</button>
+        <button class="profile-completed-card profile-bookings-card" id="profile-bookings-open" type="button">
+            <span class="profile-completed-icon">▣</span>
+            <span class="profile-completed-copy"><strong>Мои записи</strong><small>Предстоящие квесты и бронирования</small></span>
+            <span class="profile-completed-arrow">›</span>
+        </button>
+        <section class="profile-completed-list" id="profile-bookings-list" hidden>
+            <h2>Мои записи</h2><div id="profile-bookings-items"><p>Загружаем записи…</p></div>
+        </section>
+        <section class="profile-private-card" id="profile-private-telegram" hidden>
+            <h2>Мои Telegram-данные</h2>
+            <p><span>Username</span><strong id="profile-private-username">—</strong></p>
+            <p><span>Telegram ID</span><strong id="profile-private-id">—</strong></p>
+            <small>Эти данные видны только владельцу.</small>
+        </section>
         <button class="profile-logout-button" id="profile-logout-button" type="button">Выйти из игрового аккаунта</button>
     </section>
 
@@ -371,21 +385,22 @@
             <h1>Панель актёра</h1>
             <p>Твоё расписание и участие в игровых историях</p>
         </div>
-        <div class="owner-panel-grid">
-            <article class="owner-panel-card">
-                <span class="owner-panel-number">01</span>
-                <h2>Моя доступность</h2>
-                <p>Указание свободных дней и временных интервалов</p>
-                <span class="owner-panel-status">РАЗДЕЛ ГОТОВИТСЯ</span>
-            </article>
-            <article class="owner-panel-card">
-                <span class="owner-panel-number">02</span>
-                <h2>Расписание и записи</h2>
-                <p>Предстоящие игровые сессии и назначения</p>
-                <span class="owner-panel-status">РАЗДЕЛ ГОТОВИТСЯ</span>
-            </article>
+        <div class="actor-schedule-section">
+            <h2>Моя доступность</h2>
+            <p class="owner-panel-note">Отметь интервалы, когда ты свободен(на) для проведения квестов.</p>
+            <form id="actor-availability-form" class="actor-availability-form">
+                <label>Начало <input id="actor-availability-start" type="datetime-local" required></label>
+                <label>Окончание <input id="actor-availability-end" type="datetime-local" required></label>
+                <button class="owner-panel-button" type="submit">Добавить свободное время</button>
+            </form>
+            <div id="actor-availability-list" class="actor-data-list"><p>Загружаем график…</p></div>
         </div>
-        <p class="owner-panel-note">Панель доступна пользователям с ролью актёра.</p>
+        <div class="actor-schedule-section">
+            <h2>Мои квесты</h2>
+            <p class="owner-panel-note">Назначенные игровые сессии и история проведённых квестов.</p>
+            <div id="actor-work-list" class="actor-data-list"><p>Загружаем расписание…</p></div>
+        </div>
+        <p class="owner-panel-note">График доступен только в твоём аккаунте актёра.</p>
     </section>
 
     <section class="owner-users-page" id="owner-users-page" style="display: none;">
