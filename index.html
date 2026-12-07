@@ -82,7 +82,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261207-32">
+    <link rel="stylesheet" href="style.css?v=20261207-33">
 </head>
 
 <body>
@@ -395,7 +395,7 @@
             <label class="info-editor-label" for="owner-story-cover">Ссылка на обложку (необязательно)</label>
             <input id="owner-story-cover" class="owner-users-search" type="url" placeholder="https://…">
             <label class="info-editor-label" for="owner-story-status">Статус</label>
-            <select id="owner-story-status" class="owner-users-search"><option value="draft">Черновик</option><option value="published">Опубликована в каталоге</option></select>
+            <select id="owner-story-status" class="owner-users-search"><option value="draft">Черновик — в разработке</option><option value="published">Опубликована — видна в каталоге</option><option value="archived">На паузе — скрыта из каталога</option></select>
             <button class="owner-maintenance-button" id="owner-story-save" type="button">Сохранить историю</button>
             <p class="owner-stats-updated" id="owner-story-status-message" aria-live="polite"></p>
 
@@ -682,6 +682,6 @@
 
         <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="script.js?v=20261207-39" defer></script>
+    <script src="script.js?v=20261207-40" defer></script>
 </body>
 </html>
