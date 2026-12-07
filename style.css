@@ -3709,3 +3709,6 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 
 /* Role-gated navigation: hidden must override the global flex !important rule. */
 .bottom-nav a#chats-nav-button[hidden] { display: none !important; }
+
+/* Keep the long staff label neatly centered on two lines. */
+.home-info-tile-staff strong { white-space:normal; overflow-wrap:normal; word-break:normal; text-align:center; line-height:1.12; }
