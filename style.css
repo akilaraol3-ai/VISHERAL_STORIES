@@ -3712,3 +3712,15 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 
 /* Keep the long staff label neatly centered on two lines. */
 .home-info-tile-staff strong { white-space:normal; overflow-wrap:normal; word-break:normal; text-align:center; line-height:1.12; }
+
+/* Compact Telegram-like voice note player */
+.chat-voice-player{display:flex;align-items:center;gap:10px;width:min(68vw,310px);min-width:190px;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.075);box-sizing:border-box}
+.chat-voice-player audio{display:none!important}
+.chat-voice-play{flex:0 0 34px;width:34px;height:34px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#24151f;font-size:15px;line-height:1}
+.chat-voice-wave{position:relative;flex:1;min-width:0;height:34px;padding:0;border:0;background:transparent;display:flex;align-items:center;overflow:hidden}
+.chat-voice-bars{height:100%;width:100%;display:flex;align-items:center;justify-content:space-between;gap:2px}
+.chat-voice-bars i{display:block;flex:1;max-width:3px;min-width:2px;border-radius:4px;background:rgba(255,255,255,.48)}
+.chat-voice-progress{position:absolute;left:0;top:0;bottom:0;width:0;border-right:2px solid var(--accent);background:rgba(255,255,255,.12);pointer-events:none}
+.chat-voice-duration{flex:0 0 36px;text-align:right;color:var(--text);font-size:11px;font-variant-numeric:tabular-nums}
+.chat-recording-actions{display:flex;gap:7px}
+.chat-recording-actions button{white-space:nowrap}
