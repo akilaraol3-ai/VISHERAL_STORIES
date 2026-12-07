@@ -2655,7 +2655,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 const duration = document.createElement("span"); duration.className = "chat-voice-duration"; duration.textContent = "0:00";
                 [play,waveform].forEach(control => control.addEventListener("click",event=>event.stopPropagation()));
                 const formatTime = value => { if (!Number.isFinite(value)) return "0:00"; const total=Math.max(0,Math.floor(value)); return Math.floor(total/60)+":"+String(total%60).padStart(2,"0"); };
-                const update = () => { const ratio=audio.duration ? audio.currentTime/audio.duration : 0; progress.style.width=(Math.max(0,Math.min(1,ratio))*100)+"%"; duration.textContent=formatTime(audio.duration || audio.currentTime); };
+                const update = () => { const ratio=audio.duration ? audio.currentTime/audio.duration : 0; progress.style.width=(Math.max(0,Math.min(1,ratio))*100)+"%"; duration.textContent=formatTime(audio.currentTime)+" / "+formatTime(audio.duration); };
                 play.addEventListener("click",async () => { if(audio.paused){ try{ await audio.play(); }catch(error){ console.warn("Не удалось воспроизвести голосовое:",error); } } else audio.pause(); });
                 audio.addEventListener("play",()=>{ play.textContent="Ⅱ"; play.setAttribute("aria-label","Приостановить голосовое"); });
                 audio.addEventListener("pause",()=>{ play.textContent="▶"; play.setAttribute("aria-label","Воспроизвести голосовое"); });
