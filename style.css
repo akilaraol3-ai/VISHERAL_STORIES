@@ -2835,6 +2835,31 @@ body:has(#chat-conversation-view[style*="display: flex"]) > #app-topbar {
     font-weight: 800;
     text-decoration: none;
 }
+.owner-user-role-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 9px;
+    margin-top: 12px;
+}
+.owner-user-role-action {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: linear-gradient(135deg, rgba(122,65,91,.42), rgba(66,43,64,.52));
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 750;
+}
+.owner-user-role-action:disabled {
+    opacity: .48;
+    cursor: default;
+}
 .owner-user-telegram-note {
     margin: 10px 4px 0;
     color: var(--muted);
