@@ -2028,9 +2028,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
         updateChatNavVisibility();
 
-        const avatar = document.querySelector(".profile-avatar");
-        if (avatar && !avatar.classList.contains("has-photo")) {
-            avatar.firstChild.textContent = username.charAt(0).toUpperCase() || "V";
+        const avatar = document.getElementById("profile-avatar-button");
+        if (avatar) {
+            if (profile.avatar_url) {
+                avatar.style.backgroundImage = "url('" + String(profile.avatar_url).replace(/['()\\]/g, "") + "')";
+                avatar.classList.add("has-photo");
+                if (avatar.firstChild) avatar.firstChild.textContent = "";
+            } else {
+                avatar.style.backgroundImage = "";
+                avatar.classList.remove("has-photo");
+                if (avatar.firstChild) avatar.firstChild.textContent = username.charAt(0).toUpperCase() || "V";
+            }
         }
         loadCompletedStories();
     }
@@ -2667,6 +2675,78 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!document.hidden) markCurrentUserActive();
     });
     window.addEventListener("focus", markCurrentUserActive);
+
+    // Загрузка фотографии профиля в личную папку пользователя.
+    const profileAvatarButton = document.getElementById("profile-avatar-button");
+    if (profileAvatarButton) {
+        const avatarFileInput = document.createElement("input");
+        avatarFileInput.type = "file";
+        avatarFileInput.accept = "image/jpeg,image/png,image/webp";
+        avatarFileInput.hidden = true;
+        avatarFileInput.setAttribute("aria-label", "Выбрать фотографию профиля");
+        document.body.appendChild(avatarFileInput);
+
+        profileAvatarButton.addEventListener("click", function () {
+            if (!currentUser) return;
+            avatarFileInput.click();
+        });
+
+        avatarFileInput.addEventListener("change", async function () {
+            const file = avatarFileInput.files && avatarFileInput.files[0];
+            if (!file || !currentUser) return;
+            const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+            if (!allowedTypes.includes(file.type)) {
+                alert("Выбери изображение в формате JPG, PNG или WEBP.");
+                avatarFileInput.value = "";
+                return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+                alert("Размер фотографии не должен превышать 5 МБ.");
+                avatarFileInput.value = "";
+                return;
+            }
+
+            const originalLabel = profileAvatarButton.getAttribute("aria-label");
+            profileAvatarButton.disabled = true;
+            profileAvatarButton.setAttribute("aria-label", "Загружаем фотографию…");
+            profileAvatarButton.classList.add("avatar-uploading");
+            try {
+                const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+                const filePath = currentUser.id + "/" + Date.now() + "." + extension;
+                const { error: uploadError } = await supabaseClient.storage
+                    .from("user-avatars")
+                    .upload(filePath, file, { contentType: file.type, upsert: false });
+                if (uploadError) throw uploadError;
+
+                const { data: publicData } = supabaseClient.storage
+                    .from("user-avatars")
+                    .getPublicUrl(filePath);
+                const avatarUrl = publicData.publicUrl;
+
+                const { data, error } = await supabaseClient
+                    .from("profiles")
+                    .update({ avatar_url: avatarUrl })
+                    .eq("id", currentUser.id)
+                    .select("username, pseudonym, avatar_url")
+                    .single();
+                if (error) throw error;
+
+                updateProfileDisplay(data);
+                ownerUsersCache = ownerUsersCache.map(user =>
+                    user.id === currentUser.id ? { ...user, avatar_url: avatarUrl } : user
+                );
+                renderOwnerUsers(document.getElementById("owner-users-search")?.value || "");
+            } catch (error) {
+                console.error("Не удалось загрузить фотографию профиля:", error);
+                alert(error.message || "Не удалось загрузить фотографию. Попробуй ещё раз.");
+            } finally {
+                profileAvatarButton.disabled = false;
+                profileAvatarButton.setAttribute("aria-label", originalLabel || "Изменить фотографию профиля");
+                profileAvatarButton.classList.remove("avatar-uploading");
+                avatarFileInput.value = "";
+            }
+        });
+    }
 
     const saveProfileNicknameButton = document.getElementById("save-profile-nickname");
     if (saveProfileNicknameButton) {
