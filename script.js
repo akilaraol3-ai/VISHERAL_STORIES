@@ -1,53 +1,3 @@
-
-// Независимая навигация: профиль должен открываться даже при сбое авторизации или Supabase SDK.
-(function () {
-    function openStandalonePage(pageId) {
-        const page = document.getElementById(pageId);
-        if (!page) return false;
-        const main = document.querySelector("main");
-        if (main) main.style.display = "none";
-        ["story-page", "profile-page", "owner-panel-page", "actor-panel-page", "owner-users-page", "chats-page"].forEach(function (id) {
-            const item = document.getElementById(id);
-            if (item) item.style.display = id === pageId ? "block" : "none";
-        });
-        page.style.display = "block";
-        window.scrollTo(0, 0);
-        return true;
-    }
-
-    document.addEventListener("click", function (event) {
-        const target = event.target instanceof Element ? event.target : null;
-        if (!target) return;
-        const profile = target.closest(".profile-button, .bottom-nav a[href='#profile']");
-        if (profile) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            openStandalonePage("profile-page");
-            return;
-        }
-        const chats = target.closest("#chats-nav-button");
-        if (chats) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            openStandalonePage("chats-page");
-        }
-    }, true);
-
-    document.addEventListener("click", function (event) {
-        const target = event.target instanceof Element ? event.target : null;
-        if (!target) return;
-        if (target.closest("#back-to-home")) {
-            event.preventDefault();
-            const main = document.querySelector("main");
-            if (main) main.style.display = "block";
-            ["story-page", "profile-page", "owner-panel-page", "actor-panel-page", "owner-users-page", "chats-page"].forEach(function (id) {
-                const item = document.getElementById(id);
-                if (item) item.style.display = "none";
-            });
-        }
-    }, true);
-})();
-
 document.addEventListener("DOMContentLoaded", function () {
 
     // =====================================
@@ -86,7 +36,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let currentStoryId = null;
     let currentUser = null;
+    let currentProfile = null;
     let currentRole = "user";
+    let pendingProfileOpen = false;
     let telegramAuthInProgress = false;
     let currentChatRoomId = null;
     let currentChatRoomType = null;
@@ -121,8 +73,9 @@ document.addEventListener("DOMContentLoaded", function () {
             if (currentUser) {
                 showProfile();
             } else {
-                showAuth("Не удалось восстановить игровой аккаунт. Обнови приложение через Telegram.");
-                console.warn("Переход в профиль остановлен: currentUser не загружен.");
+                pendingProfileOpen = true;
+                showAuth("Подключаем игровой аккаунт…");
+                console.warn("Переход в профиль поставлен в очередь до завершения авторизации.");
             }
             return;
         }
@@ -226,16 +179,16 @@ document.addEventListener("DOMContentLoaded", function () {
         showPage(homePage);
     }
 
-    async function showProfile() {
-        // Если игрок открыл профиль во время авторизации, дождёмся её завершения,
-        // вместо того чтобы оставлять его на главной без данных.
-        if (authInitializationPromise) {
-            await authInitializationPromise;
-        }
-        if (!currentUser || !profilePage) {
-            console.warn("Профиль пока недоступен: пользователь или страница не загружены.");
+    function showProfile() {
+        if (!currentUser) {
+            // Запоминаем нажатие, если авторизация ещё завершается.
+            // После получения профиля сразу откроем заполненную страницу.
+            pendingProfileOpen = true;
             return;
         }
+        if (!profilePage) return;
+        if (currentProfile) updateProfileDisplay(currentProfile);
+        pendingProfileOpen = false;
         showPage(profilePage);
         profilePage.style.display = "block";
     }
@@ -2528,6 +2481,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 loginResult.role
             );
 
+            // Сохраняем и отображаем профиль сразу после получения данных сервера,
+            // не дожидаясь закрытия приветственного окна с выбором псевдонима.
+            currentProfile = profile;
+            updateProfileDisplay(profile);
+
             // Убираем экран проверки авторизации ДО показа обязательного окна псевдонима.
             // Иначе auth-overlay перекрывает pseudonym-overlay, и приветствие не видно при входе.
             hideAuth();
@@ -2538,13 +2496,18 @@ document.addEventListener("DOMContentLoaded", function () {
             // Обновляем имя в профиле после сохранения.
             updateProfileDisplay(profile);
 
-            showHome();
+            if (pendingProfileOpen) {
+                showProfile();
+            } else {
+                showHome();
+            }
             updateChatNavVisibility();
 
         } catch (error) {
             console.error("Ошибка авторизации:", error);
 
             currentUser = null;
+            currentProfile = null;
             currentRole = "user";
             updateChatNavVisibility();
 
@@ -2564,6 +2527,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (event === "SIGNED_OUT") {
             currentUser = null;
+            currentProfile = null;
             currentRole = "user";
             if (accountAccessChannel) {
                 supabaseClient.removeChannel(accountAccessChannel);
