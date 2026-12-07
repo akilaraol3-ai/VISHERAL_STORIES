@@ -1997,11 +1997,35 @@ document.addEventListener("DOMContentLoaded", function () {
         return profile;
     }
 
+    function setProfileNicknameEditMode(editing) {
+        const editor = document.querySelector("#profile-page .profile-nickname-editor");
+        const input = document.getElementById("profile-nickname-input");
+        const display = document.getElementById("profile-nickname-display");
+        const button = document.getElementById("save-profile-nickname");
+        if (!editor || !input || !display || !button) return;
+        editor.classList.toggle("is-editing", editing);
+        input.hidden = !editing;
+        display.hidden = editing;
+        button.textContent = editing ? "✓" : "✎";
+        button.setAttribute("aria-label", editing ? "Сохранить псевдоним" : "Изменить псевдоним");
+        if (editing) {
+            input.value = display.dataset.value || "";
+            input.focus();
+            input.select();
+        }
+    }
+
     function updateProfileDisplay(profile) {
         const username = profile.username || profile.pseudonym || "";
 
         const nicknameInput = document.getElementById("profile-nickname-input");
-        if (nicknameInput && document.activeElement !== nicknameInput) {
+        const nicknameDisplay = document.getElementById("profile-nickname-display");
+        if (nicknameInput && document.activeElement !== nicknameInput) nicknameInput.value = username;
+        if (nicknameDisplay) {
+            nicknameDisplay.textContent = username || "Введите псевдоним…";
+            nicknameDisplay.dataset.value = username;
+        }
+        if (nicknameInput && !document.querySelector("#profile-page .profile-nickname-editor")?.classList.contains("is-editing")) {
             nicknameInput.value = username;
         }
 
@@ -2735,6 +2759,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (error) throw error;
 
                 updateProfileDisplay(data);
+                setProfileNicknameEditMode(false);
                 ownerUsersCache = ownerUsersCache.map(user =>
                     user.id === currentUser.id ? { ...user, avatar_url: avatarUrl } : user
                 );
@@ -2755,6 +2780,11 @@ document.addEventListener("DOMContentLoaded", function () {
     if (saveProfileNicknameButton) {
         saveProfileNicknameButton.addEventListener("click", async function () {
             if (!currentUser) return;
+            const editor = document.querySelector("#profile-page .profile-nickname-editor");
+            if (!editor?.classList.contains("is-editing")) {
+                setProfileNicknameEditMode(true);
+                return;
+            }
             const input = document.getElementById("profile-nickname-input");
             const nickname = (input?.value || "").trim();
             if (!/^[\p{L}\p{N}_]{3,20}$/u.test(nickname)) {
@@ -2782,12 +2812,11 @@ document.addEventListener("DOMContentLoaded", function () {
                     user.id === currentUser.id ? { ...user, username: data.username } : user
                 );
                 renderOwnerUsers(document.getElementById("owner-users-search")?.value || "");
-                saveProfileNicknameButton.textContent = "✓";
-                setTimeout(() => { saveProfileNicknameButton.textContent = "✎"; }, 1600);
+                saveProfileNicknameButton.textContent = "✎";
             } catch (error) {
                 console.error("Ошибка сохранения псевдонима:", error);
                 alert("Не удалось сохранить псевдоним. Попробуй ещё раз.");
-                saveProfileNicknameButton.textContent = "✎";
+                saveProfileNicknameButton.textContent = "✓";
             } finally {
                 saveProfileNicknameButton.disabled = false;
             }
