@@ -226,7 +226,12 @@ document.addEventListener("DOMContentLoaded", function () {
         showPage(homePage);
     }
 
-    function showProfile() {
+    async function showProfile() {
+        // Если игрок открыл профиль во время авторизации, дождёмся её завершения,
+        // вместо того чтобы оставлять его на главной без данных.
+        if (authInitializationPromise) {
+            await authInitializationPromise;
+        }
         if (!currentUser || !profilePage) {
             console.warn("Профиль пока недоступен: пользователь или страница не загружены.");
             return;
@@ -500,7 +505,9 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     async function showChats() {
-        if (!currentUser || !chatsPage || !(await canUseChats())) {
+        // Роль уже проверена при входе и при нажатии на пункт меню.
+        // Не делаем второй такой же запрос подряд.
+        if (!currentUser || !chatsPage || !["owner", "admin", "actor"].includes(currentRole)) {
             updateChatNavVisibility();
             console.warn("Нет активного доступа к чатам.");
             return;
@@ -527,68 +534,84 @@ document.addEventListener("DOMContentLoaded", function () {
         loading.textContent = "Загружаем чаты...";
         chatRoomsList.appendChild(loading);
 
-        const { data, error } = await supabaseClient
-            .from("chat_rooms")
-            .select("id, room_type, title, avatar_path, wallpaper_path, created_at")
-            .eq("is_archived", false)
-            .order("created_at", { ascending: true });
+        const controller = new AbortController();
+        let timedOut = false;
+        const timeoutId = setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+        }, 10000);
 
-        chatRoomsList.textContent = "";
+        try {
+            const { data, error } = await supabaseClient
+                .from("chat_rooms")
+                .select("id, room_type, title, avatar_path, wallpaper_path, created_at")
+                .eq("is_archived", false)
+                .order("created_at", { ascending: true })
+                .abortSignal(controller.signal);
 
-        if (error) {
+            if (error) throw error;
+            if (!chatRoomsList.isConnected) return;
+
+            chatRoomsList.textContent = "";
+
+            if (!data || !data.length) {
+                const empty = document.createElement("p");
+                empty.className = "chat-empty-state";
+                empty.textContent = "Пока нет доступных чатов. Они появятся, когда тебя добавят в комнату.";
+                chatRoomsList.appendChild(empty);
+                return;
+            }
+
+            data.forEach(function (room) {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "chat-room-card";
+
+                const icon = document.createElement("span");
+                icon.className = "chat-room-icon";
+                icon.textContent = room.room_type === "actors" ? "✦" : room.room_type === "session" ? "◷" : "◎";
+
+                const content = document.createElement("span");
+                content.className = "chat-room-card-content";
+
+                const title = document.createElement("strong");
+                title.textContent = room.title;
+
+                const subtitle = document.createElement("small");
+                subtitle.textContent = room.room_type === "session"
+                    ? "Чат игровой сессии"
+                    : room.room_type === "actors"
+                        ? "Постоянный чат актёрского состава"
+                        : "Закрытый чат команды";
+
+                content.appendChild(title);
+                content.appendChild(subtitle);
+
+                const arrow = document.createElement("span");
+                arrow.className = "chat-room-arrow";
+                arrow.textContent = "›";
+
+                button.appendChild(icon);
+                button.appendChild(content);
+                button.appendChild(arrow);
+                button.addEventListener("click", function () {
+                    openChatRoom(room);
+                });
+                chatRoomsList.appendChild(button);
+            });
+        } catch (error) {
             console.error("Ошибка загрузки чатов:", error);
+            if (!chatRoomsList.isConnected) return;
+            chatRoomsList.textContent = "";
             const message = document.createElement("p");
             message.className = "chat-empty-state";
-            message.textContent = "Не удалось загрузить чаты: " + (error.message || "неизвестная ошибка");
+            message.textContent = timedOut
+                ? "Чаты загружаются слишком долго. Проверь подключение и нажми «Чаты» ещё раз."
+                : "Не удалось загрузить чаты: " + (error.message || "неизвестная ошибка");
             chatRoomsList.appendChild(message);
-            return;
+        } finally {
+            clearTimeout(timeoutId);
         }
-
-        if (!data || !data.length) {
-            const empty = document.createElement("p");
-            empty.className = "chat-empty-state";
-            empty.textContent = "Пока нет доступных чатов. Они появятся, когда тебя добавят в комнату.";
-            chatRoomsList.appendChild(empty);
-            return;
-        }
-
-        data.forEach(function (room) {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = "chat-room-card";
-
-            const icon = document.createElement("span");
-            icon.className = "chat-room-icon";
-            icon.textContent = room.room_type === "actors" ? "✦" : room.room_type === "session" ? "◷" : "◎";
-
-            const content = document.createElement("span");
-            content.className = "chat-room-card-content";
-
-            const title = document.createElement("strong");
-            title.textContent = room.title;
-
-            const subtitle = document.createElement("small");
-            subtitle.textContent = room.room_type === "session"
-                ? "Чат игровой сессии"
-                : room.room_type === "actors"
-                    ? "Постоянный чат актёрского состава"
-                    : "Закрытый чат команды";
-
-            content.appendChild(title);
-            content.appendChild(subtitle);
-
-            const arrow = document.createElement("span");
-            arrow.className = "chat-room-arrow";
-            arrow.textContent = "›";
-
-            button.appendChild(icon);
-            button.appendChild(content);
-            button.appendChild(arrow);
-            button.addEventListener("click", function () {
-                openChatRoom(room);
-            });
-            chatRoomsList.appendChild(button);
-        });
     }
 
     async function openChatRoom(room) {
@@ -1908,7 +1931,11 @@ document.addEventListener("DOMContentLoaded", function () {
             throw new Error("Не удалось получить аккаунт пользователя");
         }
 
-        return authData.user;
+        return {
+            user: authData.user,
+            profile: data.profile || null,
+            role: data.app_role || null
+        };
     }
 
     // =====================================
@@ -1938,22 +1965,41 @@ document.addEventListener("DOMContentLoaded", function () {
     // 9. ПРОФИЛЬ И РОЛЬ
     // =====================================
 
-    async function loadUserData(user) {
-        // Загружаем профиль и роль одновременно: это сокращает задержку появления навигации.
-        const [profileResult, roleResult] = await Promise.all([
-            supabaseClient
-                .from("profiles")
-                .select("username, avatar_url, is_blocked, role, is_active")
-                .eq("id", user.id)
-                .maybeSingle(),
-            supabaseClient
-                .from("user_roles")
-                .select("role")
-                .eq("user_id", user.id)
-                .maybeSingle()
-        ]);
+    async function loadUserData(user, initialProfile = null, initialRole = null) {
+        // telegram-auth уже возвращает проверенный профиль и роль.
+        // Используем их сразу, не выполняя повторные запросы к тем же таблицам.
+        let profile = initialProfile;
+        let role = initialRole;
 
-        const { data: profile, error } = profileResult;
+        if (!profile || !role) {
+            const [profileResult, roleResult] = await Promise.all([
+                supabaseClient
+                    .from("profiles")
+                    .select("username, avatar_url, is_blocked, role, is_active")
+                    .eq("id", user.id)
+                    .maybeSingle(),
+                supabaseClient
+                    .from("user_roles")
+                    .select("role")
+                    .eq("user_id", user.id)
+                    .maybeSingle()
+            ]);
+
+            const { data: fetchedProfile, error: profileError } = profileResult;
+            if (profileError) {
+                console.error("Ошибка загрузки профиля:", profileError.message);
+                throw new Error("Не удалось загрузить профиль");
+            }
+            profile = fetchedProfile;
+            const { data: roleRecord, error: roleError } = roleResult;
+            if (roleError) {
+                console.error("Ошибка загрузки роли:", roleError.message);
+                throw new Error("Не удалось проверить права пользователя");
+            }
+            role = roleRecord?.role || profile?.role || "user";
+        }
+
+        const error = null;
         if (error) {
             console.error("Ошибка загрузки профиля:", error.message);
             throw new Error("Не удалось загрузить профиль");
@@ -1968,14 +2014,8 @@ document.addEventListener("DOMContentLoaded", function () {
             throw new Error("Игровой аккаунт неактивен. Открой приложение через Telegram, чтобы зарегистрироваться снова.");
         }
 
-        const { data: roleRecord, error: roleError } = roleResult;
-        if (roleError) {
-            console.error("Ошибка загрузки роли:", roleError.message);
-            throw new Error("Не удалось проверить права пользователя");
-        }
-
         currentUser = user;
-        currentRole = roleRecord?.role || profile.role || "user";
+        currentRole = role || profile.role || "user";
         if (accountAccessChannel) {
             supabaseClient.removeChannel(accountAccessChannel);
             accountAccessChannel = null;
@@ -2479,9 +2519,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 });
             }
 
-            const user = await loginWithTelegram(initData);
+            const loginResult = await loginWithTelegram(initData);
+            const user = loginResult.user;
 
-            let profile = await loadUserData(user);
+            let profile = await loadUserData(
+                user,
+                loginResult.profile,
+                loginResult.role
+            );
 
             // Убираем экран проверки авторизации ДО показа обязательного окна псевдонима.
             // Иначе auth-overlay перекрывает pseudonym-overlay, и приветствие не видно при входе.
@@ -2532,7 +2577,8 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    checkSession();
+    let authInitializationPromise = null;
+    authInitializationPromise = checkSession();
 
     // =====================================
     // 14. ФИЛЬТРАЦИЯ ЖАНРОВ
