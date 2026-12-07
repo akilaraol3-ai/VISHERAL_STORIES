@@ -12,6 +12,31 @@ document.addEventListener("DOMContentLoaded", function () {
         SUPABASE_KEY
     );
 
+    // Автоматический экран профилактики: состояние переключается GitHub Actions.
+    const maintenanceOverlay = document.getElementById("maintenance-overlay");
+    let maintenanceFirstCheck = true;
+    async function refreshMaintenanceMode() {
+        if (!maintenanceOverlay) return;
+        try {
+            const { data, error } = await supabaseClient
+                .from("app_runtime_status")
+                .select("maintenance_mode")
+                .eq("id", 1)
+                .maybeSingle();
+            if (error) throw error;
+            maintenanceOverlay.hidden = data?.maintenance_mode !== true;
+            maintenanceFirstCheck = false;
+        } catch (error) {
+            console.warn("Не удалось проверить режим профилактики:", error);
+            if (maintenanceFirstCheck) {
+                maintenanceOverlay.hidden = true;
+                maintenanceFirstCheck = false;
+            }
+        }
+    }
+    refreshMaintenanceMode();
+    setInterval(refreshMaintenanceMode, 7000);
+
     // =====================================
     // 2. СОСТОЯНИЕ ПРИЛОЖЕНИЯ
     // =====================================
