@@ -3552,3 +3552,5 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 .episode-reader-content { margin-top:18px; color:var(--text); font-size:15px; line-height:1.85; white-space:pre-wrap; overflow-wrap:anywhere; }
 .owner-episode-editor { margin-top:24px; padding-top:20px; border-top:1px solid var(--border); }
 .owner-episode-editor h3 { margin:0 0 10px; font-size:17px; }
+
+.story-episodes-list[hidden], .episode-reader[hidden] { display:none !important; }
