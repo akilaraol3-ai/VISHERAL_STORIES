@@ -1928,7 +1928,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const [profileResult, roleResult] = await Promise.all([
             supabaseClient
                 .from("profiles")
-                .select("username, avatar_url, is_blocked")
+                .select("username, avatar_url, is_blocked, role")
                 .eq("id", user.id)
                 .maybeSingle(),
             supabaseClient
@@ -1992,16 +1992,11 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function updateProfileDisplay(profile) {
-        const username = profile.username || "Участник";
+        const username = profile.username || profile.pseudonym || "";
 
-        const profileName =
-            document.querySelector(".profile-header h2");
-
-        const profileSubtitle =
-            document.querySelector(".profile-header p");
-
-        if (profileName) {
-            profileName.textContent = username;
+        const nicknameInput = document.getElementById("profile-nickname-input");
+        if (nicknameInput && document.activeElement !== nicknameInput) {
+            nicknameInput.value = username;
         }
 
         const roleNames = {
@@ -2010,9 +2005,10 @@ document.addEventListener("DOMContentLoaded", function () {
             actor: "Актёр",
             user: "Игрок"
         };
-
-        if (profileSubtitle) {
-            profileSubtitle.textContent = roleNames[currentRole] || "Игрок";
+        const roleBadge = document.getElementById("profile-role-badge");
+        if (roleBadge) {
+            roleBadge.textContent = roleNames[currentRole] || "Игрок";
+            roleBadge.dataset.role = currentRole;
         }
 
         const ownerPanelButton = document.getElementById("owner-panel-button");
@@ -2315,7 +2311,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     async function ensurePseudonym(user, initData, profile) {
         // Владельцу и администраторам окно не показываем.
-        if (profile.role === "owner" || profile.role === "admin") {
+        if (["owner", "admin"].includes(currentRole)) {
             return profile;
         }
 
@@ -2626,23 +2622,45 @@ document.addEventListener("DOMContentLoaded", function () {
     });
     window.addEventListener("focus", markCurrentUserActive);
 
-    const editProfileButton = document.getElementById("edit-profile-button");
-
-    if (editProfileButton) {
-        editProfileButton.addEventListener("click", async function () {
+    const saveProfileNicknameButton = document.getElementById("save-profile-nickname");
+    if (saveProfileNicknameButton) {
+        saveProfileNicknameButton.addEventListener("click", async function () {
             if (!currentUser) return;
-
-            const currentNickname =
-                document.querySelector(".profile-header h2")?.textContent || "";
-
-            const updatedProfile = await showPseudonymWindow(
-                currentUser,
-                currentNickname,
-                true
-            );
-
-            if (updatedProfile) {
-                updateProfileDisplay(updatedProfile);
+            const input = document.getElementById("profile-nickname-input");
+            const nickname = (input?.value || "").trim();
+            if (!/^[\\p{L}\\p{N}_]{3,20}$/u.test(nickname)) {
+                alert("Псевдоним должен содержать от 3 до 20 символов: буквы, цифры или _.");
+                input?.focus();
+                return;
+            }
+            if (containsProfanity(nickname)) {
+                alert("Этот псевдоним содержит недопустимые слова. Придумай другое имя.");
+                input?.focus();
+                return;
+            }
+            saveProfileNicknameButton.disabled = true;
+            saveProfileNicknameButton.textContent = "Сохраняем…";
+            try {
+                const { data, error } = await supabaseClient
+                    .from("profiles")
+                    .update({ username: nickname })
+                    .eq("id", currentUser.id)
+                    .select("username, avatar_url")
+                    .single();
+                if (error) throw error;
+                updateProfileDisplay(data);
+                ownerUsersCache = ownerUsersCache.map(user =>
+                    user.id === currentUser.id ? { ...user, username: data.username } : user
+                );
+                renderOwnerUsers(document.getElementById("owner-users-search")?.value || "");
+                saveProfileNicknameButton.textContent = "Сохранено";
+                setTimeout(() => { saveProfileNicknameButton.textContent = "Сохранить"; }, 1600);
+            } catch (error) {
+                console.error("Ошибка сохранения псевдонима:", error);
+                alert("Не удалось сохранить псевдоним. Попробуй ещё раз.");
+                saveProfileNicknameButton.textContent = "Сохранить";
+            } finally {
+                saveProfileNicknameButton.disabled = false;
             }
         });
     }
