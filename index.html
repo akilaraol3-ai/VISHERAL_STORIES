@@ -82,7 +82,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261207-25">
+    <link rel="stylesheet" href="style.css?v=20261207-26">
 </head>
 
 <body>
@@ -368,6 +368,43 @@
             <label class="info-editor-published"><input id="info-editor-published" type="checkbox" checked> Показывать раздел игрокам</label>
             <button class="owner-maintenance-button" id="info-editor-save" type="button">Сохранить раздел</button>
             <p class="owner-stats-updated" id="info-editor-status" aria-live="polite"></p>
+        </section>
+
+        <section class="owner-stats-card owner-operations-card" id="owner-stories-manager" style="display:none;">
+            <div class="owner-stats-heading"><div><p class="eyebrow">КАТАЛОГ</p><h2>Управление историями</h2><p class="owner-stats-updated">Создавай истории, редактируй описание и публикуй их в каталоге</p></div></div>
+            <label class="info-editor-label" for="owner-story-select">История</label>
+            <select id="owner-story-select" class="owner-users-search"><option value="">＋ Новая история</option></select>
+            <label class="info-editor-label" for="owner-story-title">Название</label>
+            <input id="owner-story-title" class="owner-users-search" maxlength="120" type="text" placeholder="Название истории">
+            <label class="info-editor-label" for="owner-story-description">Описание</label>
+            <textarea id="owner-story-description" class="owner-users-search" rows="4" style="height:auto;min-height:95px;resize:vertical;" placeholder="Описание сюжета"></textarea>
+            <label class="info-editor-label" for="owner-story-genre">Жанры (через запятую)</label>
+            <input id="owner-story-genre" class="owner-users-search" type="text" placeholder="Хоррор, Детектив">
+            <label class="info-editor-label" for="owner-story-duration">Продолжительность, минут</label>
+            <input id="owner-story-duration" class="owner-users-search" type="number" min="1" max="1440" placeholder="Например, 90">
+            <label class="info-editor-label" for="owner-story-cover">Ссылка на обложку (необязательно)</label>
+            <input id="owner-story-cover" class="owner-users-search" type="url" placeholder="https://…">
+            <label class="info-editor-label" for="owner-story-status">Статус</label>
+            <select id="owner-story-status" class="owner-users-search"><option value="draft">Черновик</option><option value="published">Опубликована в каталоге</option></select>
+            <button class="owner-maintenance-button" id="owner-story-save" type="button">Сохранить историю</button>
+            <p class="owner-stats-updated" id="owner-story-status-message" aria-live="polite"></p>
+        </section>
+
+        <section class="owner-stats-card owner-operations-card" id="owner-schedule-manager" style="display:none;">
+            <div class="owner-stats-heading"><div><p class="eyebrow">ИГРОВЫЕ СЕАНСЫ</p><h2>Расписание и заявки</h2><p class="owner-stats-updated">Добавляй время и подтверждай записи игроков</p></div></div>
+            <form id="owner-slot-form" class="owner-slot-form">
+                <label class="info-editor-label" for="owner-slot-start">Начало сеанса</label>
+                <input id="owner-slot-start" class="owner-users-search" type="datetime-local" required>
+                <label class="info-editor-label" for="owner-slot-end">Окончание сеанса</label>
+                <input id="owner-slot-end" class="owner-users-search" type="datetime-local" required>
+                <label class="info-editor-label" for="owner-slot-capacity">Количество мест</label>
+                <input id="owner-slot-capacity" class="owner-users-search" type="number" min="1" max="50" value="1" required>
+                <button class="owner-maintenance-button" type="submit">Добавить время в расписание</button>
+            </form>
+            <h3 class="owner-operations-subtitle">Ближайшие сеансы</h3>
+            <div id="owner-slots-list" class="actor-data-list">Загружаем…</div>
+            <h3 class="owner-operations-subtitle">Заявки игроков</h3>
+            <div id="owner-bookings-list" class="actor-data-list">Загружаем…</div>
         </section>
 
         <section class="owner-stats-card" id="owner-stats-card">
