@@ -634,10 +634,14 @@
             <input id="chat-music-input" type="file" accept="audio/*" hidden>
             <input id="chat-file-input" type="file" hidden>
             <form id="chat-compose-form" class="chat-compose-form">
+                <button type="button" id="chat-sticker-button" class="chat-tool-button chat-sticker-icon" aria-label="Стикеры" title="Стикеры">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H7a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h6l9-9V7a4 4 0 0 0-3-4Z"/><path d="M14 21v-5a3 3 0 0 1 3-3h5"/></svg>
+                    <circle cx="9" cy="9" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1" fill="currentColor" stroke="none"/><path d="M9 13c1.5 2 3.5 2 5 0"/>
+                </button>
+                <textarea id="chat-message-input" rows="1" maxlength="4000" placeholder="Сообщение" required></textarea>
                 <button type="button" id="chat-attach-button" class="chat-tool-button chat-attach-icon" aria-label="Прикрепить файл" title="Вложения">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 11.1 12.2 20.3a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
                 </button>
-                <textarea id="chat-message-input" rows="1" maxlength="4000" placeholder="Сообщение" required></textarea>
                 <button type="button" id="chat-record-button" class="chat-record-button" aria-label="Удерживай для записи голосового" title="Голосовое сообщение">
                     <svg class="chat-composer-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"/></svg>
                     <svg class="chat-composer-send" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3.5-6.5L4 12Z"/><path d="M11.5 13.5 20 4"/></svg>
