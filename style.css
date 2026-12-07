@@ -3738,3 +3738,29 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 .chat-video-note-player video{width:100%;height:100%;max-height:none!important;object-fit:cover;border-radius:50%!important}
 .chat-video-note-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:48px;height:48px;border:0;border-radius:50%;background:rgba(20,14,22,.68);color:#fff;font-size:19px;display:grid;place-items:center}
 .chat-video-note-player video:not([paused]) + .chat-video-note-play{opacity:.2}
+
+
+/* Telegram-inspired full chat composer and attachment sheet */
+.chat-attach-panel,.chat-sticker-panel{position:relative;margin:8px 10px 10px;padding:12px;border:1px solid rgba(130,150,175,.18);border-radius:20px;background:var(--surface,#202630);box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.chat-attach-panel[hidden],.chat-sticker-panel[hidden]{display:none!important}
+.chat-attach-camera{min-height:112px;border-radius:16px;background:linear-gradient(135deg,rgba(70,100,125,.28),rgba(50,65,85,.16));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--text,#fff)}
+.chat-attach-camera-icon{font-size:28px;line-height:1.2}
+.chat-attach-camera small,.chat-sticker-panel-head span{font-size:11px;opacity:.65}
+.chat-attach-camera button{margin-top:6px;border:0;border-radius:18px;padding:8px 16px;background:var(--accent,#6aa9d8);color:#fff;font-weight:650}
+.chat-attach-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.chat-attach-grid button{min-height:70px;border:0;border-radius:14px;background:rgba(125,145,165,.10);color:var(--text,#fff);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:inherit;font-size:11px}
+.chat-attach-grid button span{font-size:22px}
+.chat-sticker-panel-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:12px}
+.chat-sticker-empty{padding:26px 12px;text-align:center;font-size:12px;opacity:.6}
+.chat-compose-form{display:flex!important;align-items:flex-end!important;gap:7px!important;padding:8px 10px!important;border-top:1px solid rgba(130,150,175,.15)}
+.chat-compose-form textarea{min-width:0!important;flex:1!important;min-height:42px!important;max-height:120px!important;padding:11px 13px!important;border-radius:22px!important;resize:none!important;background:var(--surface,#202630)!important}
+.chat-compose-form .chat-tool-button,.chat-compose-form .chat-record-button{width:42px!important;height:42px!important;min-width:42px!important;flex:0 0 42px!important;border:0!important;border-radius:50%!important;background:transparent!important;color:var(--text,#fff)!important;box-shadow:none!important;font-size:22px!important;padding:0!important}
+.chat-compose-form .chat-record-button{background:var(--accent,#579bd1)!important;color:white!important}
+.chat-compose-form #chat-send-button{width:42px!important;height:42px!important;min-width:42px!important;flex:0 0 42px!important;border-radius:50%!important;font-size:19px!important;padding:0!important}
+.chat-recording-status{display:flex;align-items:center;gap:9px;padding:10px 14px;margin:0 12px 8px;border-radius:18px;background:var(--surface,#202630);font-size:12px}
+.chat-recording-status[hidden]{display:none!important}
+.chat-recording-dot{color:#ef626c;animation:chatRecordPulse 1s infinite}
+.chat-recording-lock-hint{margin-left:auto;opacity:.6}
+.chat-record-button.is-recording{background:#df5965!important;touch-action:none}
+.chat-record-button.is-locked{background:#df5965!important}
+@media(max-width:380px){.chat-attach-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.chat-compose-form{gap:4px!important;padding:7px 6px!important}}
