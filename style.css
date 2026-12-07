@@ -1580,16 +1580,22 @@ input:focus-visible {
 
 .chat-room-icon {
     display: flex;
-    flex: 0 0 42px;
-    width: 42px;
-    height: 42px;
+    flex: 0 0 56px;
+    width: 56px;
+    height: 56px;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgba(215,203,220,.2);
-    border-radius: 13px;
-    background: rgba(215,203,220,.09);
+    border: 1px solid rgba(215,203,220,.24);
+    border-radius: 16px;
+    background-color: rgba(215,203,220,.09);
+    background-position: center;
+    background-size: cover;
     color: var(--accent);
-    font-size: 19px;
+    font-size: 21px;
+    overflow: hidden;
+}
+.chat-room-icon.has-image {
+    background-color: transparent;
 }
 
 .chat-room-card-content {
