@@ -82,7 +82,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261207-21">
+    <link rel="stylesheet" href="style.css?v=20261207-22">
 </head>
 
 <body>\n    <div id="maintenance-overlay" role="status" aria-live="polite">
@@ -377,11 +377,12 @@
                 <span class="owner-panel-status">РАЗДЕЛ ГОТОВИТСЯ</span>
             </article>
 
-            <article class="owner-panel-card" id="owner-settings-card">
+            <article class="owner-panel-card owner-maintenance-card" id="owner-settings-card">
                 <span class="owner-panel-number">06</span>
-                <h2>Настройки</h2>
-                <p>Основные параметры VISHERAL STORIES</p>
-                <span class="owner-panel-status">РАЗДЕЛ ГОТОВИТСЯ</span>
+                <h2>Настройки приложения</h2>
+                <p>Управление доступностью приложения во время профилактических работ.</p>
+                <p class="owner-maintenance-state" id="owner-maintenance-state">Проверяем состояние…</p>
+                <button class="owner-maintenance-button" id="owner-maintenance-toggle" type="button" disabled>Загрузка…</button>
             </article>
         </div>
 
@@ -553,6 +554,6 @@
 
         <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="script.js?v=20261207-21" defer></script>
+    <script src="script.js?v=20261207-22" defer></script>
 </body>
 </html>
