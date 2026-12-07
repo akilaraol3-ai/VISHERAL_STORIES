@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: visheral-pages-deployment
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   verify-and-notify-owner:
