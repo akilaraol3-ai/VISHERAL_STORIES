@@ -102,6 +102,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 document.getElementById("detail-description").textContent = story.description || "Описание пока не добавлено.";
                 document.getElementById("detail-duration").textContent = story.duration_minutes ? story.duration_minutes + " минут" : "Уточняется";
                 document.getElementById("detail-rating").textContent = "Пока нет оценок";
+                document.getElementById("story-episodes-list").hidden = false;
+                document.getElementById("episode-reader").hidden = true;
+                loadStoryEpisodes(story.id);
                 showPage(storyPage);
             });
             list.appendChild(card);
@@ -566,7 +569,10 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     const ownerStorySelect = document.getElementById("owner-story-select");
-    if (ownerStorySelect) ownerStorySelect.addEventListener("change", fillOwnerStoryEditor);
+    if (ownerStorySelect) ownerStorySelect.addEventListener("change", async function() {
+        fillOwnerStoryEditor();
+        await loadOwnerEpisodes();
+    });
     const ownerStorySave = document.getElementById("owner-story-save");
     if (ownerStorySave) ownerStorySave.addEventListener("click", async function() {
         if (!currentUser || !["owner","admin"].includes(currentRole)) return;
@@ -590,9 +596,131 @@ document.addEventListener("DOMContentLoaded", function () {
         if (result.error || !result.data) { console.error("Ошибка сохранения истории:",result.error); message.textContent = result.error?.message || "Не удалось сохранить."; return; }
         message.textContent = status === "published" ? "Сохранено и опубликовано в каталоге." : "Черновик сохранён.";
         await loadOwnerStories();
+        ownerStorySelect.value = result.data.id;
+        fillOwnerStoryEditor();
+        await loadOwnerEpisodes();
         await loadPublishedStories();
     });
 
+    let ownerEpisodesCache = [];
+    async function loadOwnerEpisodes() {
+        const select = document.getElementById("owner-episode-select");
+        const storyId = ownerStorySelect?.value;
+        if (!select) return;
+        ownerEpisodesCache = [];
+        select.textContent = "";
+        const createOption = document.createElement("option");
+        createOption.value = ""; createOption.textContent = "＋ Новая серия";
+        select.appendChild(createOption);
+        if (!storyId) {
+            ["owner-episode-number","owner-episode-title","owner-episode-summary","owner-episode-content"].forEach(id => {
+                const el = document.getElementById(id); if (el) el.value = "";
+            });
+            document.getElementById("owner-episode-number").value = "1";
+            document.getElementById("owner-episode-status-message").textContent = "Сначала сохрани историю.";
+            return;
+        }
+        const {data,error} = await supabaseClient.from("story_episodes")
+            .select("id,story_id,episode_number,title,summary,content,status")
+            .eq("story_id",storyId).order("episode_number",{ascending:true});
+        if (error) {
+            document.getElementById("owner-episode-status-message").textContent = "Не удалось загрузить серии: " + error.message;
+            return;
+        }
+        ownerEpisodesCache = data || [];
+        ownerEpisodesCache.forEach(episode => {
+            const option = document.createElement("option");
+            option.value = episode.id;
+            option.textContent = "Серия " + episode.episode_number + " — " + episode.title;
+            select.appendChild(option);
+        });
+        fillOwnerEpisodeEditor();
+    }
+
+    function fillOwnerEpisodeEditor() {
+        const id = document.getElementById("owner-episode-select")?.value;
+        const episode = ownerEpisodesCache.find(item => item.id === id);
+        document.getElementById("owner-episode-number").value = episode?.episode_number || (ownerEpisodesCache.length + 1);
+        document.getElementById("owner-episode-title").value = episode?.title || "";
+        document.getElementById("owner-episode-summary").value = episode?.summary || "";
+        document.getElementById("owner-episode-content").value = episode?.content || "";
+        document.getElementById("owner-episode-status").value = episode?.status || "draft";
+        document.getElementById("owner-episode-status-message").textContent = "";
+    }
+
+    const ownerEpisodeSelect = document.getElementById("owner-episode-select");
+    if (ownerEpisodeSelect) ownerEpisodeSelect.addEventListener("change", fillOwnerEpisodeEditor);
+    const ownerEpisodeSave = document.getElementById("owner-episode-save");
+    if (ownerEpisodeSave) ownerEpisodeSave.addEventListener("click", async function() {
+        if (!currentUser || !["owner","admin"].includes(currentRole)) return;
+        const storyId = ownerStorySelect?.value;
+        const id = ownerEpisodeSelect?.value || null;
+        const number = Number(document.getElementById("owner-episode-number").value);
+        const title = document.getElementById("owner-episode-title").value.trim();
+        const summary = document.getElementById("owner-episode-summary").value.trim();
+        const content = document.getElementById("owner-episode-content").value.trim();
+        const status = document.getElementById("owner-episode-status").value;
+        const message = document.getElementById("owner-episode-status-message");
+        if (!storyId) { message.textContent = "Сначала сохрани историю."; return; }
+        if (!Number.isInteger(number) || number < 1 || !title) { message.textContent = "Укажи корректный номер и название серии."; return; }
+        if (status === "published" && !content) { message.textContent = "Добавь текст серии перед публикацией."; return; }
+        ownerEpisodeSave.disabled = true; message.textContent = "Сохраняем серию…";
+        const payload = {story_id:storyId,episode_number:number,title,summary,content,status,updated_at:new Date().toISOString()};
+        const result = id
+            ? await supabaseClient.from("story_episodes").update(payload).eq("id",id).select("id").maybeSingle()
+            : await supabaseClient.from("story_episodes").insert(payload).select("id").single();
+        ownerEpisodeSave.disabled = false;
+        if (result.error || !result.data) {
+            console.error("Ошибка сохранения серии:",result.error);
+            message.textContent = result.error?.message || "Не удалось сохранить серию.";
+            return;
+        }
+        message.textContent = status === "published" ? "Серия сохранена и опубликована." : "Черновик серии сохранён.";
+        await loadOwnerEpisodes();
+        ownerEpisodeSelect.value = result.data.id;
+        fillOwnerEpisodeEditor();
+        message.textContent = status === "published" ? "Серия сохранена и опубликована." : "Черновик серии сохранён.";
+    });
+
+    async function loadStoryEpisodes(storyId) {
+        const list = document.getElementById("story-episodes-list");
+        const reader = document.getElementById("episode-reader");
+        if (!list || !reader) return;
+        list.hidden = false; reader.hidden = true; list.textContent = "Загружаем серии…";
+        const {data,error} = await supabaseClient.from("story_episodes")
+            .select("id,episode_number,title,summary,content,status")
+            .eq("story_id",storyId).eq("status","published").order("episode_number",{ascending:true});
+        if (error) { list.textContent = "Не удалось загрузить серии."; console.warn(error); return; }
+        list.textContent = "";
+        if (!data?.length) {
+            const empty = document.createElement("p"); empty.className = "welcome-text";
+            empty.textContent = "Серии пока не опубликованы.";
+            list.appendChild(empty); return;
+        }
+        data.forEach(episode => {
+            const button = document.createElement("button");
+            button.type = "button"; button.className = "story-episode-button";
+            const number = document.createElement("strong"); number.textContent = "Серия " + episode.episode_number;
+            const title = document.createElement("span"); title.textContent = episode.title;
+            const summary = document.createElement("small"); summary.textContent = episode.summary || "Открыть серию";
+            button.append(number,title,summary);
+            button.addEventListener("click", () => {
+                document.getElementById("episode-reader-number").textContent = "СЕРИЯ " + episode.episode_number;
+                document.getElementById("episode-reader-title").textContent = episode.title;
+                document.getElementById("episode-reader-summary").textContent = episode.summary || "";
+                document.getElementById("episode-reader-content").textContent = episode.content || "";
+                list.hidden = true; reader.hidden = false;
+                reader.scrollIntoView({behavior:"smooth",block:"start"});
+            });
+            list.appendChild(button);
+        });
+    }
+
+    const episodeReaderBack = document.getElementById("episode-reader-back");
+    if (episodeReaderBack) episodeReaderBack.addEventListener("click", () => {
+        document.getElementById("episode-reader").hidden = true;
+        document.getElementById("story-episodes-list").hidden = false;
+    });
 
     async function loadOwnerActors() {
         if (currentRole !== "owner") return;
