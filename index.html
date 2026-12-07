@@ -81,7 +81,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261207-05">
+    <link rel="stylesheet" href="style.css?v=20261207-06">
 </head>
 
 <body>
@@ -235,41 +235,31 @@
     </main>
 
     <section class="profile-page" id="profile-page" style="display: none;">
-        <button class="back-button" id="back-to-home" type="button">← На главную</button>
-
-        <div class="profile-header">
-            <div class="profile-avatar">V</div>
-            <label class="profile-nickname-label" for="profile-nickname-input">ТВОЙ ПСЕВДОНИМ</label>
-            <div class="profile-nickname-editor">
-                <input id="profile-nickname-input" class="profile-nickname-input" type="text" minlength="3" maxlength="20" placeholder="Введи псевдоним" autocomplete="nickname">
-                <button class="profile-nickname-save" id="save-profile-nickname" type="button">Сохранить</button>
-            </div>
-            <p class="profile-role-badge" id="profile-role-badge">Игрок</p>
-            <button class="owner-panel-button" id="owner-panel-button" type="button" style="display: none;">
-                Панель владельца
-            </button>
+        <div class="profile-page-heading">
+            <button class="back-button" id="back-to-home" type="button">← На главную</button>
+            <h1>Профиль</h1>
         </div>
-
-        <div class="profile-stats">
-            <div class="profile-stat">
-                <strong>0</strong>
-                <span>Пройдено историй</span>
-            </div>
-            <div class="profile-stat">
-                <strong>0</strong>
-                <span>Отзывов</span>
+        <div class="profile-identity-card">
+            <button class="profile-avatar profile-avatar-upload" id="profile-avatar-button" type="button" aria-label="Добавить аватар">V<span>＋</span></button>
+            <div class="profile-identity-details">
+                <label class="profile-nickname-label" for="profile-nickname-input">ТВОЙ ПСЕВДОНИМ</label>
+                <div class="profile-nickname-editor">
+                    <input id="profile-nickname-input" class="profile-nickname-input" type="text" minlength="3" maxlength="20" placeholder="Введи псевдоним" autocomplete="nickname">
+                    <button class="profile-nickname-save" id="save-profile-nickname" type="button" aria-label="Сохранить псевдоним">✎</button>
+                </div>
+                <p class="profile-role-badge" id="profile-role-badge">Игрок</p>
             </div>
         </div>
-
-        <div class="profile-section">
-            <h3>Мои записи</h3>
-            <p>У тебя пока нет запланированных игр.</p>
-        </div>
-
-        <div class="profile-section">
-            <h3>История прохождений</h3>
-            <p>Здесь появятся истории, которые ты прошёл.</p>
-        </div>
+        <button class="profile-completed-card" id="profile-completed-open" type="button">
+            <span class="profile-completed-icon">✓</span>
+            <span class="profile-completed-copy"><strong id="profile-completed-count">0</strong><small>Пройденных историй</small></span>
+            <span class="profile-completed-arrow">›</span>
+        </button>
+        <section class="profile-completed-list" id="profile-completed-list" hidden>
+            <h2>Пройденные истории</h2><div id="profile-completed-items"><p>Пока нет пройденных историй.</p></div>
+        </section>
+        <button class="owner-panel-button" id="owner-panel-button" type="button" style="display: none;">Панель владельца</button>
+        <button class="profile-logout-button" id="profile-logout-button" type="button">Выйти из игрового аккаунта</button>
     </section>
 
     <section class="owner-panel-page" id="owner-panel-page" style="display: none;">
