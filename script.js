@@ -2263,7 +2263,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     <p class="pseudonym-description">
                         ${isEdit
                             ? "Укажи новое имя, под которым тебя будут видеть игроки."
-                            : "Придумай себе псевдоним, под которым тебя будут знать в VISHERAL STORIES."}
+                            : "Введи свой псевдоним, под которым тебя будут знать в VISHERAL STORIES."}
                     </p>
 
                     <form id="pseudonym-form">
@@ -2273,7 +2273,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             type="text"
                             maxlength="20"
                             minlength="3"
-                            placeholder="Твой псевдоним"
+                            placeholder="Введите свой псевдоним"
                             value="${currentNickname.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"
                             autocomplete="nickname"
                             required
@@ -2732,8 +2732,17 @@ document.addEventListener("DOMContentLoaded", function () {
         try {
             const { error } = await supabaseClient.rpc("exit_game_account");
             if (error) throw error;
+            // Не показываем экран обычного выхода: после повторного открытия
+            // Telegram заново авторизует пользователя и запросит новый псевдоним.
+            telegramAuthInProgress = true;
             await supabaseClient.auth.signOut({ scope: "local" });
-            window.location.reload();
+
+            const telegramApp = window.Telegram?.WebApp;
+            if (telegramApp && typeof telegramApp.close === "function") {
+                telegramApp.close();
+            } else {
+                showAuth("Игровой аккаунт завершён. Закрой приложение и открой его снова через Telegram-бота.");
+            }
         } catch (error) {
             console.error("Ошибка выхода из игрового аккаунта:", error);
             showAppNotice("Не удалось завершить игровой аккаунт. Данные не изменены. Попробуй ещё раз.");
