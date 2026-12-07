@@ -526,8 +526,8 @@
         <a href="#profile" onclick="event.preventDefault();var p=document.getElementById('profile-page');var m=document.querySelector('main');if(m)m.style.display='none';['story-page','profile-page','owner-panel-page','actor-panel-page','owner-users-page','chats-page'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display=id==='profile-page'?'block':'none';});if(p){p.style.display='block';window.scrollTo(0,0);}">Профиль</a>
     </nav>
 
-        <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="script.js?v=20261207-18"></script>
+        <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="script.js?v=20261207-18" defer></script>
 </body>
 </html>
