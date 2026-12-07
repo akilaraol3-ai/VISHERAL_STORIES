@@ -24,10 +24,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 .eq("id", 1)
                 .maybeSingle();
             if (error) throw error;
-            maintenanceOverlay.hidden = data?.maintenance_mode !== true;
+            // Владельцу профилактический экран не показываем: он должен проверять приложение.
+            maintenanceOverlay.hidden = currentRole === "owner" || data?.maintenance_mode !== true;
             const ownerFinish = document.getElementById("maintenance-owner-finish");
-            if (ownerFinish) ownerFinish.style.display =
-                data?.maintenance_mode === true && currentRole === "owner" ? "block" : "none";
+            if (ownerFinish) ownerFinish.style.display = "none";
             maintenanceFirstCheck = false;
         } catch (error) {
             console.warn("Не удалось проверить режим профилактики:", error);
@@ -2957,18 +2957,17 @@ document.addEventListener("DOMContentLoaded", function () {
             const action = wasActive ? "finish" : "start";
             maintenanceToggle.disabled = true;
             maintenanceToggle.textContent = wasActive ? "Завершаем…" : "Включаем…";
-            if (!wasActive && maintenanceOverlay) {
-                maintenanceOverlay.hidden = false;
-                if (maintenanceOwnerFinish) maintenanceOwnerFinish.style.display = "block";
-            }
+            // Владелец остаётся внутри приложения и может проверять его во время профилактики.
+            if (maintenanceOverlay) maintenanceOverlay.hidden = true;
+            if (maintenanceOwnerFinish) maintenanceOwnerFinish.style.display = "none";
             try {
                 const { data, error } = await supabaseClient.functions.invoke("deployment-status", {
                     body: { action }
                 });
                 if (error) throw error;
                 if (!data?.ok) throw new Error(data?.error || "Не удалось изменить режим профилактики");
-                if (maintenanceOverlay) maintenanceOverlay.hidden = !wasActive;
-                if (maintenanceOwnerFinish) maintenanceOwnerFinish.style.display = wasActive ? "none" : "block";
+                if (maintenanceOverlay) maintenanceOverlay.hidden = true;
+                if (maintenanceOwnerFinish) maintenanceOwnerFinish.style.display = "none";
                 maintenanceToggle.dataset.active = wasActive ? "false" : "true";
                 maintenanceToggle.textContent = wasActive
                     ? "Начать профилактические работы"
