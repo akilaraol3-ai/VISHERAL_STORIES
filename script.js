@@ -506,7 +506,6 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!chatRoomsList.isConnected) return;
 
             chatRoomsList.textContent = "";
-
             if (!data || !data.length) {
                 const empty = document.createElement("p");
                 empty.className = "chat-empty-state";
@@ -515,7 +514,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
-            data.forEach(function (room) {
+            const roomOrder = { staff_admin: 0, actors: 1, session: 2 };
+            const sortedRooms = [...data].sort((a, b) =>
+                (roomOrder[a.room_type] ?? 3) - (roomOrder[b.room_type] ?? 3)
+                || new Date(a.created_at) - new Date(b.created_at)
+            );
+
+            sortedRooms.forEach(function (room) {
                 const button = document.createElement("button");
                 button.type = "button";
                 button.className = "chat-room-card";
@@ -551,6 +556,17 @@ document.addEventListener("DOMContentLoaded", function () {
                     openChatRoom(room);
                 });
                 chatRoomsList.appendChild(button);
+
+                if (room.avatar_path) {
+                    getChatMediaUrl(room.avatar_path).then(function (url) {
+                        if (!url || !button.isConnected) return;
+                        icon.textContent = "";
+                        icon.style.backgroundImage = "url('" + url + "')";
+                        icon.classList.add("has-image");
+                    }).catch(function (imageError) {
+                        console.warn("Не удалось загрузить фото комнаты:", imageError);
+                    });
+                }
             });
         } catch (error) {
             console.error("Ошибка загрузки чатов:", error);
@@ -1526,11 +1542,15 @@ document.addEventListener("DOMContentLoaded", function () {
                 const arrow = document.createElement("span"); arrow.textContent = "›";
                 row.append(avatar,main,arrow);
                 if (isStaffAdminRoom()) row.addEventListener("click",() => renderMemberProfile(member.user_id));
-                else if ((currentChatRoomType === "actors" || currentChatRoom?.room_type === "actors") && currentRole === "owner" && member.member_role === "actor") {
+                else if ((currentChatRoomType === "actors" || currentChatRoom?.room_type === "actors") && currentRole === "owner" && ["actor", "admin"].includes(member.member_role)) {
                     row.addEventListener("click",async () => {
-                        if (!window.confirm("Убрать этого человека из актёрского состава? Его роль станет «Игрок».") ) return;
+                        const keepsAdmin = member.member_role === "admin";
+                        const question = keepsAdmin
+                            ? "Убрать администратора из чата актёров? Его роль администратора сохранится."
+                            : "Убрать этого человека из актёрского состава? Его роль станет «Игрок».";
+                        if (!window.confirm(question)) return;
                         const { error: removeError } = await supabaseClient.rpc("manage_actor_chat_member",{p_room_id:currentChatRoomId,p_user_id:member.user_id,p_action:"remove"});
-                        if (removeError) { console.error(removeError); alert("Не удалось удалить актёра."); return; }
+                        if (removeError) { console.error(removeError); alert("Не удалось удалить участника."); return; }
                         await loadChatMembers();
                         updateChatRoomMemberCount(currentChatRoomId);
                     });
