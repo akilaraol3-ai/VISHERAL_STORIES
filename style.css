@@ -3211,3 +3211,61 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
   min-height:38px!important;
   font-size:22px!important;
 }
+
+
+/* Final profile polish: centered avatar plus and clean nickname display */
+#profile-page #profile-avatar-button.profile-avatar-upload > span{
+  top:50%!important;
+  right:-15px!important;
+  bottom:auto!important;
+  transform:translateY(-50%)!important;
+  margin:0!important;
+}
+#profile-page .profile-nickname-editor{
+  display:flex!important;
+  align-items:center!important;
+  min-height:42px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+#profile-page .profile-nickname-display{
+  display:block;
+  flex:1 1 auto;
+  min-width:0;
+  padding:0!important;
+  border:0!important;
+  background:transparent!important;
+  color:#fff7fa!important;
+  font-size:clamp(15px,4.2vw,22px);
+  font-weight:750;
+  line-height:1.25;
+  overflow-wrap:anywhere;
+}
+#profile-page .profile-nickname-display[hidden]{display:none!important}
+#profile-page .profile-nickname-input[hidden]{display:none!important}
+#profile-page .profile-nickname-editor.is-editing{
+  padding:5px 7px 5px 11px!important;
+  border:1px solid rgba(217,154,180,.26)!important;
+  border-radius:14px!important;
+  background:rgba(255,247,250,.045)!important;
+}
+#profile-page .profile-nickname-editor.is-editing .profile-nickname-input{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  color:#fff7fa!important;
+}
+#profile-page .profile-nickname-save{
+  flex:0 0 36px!important;
+  width:36px!important;
+  min-width:36px!important;
+  height:36px!important;
+  min-height:36px!important;
+  padding:0!important;
+  border-radius:50%!important;
+  background:linear-gradient(135deg,#89506a,#63364b)!important;
+  color:#fff5f8!important;
+}
