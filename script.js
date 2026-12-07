@@ -251,6 +251,31 @@ document.addEventListener("DOMContentLoaded", function () {
             ? "Полный доступ владельца платформы."
             : "Панель администратора: доступны все основные разделы, кроме настроек приложения.";
         if (settingsCard) settingsCard.style.display = isOwner ? "" : "none";
+        if (isOwner) {
+            const maintenanceButton = document.getElementById("owner-maintenance-toggle");
+            const maintenanceState = document.getElementById("owner-maintenance-state");
+            if (maintenanceButton) {
+                maintenanceButton.disabled = true;
+                maintenanceButton.textContent = "Проверяем…";
+            }
+            const { data: maintenanceData, error: maintenanceError } = await supabaseClient
+                .from("app_runtime_status")
+                .select("maintenance_mode")
+                .eq("id", 1)
+                .maybeSingle();
+            if (maintenanceButton) {
+                maintenanceButton.disabled = !!maintenanceError;
+                maintenanceButton.dataset.active = maintenanceData?.maintenance_mode === true ? "true" : "false";
+                maintenanceButton.textContent = maintenanceData?.maintenance_mode === true
+                    ? "Завершить профилактические работы"
+                    : "Начать профилактические работы";
+            }
+            if (maintenanceState) maintenanceState.textContent = maintenanceError
+                ? "Не удалось проверить состояние. Попробуй обновить панель."
+                : maintenanceData?.maintenance_mode === true
+                    ? "Приложение сейчас закрыто на профилактику."
+                    : "Приложение доступно пользователям.";
+        }
         const { count, error } = await supabaseClient.from("profiles").select("id", { count: "exact", head: true }).eq("is_active", true);
         if (!error) {
             const countElement = document.getElementById("owner-users-count");
@@ -2910,6 +2935,48 @@ document.addEventListener("DOMContentLoaded", function () {
         ownerPanelButton.addEventListener("click", function () {
             if (currentRole === "actor") showActorPanel();
             else showOwnerPanel();
+        });
+    }
+
+    const maintenanceToggle = document.getElementById("owner-maintenance-toggle");
+    if (maintenanceToggle) {
+        maintenanceToggle.addEventListener("click", async function () {
+            if (currentRole !== "owner" || !currentUser || maintenanceToggle.disabled) return;
+            const wasActive = maintenanceToggle.dataset.active === "true";
+            const action = wasActive ? "finish" : "start";
+            maintenanceToggle.disabled = true;
+            maintenanceToggle.textContent = wasActive ? "Завершаем…" : "Включаем…";
+            if (!wasActive && maintenanceOverlay) maintenanceOverlay.hidden = false;
+            try {
+                const { data, error } = await supabaseClient.functions.invoke("deployment-status", {
+                    body: { action }
+                });
+                if (error) throw error;
+                if (!data?.ok) throw new Error(data?.error || "Не удалось изменить режим профилактики");
+                if (maintenanceOverlay) maintenanceOverlay.hidden = !wasActive;
+                maintenanceToggle.dataset.active = wasActive ? "false" : "true";
+                maintenanceToggle.textContent = wasActive
+                    ? "Начать профилактические работы"
+                    : "Завершить профилактические работы";
+                const state = document.getElementById("owner-maintenance-state");
+                if (state) state.textContent = wasActive
+                    ? "Приложение доступно пользователям. Уведомления отправлены активным игрокам."
+                    : "Приложение закрыто на профилактику. После завершения бот уведомит всех активных пользователей.";
+            } catch (error) {
+                console.error("Ошибка управления профилактикой:", error);
+                if (!wasActive && maintenanceOverlay) maintenanceOverlay.hidden = true;
+                maintenanceToggle.disabled = false;
+                maintenanceToggle.textContent = wasActive
+                    ? "Завершить профилактические работы"
+                    : "Начать профилактические работы";
+                const state = document.getElementById("owner-maintenance-state");
+                if (state) state.textContent = "Не удалось изменить режим. Попробуй ещё раз.";
+                alert("Не удалось изменить режим профилактики. Проверь подключение и попробуй ещё раз.");
+            } finally {
+                if (maintenanceToggle.dataset.active === "true" || maintenanceToggle.dataset.active === "false") {
+                    maintenanceToggle.disabled = false;
+                }
+            }
         });
     }
 
