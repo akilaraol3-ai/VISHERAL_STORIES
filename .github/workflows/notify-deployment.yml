@@ -1,0 +1,68 @@
+name: Notify when VISHERAL STORIES is ready
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "script.js"
+      - "style.css"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visheral-pages-deployment
+  cancel-in-progress: false
+
+jobs:
+  verify-and-notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for GitHub Pages and verify app assets
+        env:
+          SITE_URL: https://akilaraol3-ai.github.io/VISHERAL_STORIES/
+        run: |
+          set -euo pipefail
+          ready=0
+          for attempt in $(seq 1 30); do
+            html="$(mktemp)"
+            if curl --fail --silent --show-error --location "$SITE_URL" -o "$html"; then
+              css_path="$(grep -oE 'style\.css\?v=[^" ]+' "$html" | head -n1 | sed 's/&amp;/\&/g' || true)"
+              js_path="$(grep -oE 'script\.js\?v=[^" ]+' "$html" | head -n1 | sed 's/&amp;/\&/g' || true)"
+              if [ -n "$css_path" ] && [ -n "$js_path" ] && \
+                 curl --fail --silent --output /dev/null "$SITE_URL$css_path" && \
+                 curl --fail --silent --output /dev/null "$SITE_URL$js_path"; then
+                ready=1
+                rm -f "$html"
+                break
+              fi
+            fi
+            rm -f "$html"
+            echo "Pages is not ready yet (attempt $attempt/30)."
+            sleep 20
+          done
+
+          if [ "$ready" -ne 1 ]; then
+            echo "GitHub Pages did not pass the readiness check."
+            exit 1
+          fi
+
+      - name: Notify owner in Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          COMMIT_SHA: ${{ github.sha }}
+          SITE_URL: https://akilaraol3-ai.github.io/VISHERAL_STORIES/
+        run: |
+          set -euo pipefail
+          short_sha="${COMMIT_SHA:0:7}"
+          message="VISHERAL STORIES: обновление опубликовано, приложение доступно и проверка загрузки прошла успешно. Можно продолжать пользоваться приложением. Спасибо за ожидание!\n\nВерсия: ${short_sha}\n${SITE_URL}"
+          response="$(curl --fail --silent --show-error \
+            --request POST \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=${message}" \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage")"
+          echo "$response" | grep -q '"ok":true'
