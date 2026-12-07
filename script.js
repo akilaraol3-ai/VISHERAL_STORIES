@@ -1,4 +1,53 @@
 
+// Независимая навигация: профиль должен открываться даже при сбое авторизации или Supabase SDK.
+(function () {
+    function openStandalonePage(pageId) {
+        const page = document.getElementById(pageId);
+        if (!page) return false;
+        const main = document.querySelector("main");
+        if (main) main.style.display = "none";
+        ["story-page", "profile-page", "owner-panel-page", "actor-panel-page", "owner-users-page", "chats-page"].forEach(function (id) {
+            const item = document.getElementById(id);
+            if (item) item.style.display = id === pageId ? "block" : "none";
+        });
+        page.style.display = "block";
+        window.scrollTo(0, 0);
+        return true;
+    }
+
+    document.addEventListener("click", function (event) {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
+        const profile = target.closest(".profile-button, .bottom-nav a[href='#profile']");
+        if (profile) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            openStandalonePage("profile-page");
+            return;
+        }
+        const chats = target.closest("#chats-nav-button");
+        if (chats) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            openStandalonePage("chats-page");
+        }
+    }, true);
+
+    document.addEventListener("click", function (event) {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
+        if (target.closest("#back-to-home")) {
+            event.preventDefault();
+            const main = document.querySelector("main");
+            if (main) main.style.display = "block";
+            ["story-page", "profile-page", "owner-panel-page", "actor-panel-page", "owner-users-page", "chats-page"].forEach(function (id) {
+                const item = document.getElementById(id);
+                if (item) item.style.display = "none";
+            });
+        }
+    }, true);
+})();
+
 document.addEventListener("DOMContentLoaded", function () {
 
     // =====================================
