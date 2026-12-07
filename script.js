@@ -17,12 +17,8 @@ document.addEventListener("DOMContentLoaded", function () {
     let maintenanceFirstCheck = true;
     async function refreshMaintenanceMode() {
         if (!maintenanceOverlay) return;
-        // Не показываем экран до авторизации: роль пользователя ещё неизвестна.
-        if (!currentUser) {
-            maintenanceOverlay.hidden = true;
-            return;
-        }
-        // Владелец всегда остаётся в приложении и проверяет обновления.
+        // Проверяем статус сразу при открытии приложения, не ожидая входа.
+        // Если работы активны, экран уже виден поверх приветствия и авторизации.
         if (currentRole === "owner") {
             maintenanceOverlay.hidden = true;
             return;
@@ -34,7 +30,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 .eq("id", 1)
                 .maybeSingle();
             if (error) throw error;
-            // Владельцу профилактический экран не показываем: он должен проверять приложение.
+            // Владелец может проверять приложение даже во время профилактики.
             maintenanceOverlay.hidden = currentRole === "owner" || data?.maintenance_mode !== true;
             maintenanceFirstCheck = false;
         } catch (error) {
@@ -45,9 +41,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
     }
-    refreshMaintenanceMode();
-    setInterval(refreshMaintenanceMode, 7000);
-
     // =====================================
     // 2. СОСТОЯНИЕ ПРИЛОЖЕНИЯ
     // =====================================
@@ -74,6 +67,10 @@ document.addEventListener("DOMContentLoaded", function () {
     let currentUser = null;
     let currentProfile = null;
     let currentRole = "user";
+
+    // Запускаем проверку после инициализации состояния, но до Telegram-входа.
+    refreshMaintenanceMode();
+    setInterval(refreshMaintenanceMode, 7000);
     let pendingProfileOpen = false;
     let earlyPseudonymPromptPromise = null;
     let resolveEarlyPseudonymUser = null;
@@ -221,7 +218,9 @@ document.addEventListener("DOMContentLoaded", function () {
                     ? link.getAttribute("href") === "#profile"
                     : section === "home"
                         ? link.getAttribute("href") === "#"
-                        : false;
+                        : section === "catalog"
+                            ? link.getAttribute("href") === "#catalog"
+                            : false;
             link.classList.toggle("active", active);
         });
     }
@@ -1057,7 +1056,32 @@ document.addEventListener("DOMContentLoaded", function () {
             .subscribe();
     }
 
+    const chatMediaUrlCache = new Map();
+
     async function getChatMediaUrl(path) {
+        if (!path) return null;
+        if (chatMediaUrlCache.has(path)) return chatMediaUrlCache.get(path);
+        const request = supabaseClient.storage
+            .from("chat-media")
+            .createSignedUrl(path, 60 * 60 * 24)
+            .then(({ data, error }) => {
+                if (error) throw error;
+                return data?.signedUrl || null;
+            });
+        chatMediaUrlCache.set(path, request);
+        try {
+            const url = await request;
+            if (!url) chatMediaUrlCache.delete(path);
+            return url;
+        } catch (error) {
+            chatMediaUrlCache.delete(path);
+            console.warn("Не удалось открыть фото чата:", error.message);
+            return null;
+        }
+    }
+
+    /* legacy signed-url implementation removed */
+    async function getChatMediaUrlLegacy(path) {
         if (!path) return null;
         const { data, error } = await supabaseClient.storage
             .from("chat-media")
@@ -1072,8 +1096,10 @@ document.addEventListener("DOMContentLoaded", function () {
     async function applyChatRoomAppearance(room) {
         const avatar = document.getElementById("chat-room-avatar");
         const messages = document.getElementById("chat-messages");
-        const avatarUrl = await getChatMediaUrl(room.avatar_path);
-        const wallpaperUrl = await getChatMediaUrl(room.wallpaper_path);
+        const [avatarUrl, wallpaperUrl] = await Promise.all([
+            getChatMediaUrl(room.avatar_path),
+            getChatMediaUrl(room.wallpaper_path)
+        ]);
 
         if (avatar) {
             avatar.textContent = avatarUrl ? "" : (room.room_type === "actors" ? "✦" : "◎");
@@ -3355,7 +3381,8 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             if (index === 1) {
-                showHome();
+                setBottomNavActive("catalog");
+                showPage(homePage);
                 document.getElementById("catalog").scrollIntoView({
                     behavior: "smooth"
                 });
