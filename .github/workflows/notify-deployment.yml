@@ -21,6 +21,20 @@ jobs:
   verify-and-notify:
     runs-on: ubuntu-latest
     steps:
+      - name: Enable maintenance screen for everyone
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          SUPABASE_URL: https://dmrdicmbqkymxlmyztau.supabase.co
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer ${TELEGRAM_BOT_TOKEN}" \
+            --header "Content-Type: application/json" \
+            --data '{"action":"start"}' \
+            "${SUPABASE_URL}/functions/v1/deployment-status")"
+          echo "$response" | grep -q '"maintenance":true'
+
       - name: Wait for GitHub Pages and verify app assets
         env:
           SITE_URL: https://akilaraol3-ai.github.io/VISHERAL_STORIES/
@@ -30,10 +44,10 @@ jobs:
           for attempt in $(seq 1 30); do
             html="$(mktemp)"
             if curl --fail --silent --show-error --location "$SITE_URL" -o "$html"; then
-              css_path="$(grep -oE 'style\.css\?v=[^" ]+' "$html" | head -n1 | sed 's/&amp;/\&/g' || true)"
-              js_path="$(grep -oE 'script\.js\?v=[^" ]+' "$html" | head -n1 | sed 's/&amp;/\&/g' || true)"
-              if [ -n "$css_path" ] && [ -n "$js_path" ] && \
-                 curl --fail --silent --output /dev/null "$SITE_URL$css_path" && \
+              css_path="$(grep -oE 'style\\.css\\?v=[^" ]+' "$html" | head -n1 | sed 's/&amp;/\\&/g' || true)"
+              js_path="$(grep -oE 'script\\.js\\?v=[^" ]+' "$html" | head -n1 | sed 's/&amp;/\\&/g' || true)"
+              if [ -n "$css_path" ] && [ -n "$js_path" ] && \\
+                 curl --fail --silent --output /dev/null "$SITE_URL$css_path" && \\
                  curl --fail --silent --output /dev/null "$SITE_URL$js_path"; then
                 ready=1
                 rm -f "$html"
@@ -50,19 +64,17 @@ jobs:
             exit 1
           fi
 
-      - name: Notify owner in Telegram
+      - name: Remove maintenance screen and notify all registered users
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          COMMIT_SHA: ${{ github.sha }}
-          SITE_URL: https://akilaraol3-ai.github.io/VISHERAL_STORIES/
+          SUPABASE_URL: https://dmrdicmbqkymxlmyztau.supabase.co
         run: |
           set -euo pipefail
-          short_sha="${COMMIT_SHA:0:7}"
-          message="VISHERAL STORIES: обновление опубликовано, приложение доступно и проверка загрузки прошла успешно. Можно продолжать пользоваться приложением. Спасибо за ожидание!\n\nВерсия: ${short_sha}\n${SITE_URL}"
           response="$(curl --fail --silent --show-error \
             --request POST \
-            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
-            --data-urlencode "text=${message}" \
-            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage")"
+            --header "Authorization: Bearer ${TELEGRAM_BOT_TOKEN}" \
+            --header "Content-Type: application/json" \
+            --data '{"action":"finish"}' \
+            "${SUPABASE_URL}/functions/v1/deployment-status")"
+          echo "$response"
           echo "$response" | grep -q '"ok":true'
