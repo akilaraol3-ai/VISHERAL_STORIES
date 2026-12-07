@@ -1080,19 +1080,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    /* legacy signed-url implementation removed */
-    async function getChatMediaUrlLegacy(path) {
-        if (!path) return null;
-        const { data, error } = await supabaseClient.storage
-            .from("chat-media")
-            .createSignedUrl(path, 60 * 60 * 24);
-        if (error) {
-            console.warn("Не удалось открыть фото чата:", error.message);
-            return null;
-        }
-        return data?.signedUrl || null;
-    }
-
     async function applyChatRoomAppearance(room) {
         const avatar = document.getElementById("chat-room-avatar");
         const messages = document.getElementById("chat-messages");
