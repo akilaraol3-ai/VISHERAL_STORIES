@@ -3585,3 +3585,25 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 @keyframes roleCheckSpin{to{transform:rotate(360deg)}}
 .chat-message-row{animation:chatMessageAppear .18s ease-out}
 @keyframes chatMessageAppear{from{opacity:.45;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+
+
+/* Telegram-like message interaction */
+.chat-message-bubble{cursor:pointer;transition:background .16s ease,transform .16s ease;max-width:min(84%,520px);padding:9px 11px 6px;border-radius:15px 15px 15px 5px}
+.chat-message-row.own .chat-message-bubble{border-radius:15px 15px 5px 15px}
+.chat-message-sender-line{display:flex;align-items:center;justify-content:flex-start;gap:7px}
+.chat-message-role-badge{margin-left:auto;padding:2px 6px;border-radius:6px;background:rgba(215,203,220,.12);color:var(--muted);font-size:9px}
+.chat-message-time{display:inline-block;float:right;margin:5px 0 0 12px;font-size:10px}
+.chat-message-bubble p{display:inline;line-height:1.5}
+.chat-message-reactions{clear:both;padding-top:7px}
+.chat-message-menu-overlay{align-items:flex-end;padding:12px}
+.chat-message-menu{padding:10px;border-radius:18px}
+.chat-menu-reactions{display:flex;justify-content:space-between;gap:4px;padding:7px 3px 11px;border-bottom:1px solid var(--border);margin-bottom:5px}
+.chat-menu-reaction{display:grid;place-items:center;flex:1;min-width:0;height:42px;border:0;border-radius:12px;background:var(--surface-light);font-size:23px}
+.chat-menu-reaction:active{transform:scale(.9)}
+.chat-pinned-banner{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px 13px;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:10px;background:var(--surface);color:var(--text);text-align:left;cursor:pointer}
+.chat-pinned-banner-details{display:flex;flex-direction:column;gap:3px;min-width:0}
+.chat-pinned-banner-details strong{font-size:11px}
+.chat-pinned-banner-details small{overflow:hidden;color:var(--muted);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.chat-message-swipe-reply{transform:translateX(-8px);border-color:var(--accent)}
+.chat-message-highlight .chat-message-bubble{animation:chatPinnedFlash 1.2s ease}
+@keyframes chatPinnedFlash{0%,100%{box-shadow:none}35%,65%{box-shadow:0 0 0 2px var(--accent),0 0 22px rgba(215,203,220,.22)}}
