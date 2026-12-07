@@ -1957,7 +1957,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         currentUser = user;
-        currentRole = roleRecord?.role || "user";
+        currentRole = roleRecord?.role || profile.role || "user";
         if (accountAccessChannel) {
             supabaseClient.removeChannel(accountAccessChannel);
             accountAccessChannel = null;
@@ -2000,7 +2000,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         const roleNames = {
-            owner: "Владелец VISHERAL STORIES",
+            owner: "Владелец",
             admin: "Администратор",
             actor: "Актёр",
             user: "Игрок"
@@ -2023,9 +2023,51 @@ document.addEventListener("DOMContentLoaded", function () {
         updateChatNavVisibility();
 
         const avatar = document.querySelector(".profile-avatar");
-        if (avatar) {
-            avatar.textContent = username.charAt(0).toUpperCase() || "V";
+        if (avatar && !avatar.classList.contains("has-photo")) {
+            avatar.firstChild.textContent = username.charAt(0).toUpperCase() || "V";
         }
+        loadCompletedStories();
+    }
+
+    async function loadCompletedStories() {
+        if (!currentUser) return;
+        const countNode = document.getElementById("profile-completed-count");
+        const listNode = document.getElementById("profile-completed-items");
+        if (!countNode || !listNode) return;
+        const { data, error } = await supabaseClient.from("bookings")
+            .select("id, story_id, status, stories(id, title, description, genre, duration_minutes)")
+            .eq("user_id", currentUser.id).eq("status", "completed")
+            .order("created_at", { ascending: false });
+        if (error) {
+            console.error("Не удалось загрузить пройденные истории:", error);
+            listNode.textContent = "Не удалось загрузить историю прохождений.";
+            return;
+        }
+        const completed = data || [];
+        countNode.textContent = String(completed.length);
+        listNode.textContent = "";
+        if (!completed.length) {
+            const empty = document.createElement("p");
+            empty.textContent = "Пока нет пройденных историй.";
+            listNode.appendChild(empty);
+            return;
+        }
+        completed.forEach(booking => {
+            const story = booking.stories;
+            if (!story) return;
+            const link = document.createElement("button");
+            link.type = "button";
+            link.className = "profile-completed-story";
+            link.textContent = story.title || "История";
+            link.addEventListener("click", () => {
+                document.getElementById("detail-title").textContent = story.title || "История";
+                document.getElementById("detail-description").textContent = story.description || "Описание пока не добавлено.";
+                document.getElementById("detail-genre").textContent = Array.isArray(story.genre) ? story.genre.join(" · ") : (story.genre || "ИСТОРИЯ");
+                document.getElementById("detail-duration").textContent = story.duration_minutes ? story.duration_minutes + " минут" : "Уточняется";
+                showPage(storyPage);
+            });
+            listNode.appendChild(link);
+        });
     }
 
     // =====================================
@@ -2310,11 +2352,6 @@ document.addEventListener("DOMContentLoaded", function () {
     // =====================================
 
     async function ensurePseudonym(user, initData, profile) {
-        // Владельцу и администраторам окно не показываем.
-        if (["owner", "admin"].includes(currentRole)) {
-            return profile;
-        }
-
         const telegramUser = getTelegramUser(initData);
 
         if (!telegramUser) {
@@ -2666,6 +2703,58 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // =====================================
+
+    const completedOpenButton = document.getElementById("profile-completed-open");
+    if (completedOpenButton) completedOpenButton.addEventListener("click", function () {
+        const list = document.getElementById("profile-completed-list");
+        if (!list) return;
+        list.hidden = !list.hidden;
+        if (!list.hidden) loadCompletedStories();
+    });
+
+    const profileLogoutButton = document.getElementById("profile-logout-button");
+    if (profileLogoutButton) profileLogoutButton.addEventListener("click", async function () {
+        if (!currentUser) return;
+        const confirmed = await showAppConfirm("Выйти из игрового аккаунта?",
+            "Псевдоним будет сброшен, и при следующем входе приложение попросит придумать новый. Telegram-привязка, роль, аватар, бронирования и отзывы останутся сохранены. История прохождений сохранится, если она уже записана в бронированиях.",
+            "Выйти и сменить псевдоним");
+        if (!confirmed) return;
+        profileLogoutButton.disabled = true;
+        try {
+            const { error } = await supabaseClient.from("profiles")
+                .update({ username: null, pseudonym: null }).eq("id", currentUser.id);
+            if (error) throw error;
+            await supabaseClient.auth.signOut({ scope: "local" });
+            window.location.reload();
+        } catch (error) {
+            console.error("Ошибка выхода из игрового аккаунта:", error);
+            showAppNotice("Не удалось сбросить псевдоним. Данные аккаунта не изменены.");
+            profileLogoutButton.disabled = false;
+        }
+    });
+
+    function showAppConfirm(title, message, confirmText) {
+        return new Promise(resolve => {
+            const overlay = document.createElement("div");
+            overlay.className = "app-dialog-overlay";
+            overlay.innerHTML = '<div class="app-dialog" role="dialog" aria-modal="true"><h2></h2><p></p><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Отмена</button><button type="button" class="app-dialog-confirm"></button></div></div>';
+            overlay.querySelector("h2").textContent = title;
+            overlay.querySelector("p").textContent = message;
+            overlay.querySelector(".app-dialog-confirm").textContent = confirmText;
+            document.body.appendChild(overlay);
+            overlay.querySelector(".app-dialog-cancel").addEventListener("click", () => { overlay.remove(); resolve(false); });
+            overlay.querySelector(".app-dialog-confirm").addEventListener("click", () => { overlay.remove(); resolve(true); });
+        });
+    }
+    function showAppNotice(message) {
+        const overlay = document.createElement("div");
+        overlay.className = "app-dialog-overlay";
+        overlay.innerHTML = '<div class="app-dialog" role="alert"><p></p><button type="button" class="app-dialog-confirm">Понятно</button></div>';
+        overlay.querySelector("p").textContent = message;
+        document.body.appendChild(overlay);
+        overlay.querySelector("button").addEventListener("click", () => overlay.remove());
+    }
+
     // 19. НИЖНЕЕ МЕНЮ
     // =====================================
 
