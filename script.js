@@ -114,25 +114,45 @@ document.addEventListener("DOMContentLoaded", function () {
     async function loadScheduleSlots() {
         const list = document.querySelector(".schedule-list");
         if (!list) return;
-        const { data, error } = await supabaseClient.from("schedule_slots")
-            .select("id,start_at,end_at,capacity,status").eq("status", "open")
-            .gte("start_at", new Date().toISOString()).order("start_at", { ascending: true }).limit(40);
-        if (error) { console.warn("Не удалось загрузить расписание:", error); list.textContent = "Не удалось загрузить расписание."; return; }
-        list.textContent = "";
-        if (!data?.length) {
-            const empty = document.createElement("p"); empty.className = "welcome-text";
-            empty.textContent = "Свободные игровые сеансы пока не опубликованы."; list.appendChild(empty); return;
+        const now = new Date();
+        const weekStart = new Date(now); weekStart.setHours(0,0,0,0);
+        weekStart.setDate(weekStart.getDate() - ((weekStart.getDay()+6)%7));
+        const weekEnd = new Date(weekStart); weekEnd.setDate(weekEnd.getDate()+7);
+        const {data,error} = await supabaseClient.from("schedule_slots")
+            .select("id,start_at,capacity,status").gte("start_at",weekStart.toISOString())
+            .lt("start_at",weekEnd.toISOString()).eq("status","open").order("start_at",{ascending:true}).limit(100);
+        if(error){console.warn("Не удалось загрузить расписание:",error);list.textContent="Не удалось загрузить расписание.";return;}
+        const slots=data||[];
+        const ids=slots.map(x=>x.id);
+        let bookingRows=[];
+        if(ids.length){
+            const result=await supabaseClient.from("bookings").select("slot_id,status").in("slot_id",ids).in("status",["pending","confirmed"]);
+            if(!result.error) bookingRows=result.data||[];
         }
-        data.forEach(slot => {
-            const start = new Date(slot.start_at);
-            const row = document.createElement("div"); row.className = "schedule-day";
-            const date = document.createElement("span");
-            date.textContent = start.toLocaleDateString("ru-RU", {weekday:"long",day:"numeric",month:"long"});
-            const button = document.createElement("button"); button.type = "button"; button.className = "schedule-slot"; button.dataset.slotId = slot.id;
-            button.textContent = start.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}) +
-                (slot.end_at ? " — " + new Date(slot.end_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}) : "") + " · Записаться";
-            row.append(date,button); list.appendChild(row);
-        });
+        const counts={}; bookingRows.forEach(x=>counts[x.slot_id]=(counts[x.slot_id]||0)+1);
+        list.textContent="";
+        for(let i=0;i<7;i++){
+            const day=new Date(weekStart);day.setDate(day.getDate()+i);
+            const key=day.toDateString();
+            const row=document.createElement("div");row.className="schedule-day-row";
+            const label=document.createElement("div");label.className="schedule-day-label";
+            const weekday=document.createElement("strong");weekday.textContent=day.toLocaleDateString("ru-RU",{weekday:"short"});
+            const date=document.createElement("span");date.textContent=day.toLocaleDateString("ru-RU",{day:"numeric",month:"short"});
+            label.append(weekday,date);row.appendChild(label);
+            const times=document.createElement("div");times.className="schedule-day-times";
+            const daySlots=slots.filter(slot=>new Date(slot.start_at).toDateString()===key);
+            if(!daySlots.length){const empty=document.createElement("span");empty.className="schedule-no-times";empty.textContent="Нет сеансов";times.appendChild(empty);}
+            daySlots.forEach(slot=>{
+                const booked=counts[slot.id]||0, free=Math.max(0,slot.capacity-booked);
+                const button=document.createElement("button");button.type="button";button.className="schedule-slot-pill "+(free>0?"is-free":"is-busy");button.dataset.slotId=slot.id;
+                const time=document.createElement("strong");time.textContent=new Date(slot.start_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+                const places=document.createElement("small");places.textContent=free>0?free+" мест свободно":"Занято";
+                button.append(time,places);button.disabled=free<=0;
+                if(free>0)button.addEventListener("click",()=>requestBookingForSlot(slot.id));
+                times.appendChild(button);
+            });
+            row.appendChild(times);list.appendChild(row);
+        }
     }
 
     async function requestBookingForSlot(slotId) {
@@ -800,32 +820,61 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     async function loadOwnerSlots() {
-        const list = document.getElementById("owner-slots-list");
-        if (!list) return;
-        const {data,error} = await supabaseClient.from("schedule_slots")
-            .select("id,start_at,end_at,capacity,status").gte("start_at",new Date().toISOString())
-            .order("start_at",{ascending:true}).limit(50);
-        list.textContent = "";
-        if (error) { list.textContent = "Не удалось загрузить сеансы."; console.error(error); return; }
-        if (!data?.length) { list.textContent = "Игровые сеансы ещё не добавлены."; return; }
-        data.forEach(slot => {
-            const item = document.createElement("article"); item.className = "actor-data-item";
-            const title = document.createElement("strong");
-            title.textContent = new Date(slot.start_at).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short"});
-            const detail = document.createElement("small");
-            detail.textContent = (slot.end_at ? " — " + new Date(slot.end_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}) : "") + " · мест: " + slot.capacity + " · " + (slot.status === "open" ? "открыт" : "закрыт");
-            item.append(title,detail);
-            if (slot.status === "open") {
-                const close = document.createElement("button"); close.type="button"; close.textContent="Закрыть время";
-                close.addEventListener("click",async()=>{
-                    close.disabled=true;
-                    const result=await supabaseClient.from("schedule_slots").update({status:"closed"}).eq("id",slot.id);
-                    if(result.error){alert(result.error.message);close.disabled=false;}else loadOwnerSlots();
+        const list=document.getElementById("owner-slots-list");if(!list)return;
+        const weekStart=new Date();weekStart.setHours(0,0,0,0);
+        weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
+        const weekEnd=new Date(weekStart);weekEnd.setDate(weekEnd.getDate()+7);
+        const {data,error}=await supabaseClient.from("schedule_slots")
+            .select("id,start_at,capacity,status").gte("start_at",weekStart.toISOString())
+            .lt("start_at",weekEnd.toISOString()).order("start_at",{ascending:true}).limit(200);
+        list.textContent="";
+        if(error){list.textContent="Не удалось загрузить расписание.";console.error(error);return;}
+        const slots=data||[],ids=slots.map(x=>x.id);let bookingRows=[];
+        if(ids.length){const result=await supabaseClient.from("bookings").select("slot_id,status").in("slot_id",ids).in("status",["pending","confirmed"]);if(!result.error)bookingRows=result.data||[];}
+        const counts={};bookingRows.forEach(x=>counts[x.slot_id]=(counts[x.slot_id]||0)+1);
+        for(let i=0;i<7;i++){
+            const day=new Date(weekStart);day.setDate(day.getDate()+i);
+            const row=document.createElement("section");row.className="owner-calendar-day";
+            const head=document.createElement("div");head.className="owner-calendar-day-head";
+            const title=document.createElement("strong");title.textContent=day.toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"});
+            const deleteDay=document.createElement("button");deleteDay.type="button";deleteDay.className="schedule-delete-day";deleteDay.textContent="Удалить день";
+            deleteDay.addEventListener("click",async()=>{
+                const daySlots=slots.filter(s=>new Date(s.start_at).toDateString()===day.toDateString());
+                if(!daySlots.length)return;
+                if(!confirm("Убрать все сеансы этого дня? Сеансы с заявками будут закрыты, а пустые удалены."))return;
+                for(const slot of daySlots){
+                    if((counts[slot.id]||0)>0){
+                        const r=await supabaseClient.from("schedule_slots").update({status:"closed"}).eq("id",slot.id);
+                        if(r.error){alert(r.error.message);return;}
+                    }else{
+                        const r=await supabaseClient.from("schedule_slots").delete().eq("id",slot.id);
+                        if(r.error){alert(r.error.message);return;}
+                    }
+                }
+                await loadOwnerSlots();await loadScheduleSlots();
+            });
+            head.append(title,deleteDay);row.appendChild(head);
+            const times=document.createElement("div");times.className="owner-calendar-times";
+            const daySlots=slots.filter(s=>new Date(s.start_at).toDateString()===day.toDateString());
+            if(!daySlots.length){const empty=document.createElement("small");empty.className="schedule-no-times";empty.textContent="Времени пока нет";times.appendChild(empty);}
+            daySlots.forEach(slot=>{
+                const booked=counts[slot.id]||0,free=Math.max(0,slot.capacity-booked);
+                const chip=document.createElement("div");chip.className="owner-calendar-slot "+(slot.status==="open"&&free>0?"is-free":"is-busy");
+                const time=document.createElement("strong");time.textContent=new Date(slot.start_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+                const places=document.createElement("small");places.textContent=slot.status!=="open"?"Закрыто":free>0?free+" из "+slot.capacity+" мест":"Занято";
+                const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.title="Удалить это время";
+                remove.addEventListener("click",async()=>{
+                    if(!confirm("Убрать это время из расписания? Если к нему есть заявки, оно будет закрыто."))return;
+                    const result=(counts[slot.id]||0)>0
+                        ? await supabaseClient.from("schedule_slots").update({status:"closed"}).eq("id",slot.id)
+                        : await supabaseClient.from("schedule_slots").delete().eq("id",slot.id);
+                    if(result.error){alert(result.error.message);return;}
+                    await loadOwnerSlots();await loadScheduleSlots();
                 });
-                item.appendChild(close);
-            }
-            list.appendChild(item);
-        });
+                chip.append(time,places,remove);times.appendChild(chip);
+            });
+            row.appendChild(times);list.appendChild(row);
+        }
     }
 
     async function loadOwnerBookings() {
