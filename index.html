@@ -82,7 +82,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261207-39">
+    <link rel="stylesheet" href="style.css?v=20261207-40">
 </head>
 
 <body>
@@ -627,7 +627,7 @@
                 <button type="submit" aria-label="Отправить сообщение">↑</button>
             </form>
             <div id="chat-recording-status" class="chat-recording-status" hidden>
-                <span>● Идёт запись голосового</span><button type="button" id="chat-recording-stop">Отправить</button>
+                <span>● Идёт запись голосового</span><div class="chat-recording-actions"><button type="button" id="chat-recording-cancel">Отмена</button><button type="button" id="chat-recording-stop">Отправить</button></div>
             </div>
         </div>
     </section>
@@ -702,6 +702,6 @@
 
         <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="script.js?v=20261207-49" defer></script>
+    <script src="script.js?v=20261207-50" defer></script>
 </body>
 </html>
