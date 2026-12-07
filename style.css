@@ -3607,3 +3607,25 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 .chat-message-swipe-reply{transform:translateX(-8px);border-color:var(--accent)}
 .chat-message-highlight .chat-message-bubble{animation:chatPinnedFlash 1.2s ease}
 @keyframes chatPinnedFlash{0%,100%{box-shadow:none}35%,65%{box-shadow:0 0 0 2px var(--accent),0 0 22px rgba(215,203,220,.22)}}
+
+
+/* Информационная полоса вплотную под шапкой, по тем же границам */
+#app-topbar{width:100%;max-width:760px;margin:0 auto;padding:14px 20px 10px;box-sizing:border-box;border-bottom:1px solid var(--border)}
+#home-info-nav{display:block;width:100%;max-width:760px;margin:0 auto;padding:0 20px;box-sizing:border-box}
+#home-info-grid{grid-template-columns:repeat(6,minmax(0,1fr));margin:0;border-top:0;border-radius:0 0 12px 12px}
+.home-info-tile{min-height:46px;padding:4px 2px}
+.home-info-tile strong{font-size:clamp(8px,2.35vw,10px);overflow-wrap:anywhere}
+@media(max-width:390px){.home-info-nav{padding-left:20px;padding-right:20px}.home-info-tile strong{font-size:8px}}
+.chat-attach-menu{display:flex;flex-wrap:wrap;gap:7px;padding:9px 0}
+.chat-attach-menu[hidden],.chat-recording-status[hidden]{display:none!important}
+.chat-attach-menu button,.chat-recording-status button{padding:9px 11px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-size:11px}
+.chat-compose-form{gap:7px}
+.chat-attach-button{flex:0 0 40px!important;width:40px!important;height:44px!important;border:1px solid var(--border)!important;background:var(--surface)!important;color:var(--text)!important;font-size:24px!important}
+.chat-recording-status{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;color:#e68b9c;font-size:12px}
+.chat-recording-status span{animation:chatRecordPulse 1.2s infinite}
+@keyframes chatRecordPulse{50%{opacity:.45}}
+.chat-media-content{display:block;max-width:min(70vw,360px);margin-top:5px}
+.chat-media-content img,.chat-media-content video{display:block;width:100%;max-height:340px;object-fit:contain;border-radius:12px}
+.chat-media-content audio{display:block;width:min(70vw,300px);max-width:100%;margin-top:7px}
+.chat-media-file{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid var(--border);border-radius:10px;color:var(--text);text-decoration:none}
+.chat-media-file-name{overflow-wrap:anywhere;font-size:12px}
