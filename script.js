@@ -2780,6 +2780,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 const detail = document.createElement("small");
                 detail.textContent = start.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}) + " — " + end.toLocaleString("ru-RU",{dateStyle:"short",timeStyle:"short"});
                 item.append(title,detail);
+                const remove=document.createElement("button"); remove.type="button"; remove.textContent="Удалить интервал";
+                remove.addEventListener("click",async()=>{
+                    remove.disabled=true;
+                    const result=await supabaseClient.from("actor_availability").delete().eq("id",entry.id).eq("actor_id",currentUser.id);
+                    if(result.error){alert(result.error.message||"Не удалось удалить интервал.");remove.disabled=false;}
+                    else loadActorPanelData();
+                });
+                item.appendChild(remove);
                 availabilityList.appendChild(item);
             });
         }
