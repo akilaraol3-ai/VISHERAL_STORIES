@@ -2023,6 +2023,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function updateProfileDisplay(profile) {
+        currentProfile = profile;
         const username = profile.username || profile.pseudonym || "";
 
         const nicknameInput = document.getElementById("profile-nickname-input");
