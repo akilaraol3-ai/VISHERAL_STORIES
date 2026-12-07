@@ -236,6 +236,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function showActorPanel() {
         if (!currentUser || currentRole !== "actor" || !actorPanelPage) return;
         showPage(actorPanelPage);
+        loadActorPanelData();
     }
 
     function getLastSeenLabel(value) {
@@ -2111,11 +2112,23 @@ document.addEventListener("DOMContentLoaded", function () {
         const ownerPanelButton = document.getElementById("owner-panel-button");
         if (ownerPanelButton) {
             const panelRoles = ["owner", "admin", "actor"];
-            ownerPanelButton.style.display = panelRoles.includes(currentRole) ? "inline-flex" : "none";
+            ownerPanelButton.style.display = panelRoles.includes(currentRole) ? "flex" : "none";
             ownerPanelButton.textContent = currentRole === "owner" ? "Панель владельца"
                 : currentRole === "admin" ? "Панель администратора"
                 : currentRole === "actor" ? "Панель актёра" : "";
         }
+        const isPlayer = currentRole === "user";
+        const completedCard = document.getElementById("profile-completed-open");
+        const completedList = document.getElementById("profile-completed-list");
+        const bookingsCard = document.getElementById("profile-bookings-open");
+        const bookingsList = document.getElementById("profile-bookings-list");
+        const privateCard = document.getElementById("profile-private-telegram");
+        if (completedCard) completedCard.style.display = isPlayer ? "flex" : "none";
+        if (completedList && !isPlayer) completedList.hidden = true;
+        if (bookingsCard) bookingsCard.style.display = isPlayer ? "flex" : "none";
+        if (bookingsList && !isPlayer) bookingsList.hidden = true;
+        if (privateCard) privateCard.hidden = currentRole !== "owner";
+        if (currentRole === "owner") loadOwnerPrivateTelegramData();
 
         updateChatNavVisibility();
 
@@ -2132,6 +2145,119 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
         loadCompletedStories();
+    }
+
+    async function loadOwnerPrivateTelegramData() {
+        if (currentRole !== "owner" || !currentUser) return;
+        const card = document.getElementById("profile-private-telegram");
+        if (!card) return;
+        const { data, error } = await supabaseClient.from("profiles")
+            .select("telegram_username, telegram_id")
+            .eq("id", currentUser.id).maybeSingle();
+        if (error) {
+            console.error("Не удалось загрузить личные Telegram-данные:", error);
+            return;
+        }
+        const username = document.getElementById("profile-private-username");
+        const id = document.getElementById("profile-private-id");
+        if (username) username.textContent = data?.telegram_username ? "@" + data.telegram_username : "Не указан";
+        if (id) id.textContent = data?.telegram_id ? String(data.telegram_id) : "Не указан";
+    }
+
+    async function loadMyBookings() {
+        if (!currentUser || currentRole !== "user") return;
+        const list = document.getElementById("profile-bookings-items");
+        if (!list) return;
+        list.textContent = "Загружаем записи…";
+        const { data, error } = await supabaseClient.from("bookings")
+            .select("id,status,created_at,stories(title),schedule_slots(start_at,end_at)")
+            .eq("user_id", currentUser.id)
+            .not("status", "in", '("completed","cancelled","canceled")')
+            .order("created_at", { ascending: false });
+        if (error) {
+            console.error("Не удалось загрузить записи пользователя:", error);
+            list.textContent = "Не удалось загрузить записи. Попробуй обновить страницу.";
+            return;
+        }
+        list.textContent = "";
+        if (!data?.length) {
+            list.textContent = "Пока нет активных записей на квесты.";
+            return;
+        }
+        data.forEach(booking => {
+            const item = document.createElement("article");
+            item.className = "profile-booking-item";
+            const title = document.createElement("strong");
+            title.textContent = booking.stories?.title || "Квест";
+            const slot = booking.schedule_slots;
+            const details = document.createElement("small");
+            if (slot?.start_at) {
+                const start = new Date(slot.start_at);
+                details.textContent = start.toLocaleString("ru-RU", { dateStyle:"long", timeStyle:"short" }) +
+                    (slot.end_at ? " — " + new Date(slot.end_at).toLocaleTimeString("ru-RU", {hour:"2-digit",minute:"2-digit"}) : "");
+            } else {
+                details.textContent = "Дата и время уточняются";
+            }
+            item.append(title, details);
+            list.appendChild(item);
+        });
+    }
+
+    async function loadActorPanelData() {
+        if (!currentUser || currentRole !== "actor") return;
+        const availabilityList = document.getElementById("actor-availability-list");
+        const workList = document.getElementById("actor-work-list");
+        if (availabilityList) availabilityList.textContent = "Загружаем график…";
+        if (workList) workList.textContent = "Загружаем расписание…";
+        const [availabilityResult, workResult] = await Promise.all([
+            supabaseClient.from("actor_availability")
+                .select("id,start_at,end_at").eq("actor_id", currentUser.id)
+                .gte("end_at", new Date().toISOString()).order("start_at", {ascending:true}),
+            supabaseClient.from("session_actor_assignments")
+                .select("id,character_name,bookings(status,stories(title),schedule_slots(start_at,end_at))")
+                .eq("actor_id", currentUser.id).order("created_at", {ascending:false})
+        ]);
+        if (availabilityList) {
+            availabilityList.textContent = "";
+            if (availabilityResult.error) {
+                console.error("Ошибка графика актёра:", availabilityResult.error);
+                availabilityList.textContent = "Не удалось загрузить доступность.";
+            } else if (!availabilityResult.data?.length) {
+                availabilityList.textContent = "Свободные интервалы пока не указаны.";
+            } else availabilityResult.data.forEach(entry => {
+                const item = document.createElement("article");
+                item.className = "actor-data-item";
+                const start = new Date(entry.start_at), end = new Date(entry.end_at);
+                const title = document.createElement("strong");
+                title.textContent = start.toLocaleDateString("ru-RU",{dateStyle:"long"});
+                const detail = document.createElement("small");
+                detail.textContent = start.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}) + " — " + end.toLocaleString("ru-RU",{dateStyle:"short",timeStyle:"short"});
+                item.append(title,detail);
+                availabilityList.appendChild(item);
+            });
+        }
+        if (workList) {
+            workList.textContent = "";
+            if (workResult.error) {
+                console.error("Ошибка расписания актёра:", workResult.error);
+                workList.textContent = "Не удалось загрузить историю назначений.";
+            } else if (!workResult.data?.length) {
+                workList.textContent = "Назначенных квестов пока нет.";
+            } else workResult.data.forEach(entry => {
+                const booking = entry.bookings;
+                const slot = booking?.schedule_slots;
+                const item = document.createElement("article");
+                item.className = "actor-data-item";
+                const title = document.createElement("strong");
+                title.textContent = booking?.stories?.title || "Игровой квест";
+                const detail = document.createElement("small");
+                detail.textContent = (slot?.start_at ? new Date(slot.start_at).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short"}) : "Дата уточняется") +
+                    (entry.character_name ? " · Роль: " + entry.character_name : "") +
+                    (booking?.status === "completed" ? " · Проведён" : " · Запланирован");
+                item.append(title,detail);
+                workList.appendChild(item);
+            });
+        }
     }
 
     async function loadCompletedStories() {
@@ -2989,6 +3115,41 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!list) return;
         list.hidden = !list.hidden;
         if (!list.hidden) loadCompletedStories();
+    });
+
+    const bookingsOpenButton = document.getElementById("profile-bookings-open");
+    if (bookingsOpenButton) bookingsOpenButton.addEventListener("click", function () {
+        const list = document.getElementById("profile-bookings-list");
+        if (!list) return;
+        list.hidden = !list.hidden;
+        if (!list.hidden) loadMyBookings();
+    });
+
+    const actorAvailabilityForm = document.getElementById("actor-availability-form");
+    if (actorAvailabilityForm) actorAvailabilityForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        if (!currentUser || currentRole !== "actor") return;
+        const startValue = document.getElementById("actor-availability-start")?.value;
+        const endValue = document.getElementById("actor-availability-end")?.value;
+        const startAt = startValue ? new Date(startValue) : null;
+        const endAt = endValue ? new Date(endValue) : null;
+        if (!startAt || !endAt || !Number.isFinite(startAt.getTime()) || !Number.isFinite(endAt.getTime()) || endAt <= startAt || startAt <= new Date()) {
+            alert("Укажи корректный будущий интервал: окончание должно быть позже начала.");
+            return;
+        }
+        const submit = actorAvailabilityForm.querySelector("button[type='submit']");
+        if (submit) submit.disabled = true;
+        const { error } = await supabaseClient.from("actor_availability").insert({
+            actor_id: currentUser.id, start_at: startAt.toISOString(), end_at: endAt.toISOString()
+        });
+        if (submit) submit.disabled = false;
+        if (error) {
+            console.error("Не удалось сохранить доступность:", error);
+            alert(error.message || "Не удалось сохранить свободное время.");
+            return;
+        }
+        actorAvailabilityForm.reset();
+        loadActorPanelData();
     });
 
     const profileLogoutButton = document.getElementById("profile-logout-button");
