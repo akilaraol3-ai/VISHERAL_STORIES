@@ -1019,6 +1019,11 @@ document.addEventListener("DOMContentLoaded", function () {
     async function updateChatRoomMemberCount(roomId) {
         const subtitle = document.getElementById("chat-room-subtitle");
         const heading = document.getElementById("chat-group-members-heading");
+        if (!canSeeChatMembers()) {
+            if (subtitle) subtitle.textContent = "Групповой чат";
+            if (heading) heading.textContent = "Участники";
+            return;
+        }
         const { count, error } = await supabaseClient
             .from("chat_members")
             .select("id", { count: "exact", head: true })
@@ -1048,7 +1053,11 @@ document.addEventListener("DOMContentLoaded", function () {
         return isStaffAdmin() && Boolean(currentChatMember.admin_permissions?.[permission]);
     }
     function canEditStaffGroupProfile() {
-        return !isStaffAdminRoom() ? ["owner", "admin"].includes(currentRole) : canManageStaffPermission("manage_group_profile");
+        return Boolean(currentUser && ["owner", "admin"].includes(currentRole));
+    }
+    function canSeeChatMembers() {
+        if (["owner", "admin"].includes(currentRole)) return true;
+        return currentRole === "actor" && currentChatRoomType === "actors";
     }
     function canAddStaffMembers() {
         if (currentChatRoomType === "actors" || currentChatRoom?.room_type === "actors") {
@@ -1474,7 +1483,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!currentChatRoom) return;
             const modal = document.getElementById("chat-group-info-modal");
             const canManage = canEditStaffGroupProfile();
-            const canSeeMembers = true;
+            const canSeeMembers = canSeeChatMembers();
             const editPanel = document.getElementById("chat-group-edit-panel");
             const renameInput = document.getElementById("chat-room-rename-input");
             const membersSection = document.getElementById("chat-group-members-section");
