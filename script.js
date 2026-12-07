@@ -530,6 +530,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (storiesPanel) storiesPanel.style.display = "";
         if (schedulePanel) schedulePanel.style.display = "";
         await loadOwnerStories();
+        await loadOwnerEpisodes();
         if (currentRole === "owner") await loadOwnerActors();
         await Promise.all([loadOwnerSlots(), loadOwnerBookings()]);
     }
