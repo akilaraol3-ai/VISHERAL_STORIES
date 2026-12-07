@@ -510,7 +510,163 @@ document.addEventListener("DOMContentLoaded", function () {
             loadOwnerDashboardStats();
             loadOwnerInfoEditor();
         }
+        loadOwnerOperations();
     }
+
+
+    let ownerStoriesCache = [];
+    async function loadOwnerOperations() {
+        if (!currentUser || !["owner","admin"].includes(currentRole)) return;
+        const storiesPanel = document.getElementById("owner-stories-manager");
+        const schedulePanel = document.getElementById("owner-schedule-manager");
+        if (storiesPanel) storiesPanel.style.display = "";
+        if (schedulePanel) schedulePanel.style.display = "";
+        await loadOwnerStories();
+        await Promise.all([loadOwnerSlots(), loadOwnerBookings()]);
+    }
+
+    async function loadOwnerStories() {
+        const select = document.getElementById("owner-story-select");
+        if (!select) return;
+        const { data, error } = await supabaseClient.from("stories")
+            .select("id,title,description,genre,duration_minutes,cover_url,status,sort_order")
+            .order("sort_order", {ascending:true});
+        if (error) {
+            console.error("Не удалось загрузить истории для управления:", error);
+            document.getElementById("owner-story-status-message").textContent = "Не удалось загрузить истории.";
+            return;
+        }
+        ownerStoriesCache = data || [];
+        select.textContent = "";
+        const createOption = document.createElement("option");
+        createOption.value = ""; createOption.textContent = "＋ Новая история"; select.appendChild(createOption);
+        ownerStoriesCache.forEach(story => {
+            const option = document.createElement("option");
+            option.value = story.id; option.textContent = story.title; select.appendChild(option);
+        });
+        fillOwnerStoryEditor();
+    }
+
+    function fillOwnerStoryEditor() {
+        const id = document.getElementById("owner-story-select")?.value;
+        const story = ownerStoriesCache.find(item => item.id === id);
+        document.getElementById("owner-story-title").value = story?.title || "";
+        document.getElementById("owner-story-description").value = story?.description || "";
+        document.getElementById("owner-story-genre").value = Array.isArray(story?.genre) ? story.genre.join(", ") : "";
+        document.getElementById("owner-story-duration").value = story?.duration_minutes || "";
+        document.getElementById("owner-story-cover").value = story?.cover_url || "";
+        document.getElementById("owner-story-status").value = story?.status || "draft";
+        document.getElementById("owner-story-status-message").textContent = "";
+    }
+
+    const ownerStorySelect = document.getElementById("owner-story-select");
+    if (ownerStorySelect) ownerStorySelect.addEventListener("change", fillOwnerStoryEditor);
+    const ownerStorySave = document.getElementById("owner-story-save");
+    if (ownerStorySave) ownerStorySave.addEventListener("click", async function() {
+        if (!currentUser || !["owner","admin"].includes(currentRole)) return;
+        const id = ownerStorySelect?.value || null;
+        const title = document.getElementById("owner-story-title").value.trim();
+        const description = document.getElementById("owner-story-description").value.trim();
+        const genre = document.getElementById("owner-story-genre").value.split(",").map(x=>x.trim()).filter(Boolean);
+        const duration = Number(document.getElementById("owner-story-duration").value) || null;
+        const rawCover = document.getElementById("owner-story-cover").value.trim();
+        const cover_url = rawCover.startsWith("https://") || rawCover.startsWith("http://") ? rawCover : null;
+        const status = document.getElementById("owner-story-status").value;
+        const message = document.getElementById("owner-story-status-message");
+        if (!title) { message.textContent = "Укажи название истории."; return; }
+        if (duration !== null && (!Number.isInteger(duration) || duration < 1 || duration > 1440)) { message.textContent = "Проверь продолжительность."; return; }
+        ownerStorySave.disabled = true; message.textContent = "Сохраняем…";
+        const payload = {title,description,genre,duration_minutes:duration,cover_url,status,updated_at:new Date().toISOString()};
+        const result = id
+            ? await supabaseClient.from("stories").update(payload).eq("id",id).select("id").maybeSingle()
+            : await supabaseClient.from("stories").insert({...payload,sort_order:ownerStoriesCache.length+1}).select("id").single();
+        ownerStorySave.disabled = false;
+        if (result.error || !result.data) { console.error("Ошибка сохранения истории:",result.error); message.textContent = result.error?.message || "Не удалось сохранить."; return; }
+        message.textContent = status === "published" ? "Сохранено и опубликовано в каталоге." : "Черновик сохранён.";
+        await loadOwnerStories();
+        await loadPublishedStories();
+    });
+
+    async function loadOwnerSlots() {
+        const list = document.getElementById("owner-slots-list");
+        if (!list) return;
+        const {data,error} = await supabaseClient.from("schedule_slots")
+            .select("id,start_at,end_at,capacity,status").gte("start_at",new Date().toISOString())
+            .order("start_at",{ascending:true}).limit(50);
+        list.textContent = "";
+        if (error) { list.textContent = "Не удалось загрузить сеансы."; console.error(error); return; }
+        if (!data?.length) { list.textContent = "Игровые сеансы ещё не добавлены."; return; }
+        data.forEach(slot => {
+            const item = document.createElement("article"); item.className = "actor-data-item";
+            const title = document.createElement("strong");
+            title.textContent = new Date(slot.start_at).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short"});
+            const detail = document.createElement("small");
+            detail.textContent = (slot.end_at ? " — " + new Date(slot.end_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}) : "") + " · мест: " + slot.capacity + " · " + (slot.status === "open" ? "открыт" : "закрыт");
+            item.append(title,detail);
+            if (slot.status === "open") {
+                const close = document.createElement("button"); close.type="button"; close.textContent="Закрыть время";
+                close.addEventListener("click",async()=>{
+                    close.disabled=true;
+                    const result=await supabaseClient.from("schedule_slots").update({status:"closed"}).eq("id",slot.id);
+                    if(result.error){alert(result.error.message);close.disabled=false;}else loadOwnerSlots();
+                });
+                item.appendChild(close);
+            }
+            list.appendChild(item);
+        });
+    }
+
+    async function loadOwnerBookings() {
+        const list = document.getElementById("owner-bookings-list");
+        if (!list) return;
+        const {data,error} = await supabaseClient.from("bookings")
+            .select("id,status,created_at,stories(title),schedule_slots(start_at,end_at)")
+            .in("status",["pending","confirmed"]).order("created_at",{ascending:false}).limit(80);
+        list.textContent = "";
+        if (error) { list.textContent = "Не удалось загрузить заявки."; console.error(error); return; }
+        if (!data?.length) { list.textContent = "Новых заявок пока нет."; return; }
+        data.forEach(booking=>{
+            const item=document.createElement("article"); item.className="actor-data-item";
+            const title=document.createElement("strong"); title.textContent=booking.stories?.title || "История";
+            const detail=document.createElement("small");
+            const slot=booking.schedule_slots;
+            detail.textContent=(slot?.start_at?new Date(slot.start_at).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short"}):"Дата уточняется")+" · "+(booking.status==="pending"?"Ожидает подтверждения":"Подтверждена");
+            item.append(title,detail);
+            if(booking.status==="pending"){
+                const confirm=document.createElement("button"); confirm.type="button"; confirm.textContent="Подтвердить";
+                confirm.addEventListener("click",()=>updateBookingStatus(booking.id,"confirmed"));
+                item.appendChild(confirm);
+            }
+            const cancel=document.createElement("button"); cancel.type="button"; cancel.textContent="Отменить";
+            cancel.addEventListener("click",()=>updateBookingStatus(booking.id,"cancelled"));
+            item.appendChild(cancel); list.appendChild(item);
+        });
+    }
+
+    async function updateBookingStatus(bookingId,status) {
+        const {error}=await supabaseClient.from("bookings").update({status}).eq("id",bookingId);
+        if(error){alert(error.message || "Не удалось обновить запись.");return;}
+        await Promise.all([loadOwnerBookings(),loadOwnerDashboardStats()]);
+    }
+
+    const ownerSlotForm = document.getElementById("owner-slot-form");
+    if(ownerSlotForm) ownerSlotForm.addEventListener("submit",async function(event){
+        event.preventDefault();
+        if(!currentUser || !["owner","admin"].includes(currentRole)) return;
+        const startValue=document.getElementById("owner-slot-start").value;
+        const endValue=document.getElementById("owner-slot-end").value;
+        const capacity=Number(document.getElementById("owner-slot-capacity").value);
+        const startAt=new Date(startValue),endAt=new Date(endValue);
+        if(!Number.isFinite(startAt.getTime())||!Number.isFinite(endAt.getTime())||startAt<=new Date()||endAt<=startAt||!Number.isInteger(capacity)||capacity<1||capacity>50){
+            alert("Проверь дату, время и количество мест.");return;
+        }
+        const button=ownerSlotForm.querySelector("button[type='submit']"); button.disabled=true;
+        const {error}=await supabaseClient.from("schedule_slots").insert({start_at:startAt.toISOString(),end_at:endAt.toISOString(),capacity,status:"open"});
+        button.disabled=false;
+        if(error){alert(error.message || "Не удалось добавить сеанс.");return;}
+        ownerSlotForm.reset(); document.getElementById("owner-slot-capacity").value="1";
+        await Promise.all([loadOwnerSlots(),loadScheduleSlots()]);
+    });
 
     async function loadOwnerDashboardStats() {
         const updated = document.getElementById("owner-stats-updated");
