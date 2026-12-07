@@ -3407,3 +3407,43 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
     background:rgba(178,83,132,.34); color:#fff0f7;
     font:inherit; font-weight:700; cursor:pointer;
 }
+
+
+/* Статистика владельца */
+.owner-stats-card {
+    margin: 0 0 22px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: linear-gradient(145deg, rgba(42,36,48,.96), rgba(25,22,29,.98));
+}
+.owner-stats-heading {
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:16px;
+}
+.owner-stats-heading .eyebrow { margin-bottom:6px; }
+.owner-stats-heading h2 { margin:0; font-size:20px; }
+.owner-stats-updated { margin:7px 0 0; color:var(--muted); font-size:11px; }
+.owner-stats-refresh {
+    flex-shrink:0; min-height:38px; padding:0 13px;
+    border:1px solid var(--border); border-radius:11px;
+    background:var(--surface-light); color:var(--text);
+    font:inherit; font-size:11px; font-weight:700;
+}
+.owner-stats-refresh:disabled { opacity:.55; }
+.owner-stats-grid {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px;
+}
+.owner-stat {
+    min-width:0; padding:13px 12px; border:1px solid var(--border);
+    border-radius:13px; background:rgba(255,255,255,.025);
+}
+.owner-stat span { display:block; min-height:30px; color:var(--muted); font-size:10px; line-height:1.45; }
+.owner-stat strong { display:block; margin-top:5px; color:var(--text); font-size:23px; line-height:1.15; }
+.owner-stats-footnote { margin:13px 0 0; color:var(--muted); font-size:10px; line-height:1.55; }
+@media (min-width:560px) {
+    .owner-stats-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
