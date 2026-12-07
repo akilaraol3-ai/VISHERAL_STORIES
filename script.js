@@ -602,7 +602,8 @@ document.addEventListener("DOMContentLoaded", function () {
         if(!ids.length){ownerActorsCache=[];return;}
         const {data:profiles,error}=await supabaseClient.from("profiles").select("id,username").in("id",ids).eq("is_active",true);
         if(error){console.warn("Не удалось загрузить профили актёров:",error);ownerActorsCache=[];return;}
-        ownerActorsCache=profiles||[];
+        const {data:availability}=await supabaseClient.from("actor_availability").select("actor_id,start_at,end_at").gte("end_at",new Date().toISOString());
+        ownerActorsCache=(profiles||[]).map(actor=>({...actor,availability:(availability||[]).filter(item=>item.actor_id===actor.id)}));
     }
 
     async function assignActorToBooking(bookingId, assignmentId, actorId, characterName) {
@@ -666,7 +667,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 const assignmentRow=document.createElement("div"); assignmentRow.className="actor-assignment-controls";
                 const actorSelect=document.createElement("select"); actorSelect.className="owner-users-search";
                 const emptyActor=document.createElement("option"); emptyActor.value=""; emptyActor.textContent="Выбрать актёра"; actorSelect.appendChild(emptyActor);
-                ownerActorsCache.forEach(actor=>{const option=document.createElement("option");option.value=actor.id;option.textContent=actor.username||"Актёр";if(actor.id===assignment?.actor_id)option.selected=true;actorSelect.appendChild(option);});
+                const slotStart=booking.schedule_slots?.start_at?new Date(booking.schedule_slots.start_at):null;
+                const slotEnd=booking.schedule_slots?.end_at?new Date(booking.schedule_slots.end_at):slotStart;
+                const availableActors=ownerActorsCache.filter(actor=>actor.id===assignment?.actor_id || (slotStart && actor.availability.some(interval=>new Date(interval.start_at)<=slotStart && new Date(interval.end_at)>=slotEnd)));
+                availableActors.forEach(actor=>{const option=document.createElement("option");option.value=actor.id;option.textContent=(actor.username||"Актёр")+(actor.id===assignment?.actor_id?" · назначен":" · свободен");if(actor.id===assignment?.actor_id)option.selected=true;actorSelect.appendChild(option);});
+                if(!availableActors.length){const noAvailability=document.createElement("option");noAvailability.value="";noAvailability.textContent="Нет актёров со свободным временем";actorSelect.appendChild(noAvailability);}
                 const characterInput=document.createElement("input");characterInput.className="owner-users-search";characterInput.placeholder="Имя персонажа (необязательно)";characterInput.value=assignment?.character_name||"";
                 const assignButton=document.createElement("button");assignButton.type="button";assignButton.textContent=assignment?"Обновить актёра":"Назначить актёра";
                 assignButton.addEventListener("click",()=>assignActorToBooking(booking.id,assignment?.id,actorSelect.value,characterInput.value.trim()));
