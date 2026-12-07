@@ -3156,3 +3156,58 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 #profile-page{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 @media(max-width:380px){.bottom-nav{gap:3px!important;padding-left:5px!important;padding-right:5px!important}.bottom-nav a{font-size:10.5px!important;padding-left:1px!important;padding-right:1px!important}}
+
+
+/* Profile nickname: view-only display, pencil toggles edit/save; avatar plus centered on edge */
+#profile-page .profile-avatar-upload span{
+  right:-16px!important;
+  top:50%!important;
+  bottom:auto!important;
+  transform:translateY(-50%)!important;
+}
+#profile-page .profile-nickname-editor{
+  min-height:48px;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+#profile-page .profile-nickname-display{
+  flex:1 1 auto;
+  min-width:0;
+  overflow:hidden;
+  color:#fff8fb;
+  font-size:clamp(15px,4.2vw,22px);
+  font-weight:750;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#profile-page .profile-nickname-display:empty{color:#b99aa9}
+#profile-page .profile-nickname-input[hidden],
+#profile-page .profile-nickname-display[hidden]{display:none!important}
+#profile-page .profile-nickname-editor.is-editing{
+  padding:6px 8px 6px 12px!important;
+  border:1px solid rgba(235,151,191,.24)!important;
+  border-radius:16px!important;
+  background:rgba(255,235,244,.055)!important;
+}
+#profile-page .profile-nickname-editor.is-editing .profile-nickname-input{
+  height:38px;
+  padding:0;
+  border:0!important;
+  background:transparent!important;
+  color:#fff8fb!important;
+  font:inherit;
+  font-size:clamp(14px,3.8vw,20px);
+  font-weight:750;
+  outline:0;
+}
+#profile-page .profile-nickname-save{
+  flex:0 0 38px!important;
+  width:38px!important;
+  min-width:38px!important;
+  height:38px!important;
+  min-height:38px!important;
+  font-size:22px!important;
+}
