@@ -207,7 +207,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!editor || !select) return;
         editor.style.display = "";
         const { data, error } = await supabaseClient.from("info_pages")
-            .select("id,slug,title,summary,body,is_published,sort_order")
+            .select("id,slug,title,summary,body,link_url,is_published,sort_order")
             .order("sort_order", { ascending: true });
         if (error) {
             document.getElementById("info-editor-status").textContent = "Не удалось загрузить разделы.";
@@ -232,6 +232,7 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("info-editor-title").value = page.title || "";
         document.getElementById("info-editor-summary").value = page.summary || "";
         document.getElementById("info-editor-body").value = page.body || "";
+        document.getElementById("info-editor-link").value = page.link_url || "";
         document.getElementById("info-editor-published").checked = page.is_published === true;
         const status = document.getElementById("info-editor-status");
         if (status) status.textContent = "";
@@ -246,13 +247,15 @@ document.addEventListener("DOMContentLoaded", function () {
         const title = document.getElementById("info-editor-title")?.value.trim();
         const summary = document.getElementById("info-editor-summary")?.value.trim() || "";
         const body = document.getElementById("info-editor-body")?.value || "";
+        const rawLink = document.getElementById("info-editor-link")?.value.trim() || "";
+        const link_url = rawLink.startsWith("https://") || rawLink.startsWith("http://") ? rawLink : null;
         const is_published = document.getElementById("info-editor-published")?.checked === true;
         const status = document.getElementById("info-editor-status");
         if (!id || !title) { if (status) status.textContent = "Укажи название раздела."; return; }
         infoEditorSave.disabled = true;
         if (status) status.textContent = "Сохраняем…";
         const { data, error } = await supabaseClient.from("info_pages")
-            .update({ title, summary, body, is_published, updated_at: new Date().toISOString(), updated_by: currentUser.id })
+            .update({ title, summary, body, link_url, is_published, updated_at: new Date().toISOString(), updated_by: currentUser.id })
             .eq("id", id).select("id").maybeSingle();
         infoEditorSave.disabled = false;
         if (error || !data) {
@@ -637,6 +640,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 const confirm=document.createElement("button"); confirm.type="button"; confirm.textContent="Подтвердить";
                 confirm.addEventListener("click",()=>updateBookingStatus(booking.id,"confirmed"));
                 item.appendChild(confirm);
+            } else {
+                const complete=document.createElement("button"); complete.type="button"; complete.textContent="Отметить завершённой";
+                complete.addEventListener("click",()=>updateBookingStatus(booking.id,"completed"));
+                item.appendChild(complete);
             }
             const cancel=document.createElement("button"); cancel.type="button"; cancel.textContent="Отменить";
             cancel.addEventListener("click",()=>updateBookingStatus(booking.id,"cancelled"));
