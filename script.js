@@ -654,7 +654,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (chatsLink) {
             event.preventDefault();
             event.stopImmediatePropagation();
-            if (currentUser && ["owner", "admin", "actor"].includes(currentRole)) {
+            if (currentUser && (isPlatformOwner() || ["owner", "admin", "actor"].includes(currentRole))) {
                 showChats();
             } else if (!currentUser) {
                 showAuth("Не удалось восстановить игровой аккаунт. Обнови приложение через Telegram.");
@@ -5288,7 +5288,10 @@ document.addEventListener("DOMContentLoaded", function () {
         const avatarFileInput = document.createElement("input");
         avatarFileInput.type = "file";
         avatarFileInput.accept = "image/jpeg,image/png,image/webp";
-        avatarFileInput.hidden = true;
+        // Не используем hidden/display:none: на некоторых Android WebView
+        // это блокирует открытие системного выбора файла по программному click().
+        avatarFileInput.style.cssText = "position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;";
+        avatarFileInput.tabIndex = -1;
         avatarFileInput.setAttribute("aria-label", "Выбрать фотографию профиля");
         document.body.appendChild(avatarFileInput);
 
