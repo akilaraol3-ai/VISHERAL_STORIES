@@ -20,4 +20,5 @@ jobs:
       - name: Run application smoke checks
         run: |
           node tests/smoke.mjs
+          node tests/utilities.mjs
           node tests/architecture-contracts.mjs
