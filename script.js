@@ -619,6 +619,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!currentUser || !["owner","admin","author"].includes(currentRole)) return;
         await loadOwnerStories();
         await loadOwnerEpisodes();
+        await loadStoryBuilderData();
         if (currentRole === "owner") await loadOwnerActors();
         await Promise.all([loadOwnerSlots(), loadOwnerBookings()]);
     }
