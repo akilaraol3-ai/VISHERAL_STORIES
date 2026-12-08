@@ -1815,6 +1815,7 @@ document.addEventListener("DOMContentLoaded", function () {
             footer.appendChild(time);
             bubble.appendChild(footer);
             wrapper.dataset.messageId = item.id;
+            wrapper.dataset.createdAt = item.created_at;
             if (!item.deleted_at) {
                 let touchStartX = null, touchStartY = null, swipeHandled = false;
                 bubble.addEventListener("pointerdown",function(event) {
@@ -1854,7 +1855,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (error || currentChatRoomId !== roomId) return;
         chatMessages.querySelectorAll(".story-character-message").forEach(node=>node.remove());
         (events||[]).forEach(item=>{
-            const row=document.createElement("div");row.className="chat-message-row story-character-message";row.dataset.messageId="story-event-"+item.id;
+            const row=document.createElement("div");row.className="chat-message-row story-character-message";row.dataset.messageId="story-event-"+item.id;row.dataset.createdAt=item.created_at;
             const bubble=document.createElement("div");bubble.className="chat-message-bubble";
             const head=document.createElement("div");head.className="chat-message-sender-line";
             const name=document.createElement("strong");name.className="chat-message-sender";
@@ -1865,6 +1866,8 @@ document.addEventListener("DOMContentLoaded", function () {
             const time=document.createElement("time");time.className="chat-message-time";time.textContent=new Date(item.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
             footer.appendChild(time);bubble.appendChild(footer);row.appendChild(bubble);chatMessages.appendChild(row);
         });
+        const orderedRows=[...chatMessages.querySelectorAll(".chat-message-row[data-created-at]")].sort((a,b)=>new Date(a.dataset.createdAt)-new Date(b.dataset.createdAt));
+        orderedRows.forEach(row=>chatMessages.appendChild(row));
     }
 
         function subscribeToChat(roomId) {
