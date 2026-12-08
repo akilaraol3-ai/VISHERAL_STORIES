@@ -564,11 +564,11 @@ document.addEventListener("DOMContentLoaded", function () {
         const isOwner = currentRole === "owner";
         const isAuthor = currentRole === "author";
         if (statsCard) statsCard.style.display = "none";
-        if (title) title.textContent = isOwner ? "Панель владельца" : "Панель администратора";
-        if (description) description.textContent = isOwner
+        if (title) title.textContent = isAuthor ? "Авторская студия" : isOwner ? "Панель владельца" : "Панель администратора";
+        if (description) description.textContent = isAuthor ? "Создавай персонажей, сцены и публикуй собственные истории" : isOwner
             ? "Управление платформой и её участниками"
             : "Управление VISHERAL STORIES — без доступа к настройкам приложения";
-        if (note) note.textContent = isOwner
+        if (note) note.textContent = isAuthor ? "Доступ только к собственным историям." : isOwner
             ? "Полный доступ владельца платформы."
             : "Панель администратора: доступны все основные разделы, кроме настроек приложения.";
         if (settingsCard) settingsCard.style.display = isOwner ? "" : "none";
@@ -1136,7 +1136,7 @@ document.addEventListener("DOMContentLoaded", function () {
             list.appendChild(empty);
             return;
         }
-        const roleNames = { owner: "Владелец", admin: "Администратор", actor: "Актёр", user: "Игрок" };
+        const roleNames = { owner: "Владелец", admin: "Администратор", actor: "Актёр", author: "Автор", user: "Игрок" };
         filtered.forEach(user => {
             const card = document.createElement("article");
             card.className = "owner-user-card";
