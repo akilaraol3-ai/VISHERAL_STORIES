@@ -3003,7 +3003,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (chatMessageInput.value.trim() === body) chatMessageInput.value = "";
                 if (currentChatRoomId === roomId) {
                     if ((pendingChatReply?.id || null) === replyTo) clearChatReply();
-                    await loadChatMessages(roomId);
+                    loadChatMessages(roomId);
                 }
             } catch (error) {
                 console.error("Ошибка отправки сообщения:", error);
