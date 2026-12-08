@@ -553,7 +553,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     async function showOwnerPanel() {
-        if (!currentUser || !["owner", "admin"].includes(currentRole)) return;
+        if (!currentUser || !["owner", "admin", "author"].includes(currentRole)) return;
         showPage(ownerPanelPage);
         showOwnerSectionsHome();
         const title = document.getElementById("owner-panel-title");
@@ -562,6 +562,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const settingsCard = document.getElementById("owner-settings-card");
         const statsCard = document.getElementById("owner-stats-card");
         const isOwner = currentRole === "owner";
+        const isAuthor = currentRole === "author";
         if (statsCard) statsCard.style.display = "none";
         if (title) title.textContent = isOwner ? "Панель владельца" : "Панель администратора";
         if (description) description.textContent = isOwner
@@ -571,6 +572,9 @@ document.addEventListener("DOMContentLoaded", function () {
             ? "Полный доступ владельца платформы."
             : "Панель администратора: доступны все основные разделы, кроме настроек приложения.";
         if (settingsCard) settingsCard.style.display = isOwner ? "" : "none";
+        const sectionMenu = document.getElementById("owner-section-menu");
+        if (sectionMenu) sectionMenu.querySelectorAll("[data-owner-section]").forEach(button => { button.hidden = isAuthor && button.dataset.ownerSection !== "owner-stories-manager"; });
+        if (isAuthor) { if (title) title.textContent = "Авторская студия"; if (description) description.textContent = "Создавай персонажей, сцены и публикуй свои истории"; if (note) note.textContent = "Доступ только к собственным историям."; if (sectionMenu) sectionMenu.style.display = "none"; const manager=document.getElementById("owner-stories-manager"); if(manager) manager.style.display=""; }
         if (isOwner) {
             const maintenanceButton = document.getElementById("owner-maintenance-toggle");
             const maintenanceState = document.getElementById("owner-maintenance-state");
@@ -612,7 +616,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let ownerStoriesCache = [];
     let ownerActorsCache = [];
     async function loadOwnerOperations() {
-        if (!currentUser || !["owner","admin"].includes(currentRole)) return;
+        if (!currentUser || !["owner","admin","author"].includes(currentRole)) return;
         await loadOwnerStories();
         await loadOwnerEpisodes();
         if (currentRole === "owner") await loadOwnerActors();
@@ -623,7 +627,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const select = document.getElementById("owner-story-select");
         if (!select) return;
         const { data, error } = await supabaseClient.from("stories")
-            .select("id,title,description,genre,duration_minutes,cover_url,status,sort_order")
+            .select("id,title,description,genre,duration_minutes,cover_url,status,sort_order,author_id,director_prompt,ai_mode")
             .order("sort_order", {ascending:true});
         if (error) {
             console.error("Не удалось загрузить истории для управления:", error);
@@ -651,6 +655,8 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("owner-story-duration").value = story?.duration_minutes || "";
         document.getElementById("owner-story-cover").value = story?.cover_url || "";
         document.getElementById("owner-story-status").value = story?.status || "draft";
+        const dp=document.getElementById("owner-story-director-prompt");if(dp)dp.value=story?.director_prompt||"";
+        const am=document.getElementById("owner-story-ai-mode");if(am)am.value=story?.ai_mode||"scripted";
         document.getElementById("owner-story-status-message").textContent = "";
     }
 
@@ -658,10 +664,11 @@ document.addEventListener("DOMContentLoaded", function () {
     if (ownerStorySelect) ownerStorySelect.addEventListener("change", async function() {
         fillOwnerStoryEditor();
         await loadOwnerEpisodes();
+        await loadStoryBuilderData();
     });
     const ownerStorySave = document.getElementById("owner-story-save");
     if (ownerStorySave) ownerStorySave.addEventListener("click", async function() {
-        if (!currentUser || !["owner","admin"].includes(currentRole)) return;
+        if (!currentUser || !["owner","admin","author"].includes(currentRole)) return;
         const id = ownerStorySelect?.value || null;
         const title = document.getElementById("owner-story-title").value.trim();
         const description = document.getElementById("owner-story-description").value.trim();
@@ -674,7 +681,8 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!title) { message.textContent = "Укажи название истории."; return; }
         if (duration !== null && (!Number.isInteger(duration) || duration < 1 || duration > 1440)) { message.textContent = "Проверь продолжительность."; return; }
         ownerStorySave.disabled = true; message.textContent = "Сохраняем…";
-        const payload = {title,description,genre,duration_minutes:duration,cover_url,status,updated_at:new Date().toISOString()};
+        const payload = {title,description,genre,duration_minutes:duration,cover_url,status,updated_at:new Date().toISOString(),director_prompt:document.getElementById("owner-story-director-prompt")?.value.trim()||"",ai_mode:document.getElementById("owner-story-ai-mode")?.value||"scripted"};
+        if(!id && currentRole==="author")payload.author_id=currentUser.id;
         const result = id
             ? await supabaseClient.from("stories").update(payload).eq("id",id).select("id").maybeSingle()
             : await supabaseClient.from("stories").insert({...payload,sort_order:ownerStoriesCache.length+1}).select("id").single();
@@ -685,6 +693,7 @@ document.addEventListener("DOMContentLoaded", function () {
         ownerStorySelect.value = result.data.id;
         fillOwnerStoryEditor();
         await loadOwnerEpisodes();
+        await loadStoryBuilderData();
         await loadPublishedStories();
     });
 
@@ -768,6 +777,53 @@ document.addEventListener("DOMContentLoaded", function () {
         message.textContent = status === "published" ? "Серия сохранена и опубликована." : "Черновик серии сохранён.";
     });
 
+    let ownerCharactersCache=[], ownerScenesCache=[];
+    async function loadStoryBuilderData(){
+      const storyId=ownerStorySelect?.value, cs=document.getElementById("owner-character-select"), ss=document.getElementById("owner-scene-select"), es=document.getElementById("owner-scene-episode"), ns=document.getElementById("owner-scene-next");
+      if(!storyId){ownerCharactersCache=[];ownerScenesCache=[];fillOwnerCharacterEditor();fillOwnerSceneEditor();return;}
+      const [cr,sr,er]=await Promise.all([supabaseClient.from("story_characters").select("*").eq("story_id",storyId).order("sort_order"),supabaseClient.from("story_scenes").select("*").eq("story_id",storyId).order("scene_order"),supabaseClient.from("story_episodes").select("id,episode_number,title").eq("story_id",storyId).order("episode_number")]);
+      if(cr.error||sr.error||er.error){console.error(cr.error||sr.error||er.error);return;}
+      ownerCharactersCache=cr.data||[];ownerScenesCache=sr.data||[];
+      if(cs){cs.innerHTML='<option value="">＋ Новый персонаж</option>';ownerCharactersCache.forEach(x=>{let o=document.createElement("option");o.value=x.id;o.textContent=x.name;cs.appendChild(o);});}
+      if(ss){ss.innerHTML='<option value="">＋ Новая сцена</option>';ownerScenesCache.forEach(x=>{let o=document.createElement("option");o.value=x.id;o.textContent=x.scene_order+". "+x.title;ss.appendChild(o);});}
+      if(ns){ns.innerHTML='<option value="">Без следующей сцены</option>';ownerScenesCache.forEach(x=>{let o=document.createElement("option");o.value=x.id;o.textContent=x.scene_order+". "+x.title;ns.appendChild(o);});}
+      if(es){es.innerHTML='<option value="">Без привязки к серии</option>';(er.data||[]).forEach(x=>{let o=document.createElement("option");o.value=x.id;o.textContent="Серия "+x.episode_number+" · "+x.title;es.appendChild(o);});}
+      fillOwnerCharacterEditor();fillOwnerSceneEditor();
+    }
+    function fillOwnerCharacterEditor(){
+      const x=ownerCharactersCache.find(v=>v.id===document.getElementById("owner-character-select")?.value);
+      const fields={"owner-character-name":"name","owner-character-role":"role_label","owner-character-appearance":"appearance","owner-character-personality":"personality","owner-character-speech":"speech_style","owner-character-backstory":"backstory","owner-character-goals":"goals","owner-character-secrets":"secrets","owner-character-boundaries":"boundaries","owner-character-rules":"behavior_rules","owner-character-sample":"sample_dialogue","owner-character-avatar":"avatar_url"};
+      Object.entries(fields).forEach(([id,key])=>{let el=document.getElementById(id);if(el)el.value=x?.[key]||"";});
+      const a=document.getElementById("owner-character-active");if(a)a.checked=x?.is_active!==false;
+      const s=document.getElementById("owner-character-status");if(s)s.textContent="";
+    }
+    function fillOwnerSceneEditor(){
+      const x=ownerScenesCache.find(v=>v.id===document.getElementById("owner-scene-select")?.value);
+      const fields={"owner-scene-title":x?.title||"","owner-scene-order":x?.scene_order||ownerScenesCache.length+1,"owner-scene-opening":x?.opening_text||"","owner-scene-notes":x?.director_notes||"","owner-scene-entry":JSON.stringify(x?.entry_conditions||{},null,2),"owner-scene-completion":JSON.stringify(x?.completion_conditions||{},null,2)};
+      Object.entries(fields).forEach(([id,value])=>{let el=document.getElementById(id);if(el)el.value=value;});
+      const e=document.getElementById("owner-scene-episode");if(e)e.value=x?.episode_id||"";
+      const n=document.getElementById("owner-scene-next");if(n)n.value=x?.next_scene_id||"";
+      const st=document.getElementById("owner-scene-start");if(st)st.checked=x?.is_start===true;
+      const s=document.getElementById("owner-scene-status");if(s)s.textContent="";
+    }
+    document.getElementById("owner-character-select")?.addEventListener("change",fillOwnerCharacterEditor);
+    document.getElementById("owner-scene-select")?.addEventListener("change",fillOwnerSceneEditor);
+    document.getElementById("owner-character-save")?.addEventListener("click",async()=>{
+      const storyId=ownerStorySelect?.value,id=document.getElementById("owner-character-select")?.value||null,status=document.getElementById("owner-character-status"),name=document.getElementById("owner-character-name").value.trim();
+      if(!storyId){status.textContent="Сначала сохрани историю.";return;}if(!name){status.textContent="Укажи имя персонажа.";return;}
+      const payload={story_id:storyId,name,role_label:document.getElementById("owner-character-role").value.trim(),appearance:document.getElementById("owner-character-appearance").value.trim(),personality:document.getElementById("owner-character-personality").value.trim(),speech_style:document.getElementById("owner-character-speech").value.trim(),backstory:document.getElementById("owner-character-backstory").value.trim(),goals:document.getElementById("owner-character-goals").value.trim(),secrets:document.getElementById("owner-character-secrets").value.trim(),boundaries:document.getElementById("owner-character-boundaries").value.trim(),behavior_rules:document.getElementById("owner-character-rules").value.trim(),sample_dialogue:document.getElementById("owner-character-sample").value.trim(),avatar_url:document.getElementById("owner-character-avatar").value.trim()||null,is_active:document.getElementById("owner-character-active").checked,sort_order:ownerCharactersCache.length,updated_at:new Date().toISOString()};
+      const r=id?await supabaseClient.from("story_characters").update(payload).eq("id",id).select("id").maybeSingle():await supabaseClient.from("story_characters").insert(payload).select("id").single();
+      if(r.error||!r.data){status.textContent=r.error?.message||"Не удалось сохранить.";return;}await loadStoryBuilderData();document.getElementById("owner-character-select").value=r.data.id;fillOwnerCharacterEditor();status.textContent="Персонаж сохранён.";
+    });
+    document.getElementById("owner-scene-save")?.addEventListener("click",async()=>{
+      const storyId=ownerStorySelect?.value,id=document.getElementById("owner-scene-select")?.value||null,status=document.getElementById("owner-scene-status"),title=document.getElementById("owner-scene-title").value.trim();
+      if(!storyId){status.textContent="Сначала сохрани историю.";return;}if(!title){status.textContent="Укажи название сцены.";return;}
+      let entry,completion;try{entry=JSON.parse(document.getElementById("owner-scene-entry").value||"{}");completion=JSON.parse(document.getElementById("owner-scene-completion").value||"{}");}catch(_){status.textContent="Условия должны быть корректным JSON.";return;}
+      const order=Number(document.getElementById("owner-scene-order").value);if(!Number.isInteger(order)||order<1){status.textContent="Укажи корректный порядок.";return;}
+      const payload={story_id:storyId,episode_id:document.getElementById("owner-scene-episode").value||null,title,scene_order:order,opening_text:document.getElementById("owner-scene-opening").value.trim(),director_notes:document.getElementById("owner-scene-notes").value.trim(),entry_conditions:entry,completion_conditions:completion,next_scene_id:document.getElementById("owner-scene-next").value||null,is_start:document.getElementById("owner-scene-start").checked,updated_at:new Date().toISOString()};
+      const r=id?await supabaseClient.from("story_scenes").update(payload).eq("id",id).select("id").maybeSingle():await supabaseClient.from("story_scenes").insert(payload).select("id").single();
+      if(r.error||!r.data){status.textContent=r.error?.message||"Не удалось сохранить.";return;}await loadStoryBuilderData();document.getElementById("owner-scene-select").value=r.data.id;fillOwnerSceneEditor();status.textContent="Сцена сохранена.";
+    });
     async function loadStoryEpisodes(storyId) {
         const list = document.getElementById("story-episodes-list");
         const reader = document.getElementById("episode-reader");
@@ -3426,6 +3482,7 @@ document.addEventListener("DOMContentLoaded", function () {
             owner: "Владелец",
             admin: "Администратор",
             actor: "Актёр",
+            author: "Автор",
             user: "Игрок"
         };
         const roleBadge = document.getElementById("profile-role-badge");
@@ -3439,11 +3496,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const ownerPanelButton = document.getElementById("owner-panel-button");
         if (ownerPanelButton) {
-            const panelRoles = ["owner", "admin", "actor"];
+            const panelRoles = ["owner", "admin", "actor", "author"];
             ownerPanelButton.style.display = panelRoles.includes(currentRole) ? "flex" : "none";
             ownerPanelButton.textContent = currentRole === "owner" ? "Панель владельца"
                 : currentRole === "admin" ? "Панель администратора"
-                : currentRole === "actor" ? "Панель актёра" : "";
+                : currentRole === "actor" ? "Панель актёра"
+                : currentRole === "author" ? "Авторская студия" : "";
         }
         const isPlayer = currentRole === "user";
         const completedCard = document.getElementById("profile-completed-open");
