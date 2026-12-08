@@ -620,6 +620,7 @@ document.addEventListener("DOMContentLoaded", function () {
         await loadOwnerStories();
         await loadOwnerEpisodes();
         await loadStoryBuilderData();
+        if (currentRole === "author") return;
         if (currentRole === "owner") await loadOwnerActors();
         await Promise.all([loadOwnerSlots(), loadOwnerBookings()]);
     }
