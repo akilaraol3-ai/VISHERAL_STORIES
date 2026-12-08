@@ -1788,8 +1788,9 @@ document.addEventListener("DOMContentLoaded", function () {
         currentChatRoomId = room.id;
         currentChatRoomType = room.room_type;
         currentChatRoom = room;
-        if (chatComposeForm) chatComposeForm.style.display = room.is_archived === true ? "none" : "";
-        if (chatMessageInput && room.is_archived !== true) chatMessageInput.disabled = false;
+        const ownerObserver = room.room_type === "session" && currentRole === "owner";
+        if (chatComposeForm) chatComposeForm.style.display = room.is_archived === true || ownerObserver ? "none" : "";
+        if (chatMessageInput && room.is_archived !== true && !ownerObserver) chatMessageInput.disabled = false;
         await loadCurrentChatMembership(room.id);
         const finishButton = document.getElementById("finish-session-chat-button");
         if (finishButton) {
@@ -2471,7 +2472,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const removeAvatar = document.getElementById("chat-remove-avatar");
             const removeWallpaper = document.getElementById("chat-remove-wallpaper");
             if (removeAvatar) removeAvatar.style.display = currentChatRoom.avatar_path ? "block" : "none";
-            if (removeWallpaper) removeWallpaper.style.display = currentChatRoom.wallpaper_path ? "block" : "none";
+            if (removeWallpaper) removeWallpaper.style.display = !ownerSessionView && currentChatRoom.wallpaper_path ? "block" : "none";
             const headerTitle = document.getElementById("chat-room-title");
             const infoTitle = document.getElementById("chat-group-info-title");
             if (headerTitle) headerTitle.textContent = currentChatRoom.title || "Чат";
@@ -2498,6 +2499,11 @@ document.addEventListener("DOMContentLoaded", function () {
     async function updateChatRoomMemberCount(roomId) {
         const subtitle = document.getElementById("chat-room-subtitle");
         const heading = document.getElementById("chat-group-members-heading");
+        if (currentChatRoomType === "session") {
+            if (subtitle) subtitle.textContent = "";
+            if (heading) heading.textContent = "Участники";
+            return;
+        }
         if (!canSeeChatMembers()) {
             if (subtitle) subtitle.textContent = "Групповой чат";
             if (heading) heading.textContent = "Участники";
@@ -2965,8 +2971,9 @@ document.addEventListener("DOMContentLoaded", function () {
         const openGroupInfo = async function () {
             if (!currentChatRoom) return;
             const modal = document.getElementById("chat-group-info-modal");
+            const ownerSessionView = currentChatRoom?.room_type === "session" && currentRole === "owner";
             const canManage = canEditStaffGroupProfile();
-            const canSeeMembers = canSeeChatMembers();
+            const canSeeMembers = ownerSessionView ? false : canSeeChatMembers();
             const editPanel = document.getElementById("chat-group-edit-panel");
             const renameInput = document.getElementById("chat-room-rename-input");
             const membersSection = document.getElementById("chat-group-members-section");
@@ -2974,9 +2981,17 @@ document.addEventListener("DOMContentLoaded", function () {
             const addMemberButton = document.getElementById("chat-add-participant");
             if (addMemberButton) addMemberButton.style.display = canAddStaffMembers() ? "flex" : "none";
             const permissionsButton = document.getElementById("chat-permissions-open");
-            if (permissionsButton) permissionsButton.style.display = isStaffAdminRoom() && isStaffOwner() ? "flex" : "none";
+            if (permissionsButton) permissionsButton.style.display = !ownerSessionView && isStaffAdminRoom() && isStaffOwner() ? "flex" : "none";
             const adminsButton = document.getElementById("chat-admins-open");
-            if (adminsButton) adminsButton.style.display = isStaffAdminRoom() && isStaffOwner() ? "flex" : "none";
+            if (adminsButton) adminsButton.style.display = !ownerSessionView && isStaffAdminRoom() && isStaffOwner() ? "flex" : "none";
+            const changeWallpaperButton = document.getElementById("chat-change-wallpaper");
+            if (changeWallpaperButton) changeWallpaperButton.style.display = ownerSessionView ? "none" : "flex";
+            const removeWallpaperButton = document.getElementById("chat-remove-wallpaper");
+            if (removeWallpaperButton) removeWallpaperButton.style.display = !ownerSessionView && currentChatRoom.wallpaper_path ? "block" : "none";
+            const renameLabel = document.querySelector("#chat-group-rename-toggle span");
+            if (renameLabel) renameLabel.textContent = ownerSessionView ? "Изменить название истории" : "Изменить название группы";
+            const avatarLabel = document.querySelector("#chat-change-avatar span");
+            if (avatarLabel) avatarLabel.textContent = ownerSessionView ? "Изменить обложку истории" : "Изменить фото группы";
             const mainContent = document.getElementById("chat-group-main-content");
             const subview = document.getElementById("chat-group-subview");
             if (mainContent) mainContent.style.display = "block";
