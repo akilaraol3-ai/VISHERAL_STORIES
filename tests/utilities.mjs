@@ -29,3 +29,14 @@ assert.equal(utils.containsProfanity("xуйн"), true);
 assert.equal(utils.containsProfanity("f.u.c.k"), true);
 assert.equal(utils.containsProfanity(null), false);
 assert.equal(Object.isFrozen(utils), true);
+
+const fixedNow = new Date("2026-12-09T17:00:00.000Z");
+const week = utils.getWeekBoundsForTimeZone("America/New_York", fixedNow);
+assert.equal(week.start.toISOString(), "2026-12-07T05:00:00.000Z");
+assert.equal(week.end.toISOString(), "2026-12-14T05:00:00.000Z");
+assert.equal(week.localMonday.toISOString(), "2026-12-07T00:00:00.000Z");
+assert.equal(
+  utils.zonedDateTimeInputToUtc("2026-12-09T12:30", "America/New_York").toISOString(),
+  "2026-12-09T17:30:00.000Z"
+);
+assert.equal(utils.zonedDateTimeInputToUtc("not-a-date", "UTC").toString(), "Invalid Date");
