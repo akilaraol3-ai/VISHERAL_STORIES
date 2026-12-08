@@ -3867,3 +3867,10 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 .chat-message-time{margin-top:3px}
 .chat-message-reactions{gap:4px;margin-top:4px;margin-bottom:-2px}
 .chat-message-reaction{padding:2px 6px;font-size:10px;line-height:1.15}
+
+.chat-record-button .chat-composer-video{display:none;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2}
+.chat-record-button.is-video-mode .chat-composer-mic{display:none}
+.chat-record-button.is-video-mode .chat-composer-video{display:block}
+.chat-record-button.is-send-mode .chat-composer-video{display:none}
+.chat-mode-hint{position:absolute;left:18px;right:18px;bottom:calc(100% + 10px);z-index:20;padding:11px 14px;border:1px solid rgba(215,203,220,.16);border-radius:14px;background:#17141a;color:#f5f2f7;font-size:12px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.28);pointer-events:none}
+.chat-compose-form{position:relative}
