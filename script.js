@@ -557,7 +557,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const mainContainer = document.querySelector("main");
         const pageIsInsideMain = page === homePage || page === storyPage;
         const infoNav = document.getElementById("home-info-nav");
-        if (infoNav) infoNav.style.display = page === homePage ? "" : "none";
+        if (infoNav) infoNav.style.display = page === homePage && !homePage.classList.contains("catalog-only") ? "" : "none";
         if (mainContainer) {
             mainContainer.style.display = pageIsInsideMain ? "block" : "none";
         }
