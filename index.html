@@ -82,7 +82,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261208-0301">
+    <link rel="stylesheet" href="style.css?v=20261208-0302">
 </head>
 
 <body>
@@ -611,18 +611,27 @@
                 <p class="chat-empty-state">Загружаем сообщения...</p>
             </div>
             <section id="chat-attach-panel" class="chat-attach-panel" hidden aria-label="Вложения">
-                <div class="chat-attach-camera" id="chat-attach-camera">
-                    <span class="chat-attach-camera-icon">◎</span>
-                    <strong>Камера</strong>
-                    <small>Сделать фото или видео</small>
-                    <button type="button" data-chat-attach="camera">Открыть камеру</button>
+                <div class="chat-attach-panel-head">
+                    <strong>Вложения</strong>
+                    <span>Выбери, что отправить</span>
                 </div>
-                <div class="chat-attach-grid">
-                    <button type="button" data-chat-attach="gallery"><span>▧</span>Галерея</button>
-                    <button type="button" data-chat-attach="music"><span>♫</span>Музыка</button>
-                    <button type="button" data-chat-attach="file"><span>▤</span>Файл</button>
-                    <button type="button" data-chat-attach="poll"><span>☷</span>Опрос</button>
-                    <button type="button" data-chat-attach="video-note"><span>◉</span>Видеокружок</button>
+                <div class="chat-attach-main">
+                    <button type="button" class="chat-attach-camera" data-chat-attach="camera">
+                        <span class="chat-attach-camera-icon">◎</span>
+                        <strong>Камера</strong>
+                        <small>Снять фото или видео</small>
+                    </button>
+                    <button type="button" class="chat-attach-gallery" data-chat-attach="gallery">
+                        <span class="chat-attach-gallery-icon">▧</span>
+                        <strong>Галерея</strong>
+                        <small>Фото и видео с устройства</small>
+                    </button>
+                </div>
+                <div class="chat-attach-actions">
+                    <button type="button" data-chat-attach="file"><span>▤</span><strong>Файл</strong></button>
+                    <button type="button" data-chat-attach="music"><span>♫</span><strong>Музыка</strong></button>
+                    <button type="button" data-chat-attach="poll"><span>☷</span><strong>Опрос</strong></button>
+                    <button type="button" data-chat-attach="video-note"><span>◉</span><strong>Кружок</strong></button>
                 </div>
             </section>
             <section id="chat-sticker-panel" class="chat-sticker-panel" hidden aria-label="Стикеры">
@@ -731,6 +740,6 @@
 
         <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="script.js?v=20261208-0301" defer></script>
+    <script src="script.js?v=20261208-0302" defer></script>
 </body>
 </html>
