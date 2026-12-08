@@ -63,5 +63,41 @@
         ) || englishRoots.some(root => normalized.includes(root));
     }
 
-    root.VishUtils = Object.freeze({ formatStoryDuration, escapeChatHtml, containsProfanity });
+    function getWeekBoundsForTimeZone(timeZone, now = new Date()) {
+        const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+        const part = type => Number(parts.find(item => item.type === type)?.value);
+        const localDate = new Date(Date.UTC(part("year"), part("month") - 1, part("day")));
+        localDate.setUTCDate(localDate.getUTCDate() - ((localDate.getUTCDay() + 6) % 7));
+        const toUtc = date => {
+            const target = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+            let guess = target;
+            for (let i = 0; i < 4; i++) {
+                const p = new Intl.DateTimeFormat("en-CA", { timeZone, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23" }).formatToParts(new Date(guess));
+                const value = type => Number(p.find(item => item.type === type)?.value);
+                const represented = Date.UTC(value("year"), value("month") - 1, value("day"), value("hour"), value("minute"), value("second"));
+                guess += target - represented;
+            }
+            return new Date(guess);
+        };
+        const nextMonday = new Date(localDate);
+        nextMonday.setUTCDate(nextMonday.getUTCDate() + 7);
+        return { start: toUtc(localDate), end: toUtc(nextMonday), localMonday: localDate };
+    }
+
+    function zonedDateTimeInputToUtc(value, timeZone) {
+        const match = String(value || "").match(/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/);
+        if (!match) return new Date(NaN);
+        const [, y, m, d, h, min] = match.map((item, index) => index ? Number(item) : item);
+        const target = Date.UTC(y, m - 1, d, h, min);
+        let guess = target;
+        for (let i = 0; i < 4; i++) {
+            const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23" }).formatToParts(new Date(guess));
+            const part = type => Number(parts.find(item => item.type === type)?.value);
+            const represented = Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute"), part("second"));
+            guess += target - represented;
+        }
+        return new Date(guess);
+    }
+
+    root.VishUtils = Object.freeze({ formatStoryDuration, escapeChatHtml, containsProfanity, getWeekBoundsForTimeZone, zonedDateTimeInputToUtc });
 })(typeof window !== "undefined" ? window : globalThis);
