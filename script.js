@@ -3695,10 +3695,11 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function updateProfileDisplay(profile) {
-        currentProfile = profile;
+        const previousTimeZone = currentProfile?.timezone;
         const username = profile.username || profile.pseudonym || "";
         const timezoneSelect = document.getElementById("profile-timezone-select");
-        const profileTimeZone = profile.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Moscow";
+        const profileTimeZone = profile.timezone || previousTimeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Moscow";
+        currentProfile = { ...profile, timezone: profileTimeZone };
         if (timezoneSelect) {
             if (![...timezoneSelect.options].some(option => option.value === profileTimeZone)) {
                 const option = document.createElement("option");
