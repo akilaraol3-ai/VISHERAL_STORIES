@@ -420,6 +420,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let resolveEarlyPseudonymUser = null;
     let telegramAuthInProgress = false;
     let currentChatRoomId = null;
+    const storyPlaybackInFlight = new Set();
     let currentChatRoomType = null;
     let currentChatRoom = null;
     let chatRealtimeChannel = null;
@@ -1921,7 +1922,9 @@ document.addEventListener("DOMContentLoaded", function () {
             const message = document.createElement("p"); message.className = "chat-empty-state"; message.textContent = "Не удалось загрузить сообщения."; chatMessages.replaceChildren(message); return;
         }
         if (!data || !data.length) {
-            const empty = document.createElement("p"); empty.className = "chat-empty-state"; empty.textContent = "Здесь пока тихо. Напиши первое сообщение."; chatMessages.replaceChildren(empty); return;
+            const empty = document.createElement("p"); empty.className = "chat-empty-state"; empty.textContent = "Здесь пока тихо. Напиши первое сообщение."; chatMessages.replaceChildren(empty);
+            await appendStorySessionEvents(roomId);
+            return;
         }
         const senderIds = [...new Set(data.map(item => item.sender_id))];
         const [profilesResult,membersResult,reactionsResult] = await Promise.all([
@@ -2074,26 +2077,56 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!chatMessages || currentChatRoomId !== roomId || currentChatRoomType !== "session") return;
         const { data: session } = await supabaseClient.from("story_sessions").select("id").eq("room_id",roomId).maybeSingle();
         if (!session?.id) return;
+        let delivered = 0;
+        if (!storyPlaybackInFlight.has(roomId)) {
+            storyPlaybackInFlight.add(roomId);
+            try {
+                const result = await supabaseClient.functions.invoke("story-engine",{body:{action:"start",session_id:session.id}});
+                if (result.error || result.data?.error) console.warn("Story playback:",result.data?.error || result.error);
+                delivered = Number(result.data?.delivered || 0);
+            } finally { storyPlaybackInFlight.delete(roomId); }
+        }
         const { data: events, error } = await supabaseClient.from("story_session_events")
             .select("id,event_type,content,metadata,created_at")
-            .eq("session_id",session.id).in("event_type",["character_message","scene_started"])
-            .order("created_at",{ascending:true}).limit(80);
+            .eq("session_id",session.id).in("event_type",["character_message","author_narration","story_started"])
+            .order("created_at",{ascending:true}).order("id",{ascending:true}).limit(180);
         if (error || currentChatRoomId !== roomId) return;
-        chatMessages.querySelectorAll(".story-character-message").forEach(node=>node.remove());
-        (events||[]).forEach(item=>{
-            const row=document.createElement("div");row.className="chat-message-row story-character-message";row.dataset.messageId="story-event-"+item.id;row.dataset.createdAt=item.created_at;
-            const bubble=document.createElement("div");bubble.className="chat-message-bubble";
-            const head=document.createElement("div");head.className="chat-message-sender-line";
-            const name=document.createElement("strong");name.className="chat-message-sender";
-            name.textContent=item.event_type==="scene_started"?(item.metadata?.scene_title?"Сцена · "+item.metadata.scene_title:"Начало сцены"):(item.metadata?.character_name||"Персонаж");
-            head.appendChild(name);bubble.appendChild(head);
-            if(item.content){const text=document.createElement("p");text.textContent=item.content;bubble.appendChild(text);}
-            const footer=document.createElement("div");footer.className="chat-message-footer";
-            const time=document.createElement("time");time.className="chat-message-time";time.textContent=new Date(item.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
-            footer.appendChild(time);bubble.appendChild(footer);row.appendChild(bubble);chatMessages.appendChild(row);
+        chatMessages.querySelectorAll(".story-character-message,.story-author-message,.story-start-divider").forEach(node=>node.remove());
+        (events||[]).forEach((item,index)=>{
+            if (item.event_type === "story_started") {
+                const divider=document.createElement("div"); divider.className="story-start-divider";
+                const label=document.createElement("span"); label.textContent="Твоя история начинается";
+                divider.appendChild(label); divider.dataset.createdAt=item.created_at; chatMessages.appendChild(divider); return;
+            }
+            const author=item.event_type==="author_narration";
+            const row=document.createElement("div");
+            row.className="chat-message-row "+(author?"story-author-message":"story-character-message");
+            row.dataset.messageId="story-event-"+item.id; row.dataset.createdAt=item.created_at;
+            row.style.animationDelay=Math.min(index*0.42,8)+"s";
+            const bubble=document.createElement("div"); bubble.className=author?"story-author-panel":"chat-message-bubble";
+            if(!author) {
+                const head=document.createElement("div"); head.className="chat-message-sender-line";
+                const name=document.createElement("strong"); name.className="chat-message-sender"; name.textContent=item.metadata?.character_name||"Персонаж";
+                head.appendChild(name); bubble.appendChild(head);
+            }
+            if(item.content) { const p=document.createElement("p"); p.textContent=item.content; bubble.appendChild(p); }
+            const footer=document.createElement("div"); footer.className="story-event-footer";
+            const voice=document.createElement("button"); voice.type="button"; voice.className="story-voice-button"; voice.textContent="◖ Озвучить сообщение"; voice.disabled=true;
+            voice.title="Озвучивание с индивидуальными голосами подключается отдельным этапом";
+            footer.appendChild(voice);
+            const time=document.createElement("time"); time.className="chat-message-time";
+            time.textContent=new Date(item.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+            footer.appendChild(time); bubble.appendChild(footer); row.appendChild(bubble); chatMessages.appendChild(row);
         });
-        const orderedRows=[...chatMessages.querySelectorAll(".chat-message-row[data-created-at]")].sort((a,b)=>new Date(a.dataset.createdAt)-new Date(b.dataset.createdAt));
-        orderedRows.forEach(row=>chatMessages.appendChild(row));
+        const rows=[...chatMessages.querySelectorAll(".chat-message-row[data-created-at],.story-start-divider[data-created-at]")].sort((a,b)=>new Date(a.dataset.createdAt)-new Date(b.dataset.createdAt));
+        rows.forEach(row=>chatMessages.appendChild(row));
+        if(delivered>0) {
+            const sendButton=document.querySelector("#chat-compose-form button[type=submit]");
+            if(chatMessageInput) chatMessageInput.disabled=true;
+            if(sendButton) sendButton.disabled=true;
+            await new Promise(resolve=>setTimeout(resolve,Math.min(900+delivered*420,14000)));
+            if(currentChatRoomId===roomId) { if(chatMessageInput) chatMessageInput.disabled=false; if(sendButton) sendButton.disabled=false; }
+        }
     }
 
         function subscribeToChat(roomId) {
@@ -3436,8 +3469,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (currentChatRoomId === roomId && currentChatRoomType === "session") {
                     const { data: storySession } = await supabaseClient.from("story_sessions").select("id").eq("room_id",roomId).maybeSingle();
                     if (storySession?.id) {
-                        const engineResult = await supabaseClient.functions.invoke("story-engine",{body:{session_id:storySession.id,player_message:body}});
-                        if (engineResult.error || engineResult.data?.error) console.warn("Сюжетный движок:",engineResult.data?.error||engineResult.error);
+                        storyPlaybackInFlight.add(roomId);
+                        try {
+                            const engineResult = await supabaseClient.functions.invoke("story-engine",{body:{action:"player_message",session_id:storySession.id,player_message:body}});
+                            if (engineResult.error || engineResult.data?.error) console.warn("Сюжетный движок:",engineResult.data?.error||engineResult.error);
+                        } finally {
+                            storyPlaybackInFlight.delete(roomId);
+                        }
                         if (currentChatRoomId === roomId) await loadChatMessages(roomId);
                     }
                 }
