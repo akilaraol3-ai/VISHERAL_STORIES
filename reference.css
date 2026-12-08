@@ -443,3 +443,64 @@ button:not(:disabled):active{filter:brightness(1.12)}
   .app-dialog-actions{gap:7px!important}
   .app-dialog-actions button{padding:9px 10px!important}
 }
+
+
+/* Interaction reliability pass: generous touch targets and visible story controls */
+#story-page .detail-hero-actions,
+#story-page .detail-meta,
+#story-page .detail-meta-item,
+#story-page .detail-info-chip {
+  position:relative!important;
+  z-index:4!important;
+  pointer-events:auto!important;
+}
+#story-page .detail-info-chip {
+  min-height:40px!important;
+  padding:0 12px!important;
+  touch-action:manipulation!important;
+  cursor:pointer!important;
+}
+#story-page .detail-tooltip {
+  z-index:30!important;
+  max-width:min(280px,82vw)!important;
+  pointer-events:none!important;
+  white-space:normal!important;
+}
+#profile-page #profile-avatar-button {
+  position:relative!important;
+  z-index:5!important;
+  pointer-events:auto!important;
+  cursor:pointer!important;
+  touch-action:manipulation!important;
+}
+#profile-page #profile-avatar-button > span {
+  pointer-events:none!important;
+}
+#owner-panel-button,
+#owner-panel-page button,
+#owner-panel-page .owner-section-tile {
+  touch-action:manipulation!important;
+  pointer-events:auto!important;
+}
+#maintenance-overlay[hidden] {display:none!important}
+#maintenance-overlay:not([hidden]) {
+  background:rgba(9,3,7,.82)!important;
+  backdrop-filter:blur(12px)!important;
+  -webkit-backdrop-filter:blur(12px)!important;
+}
+#maintenance-overlay .maintenance-card {
+  max-width:340px!important;
+  padding:25px 21px!important;
+  border-radius:20px!important;
+  background:linear-gradient(145deg,rgba(48,12,24,.97),rgba(19,5,11,.98))!important;
+  box-shadow:0 18px 52px rgba(0,0,0,.38)!important;
+}
+#maintenance-overlay .maintenance-mark {
+  width:42px!important;height:42px!important;margin:0 auto 14px!important;
+  display:grid!important;place-items:center!important;border-radius:50%!important;
+  background:rgba(180,53,83,.14)!important;
+}
+.floating-back-to-catalog {
+  touch-action:manipulation!important;
+  pointer-events:auto!important;
+}
