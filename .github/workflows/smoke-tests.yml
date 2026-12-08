@@ -18,4 +18,8 @@ jobs:
         with:
           node-version: 22
       - name: Run application smoke checks
-        run: node tests/smoke.mjs
+        run: |
+          node tests/smoke.mjs
+          node tests/utilities.mjs
+          node tests/architecture-contracts.mjs
+          node tests/rebuild-smoke.mjs
