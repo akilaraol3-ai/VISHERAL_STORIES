@@ -1672,15 +1672,16 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!item.deleted_at) bubble.classList.add("chat-message-longpress");
             const senderLine = document.createElement("div"); senderLine.className = "chat-message-sender-line";
             const sender = document.createElement("strong"); sender.className = "chat-message-sender"; sender.textContent = senderName; senderLine.appendChild(sender);
-            if (isStaffAdminRoom() && member && (["owner", "admin"].includes(currentRole) || item.sender_id === currentUser.id)) {
+            if (isStaffAdminRoom() && member) {
                 const isOwner = member.member_role === "owner"; const isAdmin = member.member_role === "admin";
-                const badgeText = isOwner ? (member.custom_tag || "Владелец") : isAdmin ? (member.custom_tag || "Администратор") : member.custom_tag;
+                const badgeText = member.custom_tag || (isOwner ? "Владелец" : isAdmin ? "Администратор" : "");
                 if (badgeText) {
                     const badge = document.createElement("span"); badge.className = "chat-message-role-badge " + (isOwner ? "owner" : isAdmin ? "admin" : "");
                     badge.textContent = badgeText; senderLine.appendChild(badge);
                 }
             }
-            bubble.appendChild(senderLine);
+            // Own messages are self-evident; show author identity only to other participants.
+            if (!own) bubble.appendChild(senderLine);
             if (item.pinned_at) {
                 const pinned = document.createElement("div"); pinned.className = "chat-message-pinned"; pinned.textContent = "⌖ Закреплённое сообщение"; bubble.appendChild(pinned);
             }
@@ -2917,20 +2918,15 @@ document.addEventListener("DOMContentLoaded", function () {
             clearTimeout(hint._hideTimer);
             hint._hideTimer = setTimeout(() => { hint.hidden = true; }, 3200);
         }
-        chatRecordButton.addEventListener("click",function(event) {
-            if (chatHoldStarted || chatHoldCancelled) { event.preventDefault(); chatHoldCancelled = false; return; }
-            if (chatMessageInput?.value.trim()) {
-                event.preventDefault();
-                chatComposeForm?.requestSubmit();
-                return;
-            }
-            event.preventDefault();
+        function toggleChatRecordMode() {
             chatRecordMode = chatRecordMode === "voice" ? "video" : "voice";
             chatRecordButton.classList.toggle("is-video-mode", chatRecordMode === "video");
             chatRecordButton.setAttribute("aria-label", chatRecordMode === "voice" ? "Удерживай для записи голосового" : "Удерживай для записи видеокружка");
             chatRecordButton.title = chatRecordMode === "voice" ? "Удерживай — голосовое · нажми — видеокружок" : "Удерживай — видеокружок · нажми — голосовое";
             showChatRecordModeHint();
-        });
+        }
+        // Keep the correct icon visible on the first render as well.
+        chatRecordButton.classList.toggle("is-video-mode", chatRecordMode === "video");
         chatRecordButton.addEventListener("pointerdown",function(event) {
             if (chatMessageInput?.value.trim()) { event.preventDefault(); return; }
             if (event.button !== undefined && event.button !== 0) return;
@@ -2986,7 +2982,12 @@ document.addEventListener("DOMContentLoaded", function () {
         function finishChatHold(event) {
             if (chatHoldPointerId !== event.pointerId) return;
             chatHoldPointerId = null;
-            if (!chatHoldStarted) { chatHoldCancelled = false; return; }
+            if (!chatHoldStarted) {
+                chatHoldCancelled = false;
+                if (!chatMessageInput?.value.trim()) toggleChatRecordMode();
+                else chatComposeForm?.requestSubmit();
+                return;
+            }
             if (!chatHoldLocked && !chatHoldCancelled && chatMediaRecorder?.state === "recording") chatMediaRecorder.stop();
             chatRecordButton.classList.remove("is-recording","is-locked");
             if (chatHoldLocked) {
@@ -3046,15 +3047,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 optimisticRow.className = "chat-message-row own chat-message-pending";
                 optimisticRow.dataset.messageId = optimisticId;
                 const bubble = document.createElement("div"); bubble.className = "chat-message-bubble";
-                const senderLine = document.createElement("div"); senderLine.className = "chat-message-sender-line";
-                const sender = document.createElement("strong"); sender.className = "chat-message-sender";
-                sender.textContent = currentUser.username || currentUser.user_metadata?.username || "Вы";
-                senderLine.appendChild(sender);
                 const bodyNode = document.createElement("p"); bodyNode.textContent = body;
                 const footer = document.createElement("div"); footer.className = "chat-message-footer";
                 const time = document.createElement("time"); time.className = "chat-message-time";
                 time.textContent = new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
-                footer.appendChild(time); bubble.append(senderLine,bodyNode,footer); optimisticRow.appendChild(bubble);
+                footer.appendChild(time); bubble.append(bodyNode,footer); optimisticRow.appendChild(bubble);
                 chatMessages.appendChild(optimisticRow); chatMessages.scrollTop = chatMessages.scrollHeight;
             }
             // Clear the composer immediately so another message can be typed while this one is sent.
