@@ -2095,7 +2095,7 @@ document.addEventListener("DOMContentLoaded", function () {
             row.style.animationDelay=Math.min(index*0.42,8)+"s";
             if(!author) {
                 const avatarUrl=String(item.metadata?.character_avatar_url||"");
-                if(/^https?:\\/\\//i.test(avatarUrl)) {
+                if(avatarUrl.startsWith("https://") || avatarUrl.startsWith("http://")) {
                     const avatar=document.createElement("img"); avatar.className="story-character-avatar"; avatar.src=avatarUrl; avatar.alt=""; avatar.loading="lazy"; row.appendChild(avatar);
                 } else {
                     const avatar=document.createElement("span"); avatar.className="story-character-avatar story-character-avatar-fallback";
