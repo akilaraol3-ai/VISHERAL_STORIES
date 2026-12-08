@@ -1914,6 +1914,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!data || !data.length) {
             const empty = document.createElement("p"); empty.className = "chat-empty-state"; empty.textContent = "Здесь пока тихо. Напиши первое сообщение."; chatMessages.replaceChildren(empty);
             await appendStorySessionEvents(roomId);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
             return;
         }
         const senderIds = [...new Set(data.map(item => item.sender_id))];
@@ -2081,6 +2082,7 @@ document.addEventListener("DOMContentLoaded", function () {
             .eq("session_id",session.id).in("event_type",["character_message","author_narration","story_started"])
             .order("created_at",{ascending:true}).order("id",{ascending:true}).limit(180);
         if (error || currentChatRoomId !== roomId) return;
+        if (events && events.length) chatMessages.querySelectorAll(".chat-empty-state").forEach(node=>node.remove());
         chatMessages.querySelectorAll(".story-character-message,.story-author-message,.story-start-divider").forEach(node=>node.remove());
         (events||[]).forEach((item,index)=>{
             if (item.event_type === "story_started") {
@@ -2119,6 +2121,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
         const rows=[...chatMessages.querySelectorAll(".chat-message-row[data-created-at],.story-start-divider[data-created-at]")].sort((a,b)=>new Date(a.dataset.createdAt)-new Date(b.dataset.createdAt));
         rows.forEach(row=>chatMessages.appendChild(row));
+        chatMessages.scrollTop=chatMessages.scrollHeight;
         if(delivered>0) {
             const sendButton=document.querySelector("#chat-compose-form button[type=submit]");
             if(chatMessageInput) chatMessageInput.disabled=true;
