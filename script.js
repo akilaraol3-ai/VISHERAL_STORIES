@@ -4892,14 +4892,36 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (backToCatalog) backToCatalog.addEventListener("click", showCatalog);
 
-    // Кнопка возврата остаётся в шапке, а после прокрутки закрепляется поверх экрана.
+    // Отдельная плавающая кнопка появляется снизу, когда верхняя кнопка ушла при прокрутке.
     const detailHeroActions = document.querySelector("#detail-hero .detail-hero-actions");
+    const floatingBackButton = document.createElement("button");
+    floatingBackButton.type = "button";
+    floatingBackButton.id = "floating-back-to-catalog";
+    floatingBackButton.className = "floating-back-to-catalog";
+    floatingBackButton.setAttribute("aria-label", "Выйти из истории и вернуться в каталог");
+    floatingBackButton.innerHTML = '<span aria-hidden="true">←</span><span>Выйти</span>';
+    floatingBackButton.hidden = true;
+    document.body.appendChild(floatingBackButton);
+    floatingBackButton.addEventListener("click", function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        showCatalog();
+    });
+
+    function updateFloatingBackButton(visible) {
+        floatingBackButton.hidden = !(visible && storyPage && storyPage.style.display !== "none");
+    }
+
     if (backToCatalog && detailHeroActions && "IntersectionObserver" in window) {
         const backButtonObserver = new IntersectionObserver(entries => {
-            const entry = entries[0];
-            backToCatalog.classList.toggle("is-floating", !entry.isIntersecting && !document.getElementById("story-page")?.hidden);
+            updateFloatingBackButton(!entries[0].isIntersecting);
         }, { threshold: 0 });
         backButtonObserver.observe(detailHeroActions);
+    } else {
+        window.addEventListener("scroll", function () {
+            if (!detailHeroActions) return;
+            updateFloatingBackButton(detailHeroActions.getBoundingClientRect().bottom < 0);
+        }, { passive: true });
     }
 
 
