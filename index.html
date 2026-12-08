@@ -657,9 +657,19 @@
                 <h1>Чаты</h1>
                 <p>Общение команды и участников игровых историй</p>
             </div>
+            <button id="story-archive-open" class="story-archive-open" type="button" style="display:none;">Архив игровых историй</button>
             <div id="chat-rooms-list" class="chat-rooms-list">
                 <p class="chat-empty-state">Загружаем чаты...</p>
             </div>
+            <section id="story-archive-panel" class="story-archive-panel" style="display:none;">
+                <div class="story-archive-panel-heading">
+                    <button id="story-archive-back" type="button" class="story-archive-back">← Назад</button>
+                    <h2>Архив игровых историй</h2>
+                </div>
+                <div id="story-archive-weeks">
+                    <p class="chat-empty-state">Загружаем архив...</p>
+                </div>
+            </section>
         </div>
 
         <div id="chat-conversation-view" style="display: none;">
