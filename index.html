@@ -82,7 +82,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261208-0405">
+    <link rel="stylesheet" href="style.css?v=20261208-0601">
 </head>
 
 <body>
@@ -185,9 +185,9 @@
                 <div class="featured-card">
                     <div class="featured-content">
                         <span class="tag">СКОРО</span>
-                        <h2>Твоя следующая история</h2>
-                        <p>Новые миры уже ждут тебя.</p>
-                        <button class="main-button" type="button">Смотреть истории</button>
+                        <h2>Твоя история скоро начнётся</h2>
+                        <p>Выбери историю, чтобы найти своё приключение.</p>
+                        <button class="main-button" type="button">Выбрать историю</button>
                     </div>
                 </div>
             </section>
@@ -308,6 +308,17 @@
         </section>
     </main>
 
+    <div class="booking-confirm-overlay" id="booking-confirm-overlay" hidden>
+        <div class="booking-confirm-card" role="dialog" aria-modal="true" aria-labelledby="booking-confirm-title">
+            <button class="booking-confirm-close" id="booking-confirm-cancel" type="button" aria-label="Закрыть">×</button>
+            <p class="eyebrow">VISHERAL STORIES</p>
+            <h2 id="booking-confirm-title">Проверь свою запись</h2>
+            <div class="booking-confirm-details" id="booking-confirm-details"></div>
+            <p class="booking-confirm-note">После отправки заявка поступит владельцу и администраторам. Место будет закреплено только после подтверждения.</p>
+            <button class="main-button" id="booking-confirm-submit" type="button">Отправить заявку</button>
+        </div>
+    </div>
+
     <section class="profile-page" id="profile-page" style="display: none;">
         <div class="profile-page-heading">
             <button class="back-button" id="back-to-home" type="button">‹</button>
@@ -325,6 +336,20 @@
                 <p class="profile-role-badge" id="profile-role-badge">Игрок</p>
             </div>
         </div>
+        <section class="profile-timezone-card">
+            <label for="profile-timezone-select">ЧАСОВОЙ ПОЯС</label>
+            <select id="profile-timezone-select" class="owner-users-search">
+                <option value="Europe/Paris">Europe/Paris</option><option value="Europe/Moscow">Europe/Moscow</option>
+                <option value="Europe/London">Europe/London</option><option value="Europe/Berlin">Europe/Berlin</option>
+                <option value="Europe/Kyiv">Europe/Kyiv</option><option value="Europe/Istanbul">Europe/Istanbul</option>
+                <option value="Asia/Dubai">Asia/Dubai</option><option value="Asia/Tbilisi">Asia/Tbilisi</option>
+                <option value="Asia/Almaty">Asia/Almaty</option><option value="Asia/Tashkent">Asia/Tashkent</option>
+                <option value="Asia/Bangkok">Asia/Bangkok</option><option value="Asia/Tokyo">Asia/Tokyo</option>
+                <option value="America/New_York">America/New_York</option><option value="America/Los_Angeles">America/Los_Angeles</option>
+                <option value="Australia/Sydney">Australia/Sydney</option>
+            </select>
+            <small>Определяется автоматически. При необходимости можно изменить вручную.</small>
+        </section>
         <button class="owner-panel-button" id="owner-panel-button" type="button" style="display: none;">Панель</button>
         <button class="profile-completed-card" id="profile-completed-open" type="button">
             <span class="profile-completed-icon">✓</span>
@@ -786,6 +811,6 @@
 
         <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="script.js?v=20261208-0501" defer></script>
+    <script src="script.js?v=20261208-0601" defer></script>
 </body>
 </html>
