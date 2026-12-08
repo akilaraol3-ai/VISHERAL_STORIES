@@ -4001,3 +4001,7 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 .story-start-divider{display:flex;justify-content:center;width:100%;padding:8px 0;animation:storyEventIn .32s ease both}
 .story-start-divider span{padding:6px 12px;border:1px solid rgba(190,178,205,.18);border-radius:99px;background:rgba(125,115,145,.10);color:var(--muted);font-size:10px;letter-spacing:.04em}
 @keyframes storyEventIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+
+.story-character-message{align-items:flex-end;gap:7px}
+.story-character-avatar{width:29px;height:29px;flex:0 0 29px;object-fit:cover;border-radius:50%;border:1px solid rgba(165,175,195,.24);background:rgba(125,135,155,.14)}
+.story-character-avatar-fallback{display:grid;place-items:center;color:var(--accent);font-size:11px;font-weight:700}
