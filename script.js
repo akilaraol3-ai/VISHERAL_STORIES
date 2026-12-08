@@ -1839,7 +1839,32 @@ document.addEventListener("DOMContentLoaded", function () {
             }
             wrapper.appendChild(bubble); chatMessages.appendChild(wrapper);
         });
+        await appendStorySessionEvents(roomId);
         chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    async function appendStorySessionEvents(roomId) {
+        if (!chatMessages || currentChatRoomId !== roomId || currentChatRoomType !== "session") return;
+        const { data: session } = await supabaseClient.from("story_sessions").select("id").eq("room_id",roomId).maybeSingle();
+        if (!session?.id) return;
+        const { data: events, error } = await supabaseClient.from("story_session_events")
+            .select("id,event_type,content,metadata,created_at")
+            .eq("session_id",session.id).in("event_type",["character_message","scene_started"])
+            .order("created_at",{ascending:true}).limit(80);
+        if (error || currentChatRoomId !== roomId) return;
+        chatMessages.querySelectorAll(".story-character-message").forEach(node=>node.remove());
+        (events||[]).forEach(item=>{
+            const row=document.createElement("div");row.className="chat-message-row story-character-message";row.dataset.messageId="story-event-"+item.id;
+            const bubble=document.createElement("div");bubble.className="chat-message-bubble";
+            const head=document.createElement("div");head.className="chat-message-sender-line";
+            const name=document.createElement("strong");name.className="chat-message-sender";
+            name.textContent=item.event_type==="scene_started"?(item.metadata?.scene_title?"Сцена · "+item.metadata.scene_title:"Начало сцены"):(item.metadata?.character_name||"Персонаж");
+            head.appendChild(name);bubble.appendChild(head);
+            if(item.content){const text=document.createElement("p");text.textContent=item.content;bubble.appendChild(text);}
+            const footer=document.createElement("div");footer.className="chat-message-footer";
+            const time=document.createElement("time");time.className="chat-message-time";time.textContent=new Date(item.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+            footer.appendChild(time);bubble.appendChild(footer);row.appendChild(bubble);chatMessages.appendChild(row);
+        });
     }
 
         function subscribeToChat(roomId) {
@@ -1860,6 +1885,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 table: "chat_message_reactions"
             }, function () {
                 if (currentChatRoomId === roomId) loadChatMessages(roomId);
+            })
+            .on("postgres_changes", {
+                event: "INSERT",
+                schema: "public",
+                table: "story_session_events"
+            }, function () {
+                if (currentChatRoomId === roomId && currentChatRoomType === "session") loadChatMessages(roomId);
             })
             .on("postgres_changes", {
                 event: "*",
@@ -3172,6 +3204,14 @@ document.addEventListener("DOMContentLoaded", function () {
                     if (time) time.textContent = new Date(savedMessage.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
                 }
                 if (currentChatRoomId === roomId && (pendingChatReply?.id || null) === replyTo) clearChatReply();
+                if (currentChatRoomId === roomId && currentChatRoomType === "session") {
+                    const { data: storySession } = await supabaseClient.from("story_sessions").select("id").eq("room_id",roomId).maybeSingle();
+                    if (storySession?.id) {
+                        const engineResult = await supabaseClient.functions.invoke("story-engine",{body:{session_id:storySession.id,player_message:body}});
+                        if (engineResult.error || engineResult.data?.error) console.warn("Сюжетный движок:",engineResult.data?.error||engineResult.error);
+                        if (currentChatRoomId === roomId) await loadChatMessages(roomId);
+                    }
+                }
             } catch (error) {
                 optimisticRow?.classList.add("chat-message-send-error");
                 console.error("Ошибка отправки сообщения:", error);
