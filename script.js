@@ -2872,6 +2872,21 @@ document.addEventListener("DOMContentLoaded", function () {
     chatMessageInput?.addEventListener("input", updateChatRecordMode);
     updateChatRecordMode();
     if (chatRecordButton) {
+        function showChatRecordModeHint() {
+            let hint = document.getElementById("chat-mode-hint");
+            if (!hint) {
+                hint = document.createElement("div");
+                hint.id = "chat-mode-hint";
+                hint.className = "chat-mode-hint";
+                chatComposeForm?.insertAdjacentElement("beforebegin", hint);
+            }
+            hint.textContent = chatRecordMode === "voice"
+                ? "Удерживайте для записи голоса. Нажмите для переключения на кружок."
+                : "Удерживайте для записи кружочка. Нажмите для переключения на голос.";
+            hint.hidden = false;
+            clearTimeout(hint._hideTimer);
+            hint._hideTimer = setTimeout(() => { hint.hidden = true; }, 3200);
+        }
         chatRecordButton.addEventListener("click",function(event) {
             if (chatHoldStarted || chatHoldCancelled) { event.preventDefault(); chatHoldCancelled = false; return; }
             if (chatMessageInput?.value.trim()) {
@@ -2879,10 +2894,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 chatComposeForm?.requestSubmit();
                 return;
             }
-            // Короткое нажатие открывает запись видеокружка;
-            // удержание (pointerdown) по-прежнему записывает голосовое.
             event.preventDefault();
-            startChatVideoNoteRecording();
+            chatRecordMode = chatRecordMode === "voice" ? "video" : "voice";
+            chatRecordButton.classList.toggle("is-video-mode", chatRecordMode === "video");
+            chatRecordButton.setAttribute("aria-label", chatRecordMode === "voice" ? "Удерживай для записи голосового" : "Удерживай для записи видеокружка");
+            chatRecordButton.title = chatRecordMode === "voice" ? "Удерживай — голосовое · нажми — видеокружок" : "Удерживай — видеокружок · нажми — голосовое";
+            showChatRecordModeHint();
         });
         chatRecordButton.addEventListener("pointerdown",function(event) {
             if (chatMessageInput?.value.trim()) return;
