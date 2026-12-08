@@ -3966,3 +3966,7 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 
 #home-page:not(.catalog-only)>.catalog{display:none!important}
 #home-page.catalog-only>.catalog{display:block!important}
+
+.home-booking-details{display:flex;flex-direction:column;gap:6px;margin-top:14px;color:rgba(255,255,255,.78);font-size:14px}
+.home-booking-details strong{font-size:24px;letter-spacing:.04em;color:#fff}
+.featured-content .tag{display:inline-flex}
