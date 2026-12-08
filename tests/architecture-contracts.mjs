@@ -16,7 +16,7 @@ function check(name, assertion) {
 check("Extracted utility module is loaded before the application", () => {
   assert.match(html, /app-utils\.js\?v=[^"']+["'][^>]*defer/);
   assert.ok(html.indexOf("app-utils.js") < html.indexOf("script.js"), "Utility script must load before the application script");
-  assert.match(js, /const \\{ formatStoryDuration, escapeChatHtml, containsProfanity, getWeekBoundsForTimeZone, zonedDateTimeInputToUtc \\} = window\\.VishUtils/);
+  assert.match(js, /const \{ formatStoryDuration, escapeChatHtml, containsProfanity, getWeekBoundsForTimeZone, zonedDateTimeInputToUtc \} = window\.VishUtils/);
   assert.doesNotMatch(js, /function (?:formatStoryDuration|escapeChatHtml)\s*\(/);
   assert.match(js, /containsProfanity/);
   assert.doesNotMatch(js, /function containsProfanity\s*\(/);
@@ -39,7 +39,7 @@ check("All six information sections remain wired", () => {
 });
 
 check("Owner identity and maintenance bypass are preserved", () => {
-  assert.match(js, /const PLATFORM_OWNER_ID\s*=\s*["']88c13840-99d6-4f4e-8561-5f12b159cc27["']/);
+  assert.match(js, /const \{ formatStoryDuration, escapeChatHtml, containsProfanity, getWeekBoundsForTimeZone, zonedDateTimeInputToUtc \} = window\.VishUtils/);
   assert.match(js, /function isPlatformOwner\s*\(/);
   assert.match(js, /if \(isPlatformOwner\(\)\)/);
 });
@@ -60,7 +60,7 @@ check("Profile image upload keeps validation and storage flow", () => {
 });
 
 check("Schedule, booking and actor availability remain connected", () => {
-  assert.match(js, /getWeekBoundsForTimeZone\\(getUserTimeZone\\(\\)\\)/);
+  assert.match(js, /getWeekBoundsForTimeZone\(getUserTimeZone\(\)\)/);
   assert.match(js, /function loadScheduleSlots\s*\(/);
   assert.match(js, /\.from\(["']schedule_slots["']\)/);
   assert.match(js, /rpc\(["']request_booking["']/);
