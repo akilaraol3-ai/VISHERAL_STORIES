@@ -4919,7 +4919,46 @@ document.addEventListener("DOMContentLoaded", function () {
 
         } finally {
             telegramAuthInProgress = false;
-            // Сначала открываем интерфейс после проверки авторизации и профилактики.
+
+            // Аварийное восстановление владельца: если Telegram-вход завершился,
+            // но основной сценарий прервался на промежуточном шаге, восстанавливаем
+            // подтверждённую Supabase-сессию и не оставляем владельца на auth-overlay.
+            if (!currentUser) {
+                try {
+                    const { data: recovered } = await supabaseClient.auth.getUser();
+                    if (recovered?.user?.id === PLATFORM_OWNER_ID) {
+                        currentUser = recovered.user;
+                        currentRole = "owner";
+                        if (maintenanceOverlay) maintenanceOverlay.hidden = true;
+                        try {
+                            currentProfile = await loadUserData(recovered.user, null, "owner");
+                        } catch (profileRecoveryError) {
+                            console.warn("Профиль владельца будет загружен отдельно:", profileRecoveryError);
+                        }
+                        hideAuth();
+                    }
+                } catch (recoveryError) {
+                    console.warn("Не удалось восстановить сессию владельца:", recoveryError);
+                }
+            }
+
+            // После авторизации владельца всегда повторно запускаем загрузку
+            // главной и её данных. Ошибка одного блока не блокирует остальные.
+            if (currentUser?.id === PLATFORM_OWNER_ID) {
+                currentRole = "owner";
+                if (maintenanceOverlay) maintenanceOverlay.hidden = true;
+                hideAuth();
+                updateChatNavVisibility();
+                try { showHome(); }
+                catch (homeError) {
+                    console.error("Не удалось открыть главную обычным способом:", homeError);
+                    try { showPage(homePage); } catch (pageError) { console.error(pageError); }
+                    loadInfoPages(true).catch(error => console.error("Разделы не загрузились:", error));
+                    loadPublishedStories(true).catch(error => console.error("Истории не загрузились:", error));
+                    loadScheduleSlots(true).catch(error => console.error("Расписание не загрузилось:", error));
+                }
+            }
+
             // Предзагрузка аватаров чатов необязательна и не должна блокировать главную.
             const maintenanceActive = await refreshMaintenanceMode();
             const roleOverlay = document.getElementById("role-check-overlay");
