@@ -1163,7 +1163,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     async function showOwnerUserDetails(user) {
-        const roleNames = { owner: "Владелец", admin: "Администратор", actor: "Актёр", user: "Игрок" };
+        const roleNames = { owner: "Владелец", admin: "Администратор", actor: "Актёр", author: "Автор", user: "Игрок" };
         const modal = document.getElementById("owner-user-profile-modal");
         const avatar = document.getElementById("owner-user-profile-avatar");
         const name = document.getElementById("owner-user-profile-name");
