@@ -1883,7 +1883,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function openMessageActionMenu(item, senderName) {
         closeMessageActionMenu();
-        if (item.deleted_at) return;
+        if (item.deleted_at || (currentChatRoomType === "session" && currentRole === "owner")) return;
 
         const overlay = document.createElement("div");
         overlay.className = "chat-message-menu-overlay";
@@ -2111,7 +2111,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 counts.forEach((value,emoji) => {
                     const chip = document.createElement("button"); chip.type = "button";
                     chip.className = "chat-message-reaction" + (value.mine ? " mine" : "");
-                    chip.textContent = emoji + " " + value.count; chip.disabled = !canReactInStaffRoom();
+                    chip.textContent = emoji + " " + value.count; chip.disabled = (currentChatRoomType === "session" && currentRole === "owner") || !canReactInStaffRoom();
                     chip.addEventListener("click",async function () {
                         const mine = messageReactions.find(reaction => reaction.emoji === emoji && reaction.user_id === currentUser.id);
                         const result = mine
