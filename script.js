@@ -98,9 +98,15 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    async function loadPublishedStories() {
+    let publishedStoriesLoadedAt = 0;
+    let publishedStoriesLastStartedAt = 0;
+    async function loadPublishedStories(force = false) {
         const list = document.querySelector(".stories-list");
         if (!list) return;
+        const now = Date.now();
+        if (!force && publishedStoriesLoadedAt && now - publishedStoriesLoadedAt < 60000 && list.children.length) { applyCatalogFilter(); return; }
+        if (!force && now - publishedStoriesLastStartedAt < 2500) return;
+        publishedStoriesLastStartedAt = now;
         const { data, error } = await supabaseClient.from("stories")
             .select("id,title,description,genre,duration_minutes,cover_url,status,completion_status,sort_order,price_amount,price_currency")
             .eq("status", "published").order("sort_order", { ascending: true });
@@ -178,6 +184,7 @@ document.addEventListener("DOMContentLoaded", function () {
             list.appendChild(card);
         });
         applyCatalogFilter();
+        publishedStoriesLoadedAt = Date.now();
     }
 
         function getWeekBoundsForTimeZone(timeZone) {
@@ -225,9 +232,15 @@ document.addEventListener("DOMContentLoaded", function () {
         return new Date(guess);
     }
 
-    async function loadScheduleSlots() {
+    let scheduleSlotsLoadedAt = 0;
+    let scheduleSlotsLastStartedAt = 0;
+    async function loadScheduleSlots(force = false) {
         const list = document.querySelector(".schedule-list");
         if (!list) return;
+        const now = Date.now();
+        if (!force && scheduleSlotsLoadedAt && now - scheduleSlotsLoadedAt < 20000 && list.children.length) return;
+        if (!force && now - scheduleSlotsLastStartedAt < 2500) return;
+        scheduleSlotsLastStartedAt = now;
         const { start: weekStart, end: weekEnd, localMonday } = getWeekBoundsForTimeZone(getUserTimeZone());
         const {data,error} = await supabaseClient.from("schedule_slots")
             .select("id,start_at,capacity,status").gte("start_at",weekStart.toISOString())
@@ -264,6 +277,7 @@ document.addEventListener("DOMContentLoaded", function () {
             });
             row.appendChild(times);list.appendChild(row);
         }
+        scheduleSlotsLoadedAt = Date.now();
     }
 
     let selectedBookingSlotId = null;
@@ -329,9 +343,15 @@ document.addEventListener("DOMContentLoaded", function () {
     // ИНФОРМАЦИОННЫЕ РАЗДЕЛЫ ГЛАВНОЙ
     // =====================================
     let infoPagesCache = [];
-    async function loadInfoPages() {
+    let infoPagesLoadedAt = 0;
+    let infoPagesLastStartedAt = 0;
+    async function loadInfoPages(force = false) {
         const grid = document.getElementById("home-info-grid");
         if (!grid) return;
+        const now = Date.now();
+        if (!force && infoPagesLoadedAt && now - infoPagesLoadedAt < 60000 && grid.children.length) return;
+        if (!force && now - infoPagesLastStartedAt < 2500) return;
+        infoPagesLastStartedAt = now;
         const { data, error } = await supabaseClient.from("info_pages")
             .select("id,slug,title,summary,body,link_url,sort_order,is_published")
             .eq("is_published", true).order("sort_order", { ascending: true });
@@ -373,6 +393,7 @@ document.addEventListener("DOMContentLoaded", function () {
             button.addEventListener("click", () => openInfoPage(page));
             grid.appendChild(button);
         });
+        infoPagesLoadedAt = Date.now();
     }
 
     function openInfoPage(page) {
@@ -659,9 +680,15 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    async function loadPlayerHomeBookingCard() {
+    let playerHomeBookingLoadedAt = 0;
+    let playerHomeBookingLastStartedAt = 0;
+    async function loadPlayerHomeBookingCard(force = false) {
         const content=document.querySelector(".featured-content");
         if(!content) return;
+        const now = Date.now();
+        if (!force && playerHomeBookingLoadedAt && now - playerHomeBookingLoadedAt < 20000) return;
+        if (!force && now - playerHomeBookingLastStartedAt < 2500) return;
+        playerHomeBookingLastStartedAt = now;
         const chooseButton=content.querySelector(".main-button");
         if(!currentUser || currentRole!=="user") {
             content.querySelector(".tag")?.remove();
@@ -691,6 +718,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if(chooseButton) { chooseButton.textContent="Выбрать историю"; content.appendChild(chooseButton); }
             return;
         }
+        playerHomeBookingLoadedAt = Date.now();
         const storyTitle=data.stories?.title || "Твоя история";
         const start=data.schedule_slots?.start_at;
         const coverUrl=data.stories?.cover_url;
@@ -961,7 +989,7 @@ document.addEventListener("DOMContentLoaded", function () {
         fillOwnerStoryEditor();
         await loadOwnerEpisodes();
         await loadStoryBuilderData();
-        await loadPublishedStories();
+        await loadPublishedStories(true);
     });
 
     let ownerEpisodesCache = [];
