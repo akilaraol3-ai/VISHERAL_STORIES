@@ -3901,3 +3901,27 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 #chat-record-button.is-send-mode .chat-composer-send{display:block}
 #chat-record-button.is-send-mode .chat-composer-mic,
 #chat-record-button.is-send-mode .chat-composer-video{display:none}
+
+/* Reliable, readable voice/video mode hint on mobile Telegram WebView. */
+.chat-mode-hint{
+ position:fixed!important;left:50%!important;right:auto!important;
+ bottom:calc(94px + env(safe-area-inset-bottom,0px))!important;
+ transform:translateX(-50%)!important;width:max-content!important;
+ max-width:calc(100vw - 36px)!important;z-index:99999!important;
+ display:block!important;visibility:visible!important;opacity:1!important;
+ padding:11px 15px!important;border-radius:14px!important;
+ background:#17141a!important;color:#fff!important;
+ border:1px solid rgba(215,203,220,.28)!important;
+ box-shadow:0 8px 26px rgba(0,0,0,.42)!important;
+ font-size:13px!important;line-height:1.4!important;text-align:center!important;
+ pointer-events:none!important;
+}
+.chat-mode-hint[hidden]{display:none!important}
+.chat-record-button .chat-composer-video{
+ display:none!important;width:25px!important;height:25px!important;
+ fill:none!important;stroke:currentColor!important;stroke-width:2!important;
+ stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+.chat-record-button.is-video-mode:not(.is-send-mode) .chat-composer-video{display:block!important}
+.chat-record-button.is-video-mode:not(.is-send-mode) .chat-composer-mic{display:none!important}
+.chat-record-button.is-send-mode .chat-composer-video{display:none!important}
