@@ -79,7 +79,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const list = document.querySelector(".stories-list");
         if (!list) return;
         const { data, error } = await supabaseClient.from("stories")
-            .select("id,title,description,genre,duration_minutes,cover_url,status,sort_order")
+            .select("id,title,description,genre,duration_minutes,cover_url,status,completion_status,sort_order")
             .eq("status", "published").order("sort_order", { ascending: true });
         if (error) { console.warn("Не удалось загрузить опубликованные истории:", error); return; }
         if (!data?.length) return;
@@ -97,6 +97,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 card.appendChild(image);
             }
             const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = genres.join(" · ") || "ИСТОРИЯ";
+            if(story.completion_status==="completed"){const done=document.createElement("small");done.className="story-completion-label";done.textContent="Завершена";card.appendChild(done);}
             const title = document.createElement("h3"); title.textContent = story.title;
             const description = document.createElement("p"); description.textContent = story.description || "Описание скоро появится.";
             card.append(tag, title, description);
@@ -657,6 +658,7 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("owner-story-duration").value = story?.duration_minutes || "";
         document.getElementById("owner-story-cover").value = story?.cover_url || "";
         document.getElementById("owner-story-status").value = story?.status || "draft";
+        const completion=document.getElementById("owner-story-completion");if(completion)completion.value=story?.completion_status||"in_progress";
         const dp=document.getElementById("owner-story-director-prompt");if(dp)dp.value=story?.director_prompt||"";
         const am=document.getElementById("owner-story-ai-mode");if(am)am.value=story?.ai_mode||"scripted";
         document.getElementById("owner-story-status-message").textContent = "";
@@ -679,11 +681,12 @@ document.addEventListener("DOMContentLoaded", function () {
         const rawCover = document.getElementById("owner-story-cover").value.trim();
         const cover_url = rawCover.startsWith("https://") || rawCover.startsWith("http://") ? rawCover : null;
         const status = document.getElementById("owner-story-status").value;
+        const completion_status = document.getElementById("owner-story-completion")?.value || "in_progress";
         const message = document.getElementById("owner-story-status-message");
         if (!title) { message.textContent = "Укажи название истории."; return; }
         if (duration !== null && (!Number.isInteger(duration) || duration < 1 || duration > 1440)) { message.textContent = "Проверь продолжительность."; return; }
         ownerStorySave.disabled = true; message.textContent = "Сохраняем…";
-        const payload = {title,description,genre,duration_minutes:duration,cover_url,status,updated_at:new Date().toISOString(),director_prompt:document.getElementById("owner-story-director-prompt")?.value.trim()||"",ai_mode:document.getElementById("owner-story-ai-mode")?.value||"scripted"};
+        const payload = {title,description,genre,duration_minutes:duration,cover_url,status,completion_status,updated_at:new Date().toISOString(),director_prompt:document.getElementById("owner-story-director-prompt")?.value.trim()||"",ai_mode:document.getElementById("owner-story-ai-mode")?.value||"scripted"};
         if(!id && currentRole==="author")payload.author_id=currentUser.id;
         const result = id
             ? await supabaseClient.from("stories").update(payload).eq("id",id).select("id").maybeSingle()
