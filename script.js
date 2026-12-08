@@ -3485,7 +3485,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 console.error("Ошибка отправки сообщения:", error);
                 alert("Не удалось отправить сообщение. Попробуй ещё раз.");
             } finally {
-                if (storySessionSend && currentChatRoomId === roomId) {
+                if (storySessionSend) {
                     chatMessageInput.disabled = false;
                     if (storySendButton) storySendButton.disabled = false;
                 }
