@@ -3047,7 +3047,10 @@ document.addEventListener("DOMContentLoaded", function () {
                         reply_to: replyTo
                     });
                 if (error) throw error;
-                if (chatMessageInput.value.trim() === body) chatMessageInput.value = "";
+                if (chatMessageInput.value.trim() === body) {
+                    chatMessageInput.value = "";
+                    updateChatRecordMode();
+                }
                 if (currentChatRoomId === roomId) {
                     if ((pendingChatReply?.id || null) === replyTo) clearChatReply();
                     loadChatMessages(roomId);
