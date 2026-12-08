@@ -4692,3 +4692,63 @@ table td,table th{border-color:rgba(239,133,183,.14)!important}
 .stories-list .story-card .story-card-favorite{right:12px!important;bottom:12px!important;z-index:5!important}
 .stories-list .story-card::after{z-index:1!important}
 .stories-list .story-card>img{z-index:0!important}
+
+
+/* MOBILE SCROLL PERFORMANCE — keep the berry glass look without expensive repainting */
+@media (max-width: 768px) {
+  /* A fixed background forces the browser to repaint it during every scroll step. */
+  body {
+    background-attachment: scroll !important;
+  }
+
+  /* Translucent gradients preserve the glass appearance; skip live backdrop blur
+     on the long, scrolling content surfaces on lower-powered phones. */
+  main *,
+  #story-page *,
+  #profile-page *,
+  .owner-panel-page *,
+  .actor-panel-page *,
+  .owner-users-page *,
+  .chats-page * {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  /* Keep only a light blur on the two fixed navigation surfaces. */
+  .topbar,
+  .bottom-nav,
+  .home-info-nav {
+    -webkit-backdrop-filter: blur(5px) !important;
+    backdrop-filter: blur(5px) !important;
+    box-shadow: 0 4px 14px rgba(0,0,0,.16) !important;
+  }
+
+  /* Replace the blurred image fade on the story cover with a simple gradient. */
+  .detail-hero::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      rgba(16,7,17,.22) 30%,
+      rgba(16,7,17,.78) 72%,
+      #100711 100%
+    ) !important;
+  }
+
+  /* Softer, cheaper shadows on repeated cards and panels. */
+  .stories-list .story-card,
+  .story-card,
+  .schedule-day,
+  .schedule-slot,
+  .profile-stat,
+  .profile-section,
+  .featured-card,
+  .owner-panel-card,
+  .chat-room-card,
+  .owner-user-card {
+    box-shadow: 0 5px 14px rgba(0,0,0,.14), inset 0 1px rgba(255,255,255,.035) !important;
+  }
+}
