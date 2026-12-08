@@ -3820,13 +3820,15 @@ document.addEventListener("DOMContentLoaded", function () {
             const slot = booking.schedule_slots;
             const details = document.createElement("small");
             if (slot?.start_at) {
-                const start = new Date(slot.start_at);
-                details.textContent = start.toLocaleString("ru-RU", { dateStyle:"long", timeStyle:"short" }) +
-                    (slot.end_at ? " — " + new Date(slot.end_at).toLocaleTimeString("ru-RU", {hour:"2-digit",minute:"2-digit"}) : "");
+                details.textContent = formatAppDateTime(slot.start_at, { dateStyle:"long", timeStyle:"short" }) +
+                    (slot.end_at ? " — " + formatAppDateTime(slot.end_at, {hour:"2-digit",minute:"2-digit"}) : "");
             } else {
                 details.textContent = "Дата и время уточняются";
             }
-            item.append(title, details);
+            const status=document.createElement("small");
+            status.className="profile-booking-status";
+            status.textContent=booking.status==="pending"?"Заявка ожидает подтверждения":"Запись подтверждена";
+            item.append(title, details, status);
             list.appendChild(item);
         });
     }
