@@ -32,6 +32,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 .maybeSingle();
             if (error) throw error;
             if (checkVersion !== maintenanceCheckVersion) return maintenanceOverlay.hidden === false;
+            // Повторно проверяем роль после ответа сервера: владелец мог авторизоваться, пока запрос выполнялся.
+            if (currentRole === "owner") {
+                maintenanceOverlay.hidden = true;
+                maintenanceFirstCheck = false;
+                return false;
+            }
             const active = data?.maintenance_mode === true;
             maintenanceOverlay.hidden = !active;
             maintenanceFirstCheck = false;
