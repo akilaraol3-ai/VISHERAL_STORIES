@@ -4124,7 +4124,13 @@ document.addEventListener("DOMContentLoaded", function () {
             chatsNavButton.hidden = !(currentUser && ["owner", "admin", "actor"].includes(currentRole));
         }
 
-        updateProfileDisplay(profile);
+        // Ошибка необязательной отрисовки профиля не должна прерывать вход
+        // и блокировать открытие главной страницы.
+        try {
+            updateProfileDisplay(profile);
+        } catch (displayError) {
+            console.warn("Не удалось обновить элементы профиля:", displayError);
+        }
         return profile;
     }
 
@@ -4837,26 +4843,40 @@ document.addEventListener("DOMContentLoaded", function () {
             // Сохраняем и отображаем профиль сразу после получения данных сервера,
             // не дожидаясь закрытия приветственного окна с выбором псевдонима.
             currentProfile = profile;
-            updateProfileDisplay(profile);
+            try {
+                updateProfileDisplay(profile);
+            } catch (displayError) {
+                console.warn("Ошибка отрисовки профиля при входе:", displayError);
+            }
 
-            // Убираем экран проверки авторизации ДО показа обязательного окна псевдонима.
-            // Иначе auth-overlay перекрывает pseudonym-overlay, и приветствие не видно при входе.
+            // Убираем экран проверки авторизации сразу после подтверждения аккаунта.
             hideAuth();
 
-            // Для нового пользователя и после выхода из игрового аккаунта сразу запрашиваем псевдоним.
-            profile = await ensurePseudonym(user, initData, profile);
-            earlyPseudonymPromptPromise = null;
-            try { localStorage.removeItem("vish_pending_pseudonym"); } catch (_) {}
-
-            // Обновляем имя в профиле после сохранения.
-            updateProfileDisplay(profile);
-
-            if (pendingProfileOpen) {
-                showProfile();
-            } else {
+            if (user.id === PLATFORM_OWNER_ID) {
+                // Владельцу не требуется игровая регистрация. Открываем главную
+                // немедленно, не позволяя вторичным окнам задержать доступ.
+                if (maintenanceOverlay) maintenanceOverlay.hidden = true;
                 showHome();
+                updateChatNavVisibility();
+                earlyPseudonymPromptPromise = null;
+                try { localStorage.removeItem("vish_pending_pseudonym"); } catch (_) {}
+            } else {
+                profile = await ensurePseudonym(user, initData, profile);
+                earlyPseudonymPromptPromise = null;
+                try { localStorage.removeItem("vish_pending_pseudonym"); } catch (_) {}
+                try {
+                    updateProfileDisplay(profile);
+                } catch (displayError) {
+                    console.warn("Ошибка обновления профиля после регистрации:", displayError);
+                }
+
+                if (pendingProfileOpen) {
+                    showProfile();
+                } else {
+                    showHome();
+                }
+                updateChatNavVisibility();
             }
-            updateChatNavVisibility();
 
         } catch (error) {
             console.error("Ошибка авторизации:", error);
