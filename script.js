@@ -766,6 +766,8 @@ document.addEventListener("DOMContentLoaded", function () {
                                 ? link.getAttribute("href") === "#catalog"
                                 : false;
             link.classList.toggle("active", active);
+            if (active) link.setAttribute("aria-current", "page");
+            else link.removeAttribute("aria-current");
         });
     }
 
@@ -1749,12 +1751,19 @@ document.addEventListener("DOMContentLoaded", function () {
         return allowed;
     }
 
-    async function updateChatNavVisibility() {
+    function updateChatNavVisibility() {
         const chatsNavButton = document.getElementById("chats-nav-button");
         if (!chatsNavButton) return;
 
-        // Обычные игроки не видят кнопку чатов.
-        chatsNavButton.hidden = !(currentUser && ["owner", "admin", "actor"].includes(currentRole));
+        // Основной владелец определяется по стабильному ID, а остальные
+        // сотрудники — по подтверждённой роли. Игрокам чаты не показываем.
+        const effectiveRole = currentUser?.id === PLATFORM_OWNER_ID
+            ? "owner"
+            : (["owner", "admin", "actor"].includes(currentRole)
+                ? currentRole
+                : (["admin", "actor"].includes(currentProfile?.role) ? currentProfile.role : "user"));
+        chatsNavButton.hidden = !(currentUser && ["owner", "admin", "actor"].includes(effectiveRole));
+        chatsNavButton.setAttribute("aria-hidden", chatsNavButton.hidden ? "true" : "false");
     }
 
     async function showChats() {
