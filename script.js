@@ -74,6 +74,29 @@ document.addEventListener("DOMContentLoaded", function () {
     let currentProfile = null;
     let currentRole = "user";
 
+    const favoriteStoryIds = new Set((() => {
+        try { return JSON.parse(localStorage.getItem("vish_favorite_stories") || "[]"); }
+        catch (_) { return []; }
+    })());
+    function saveFavoriteStories() {
+        try { localStorage.setItem("vish_favorite_stories", JSON.stringify([...favoriteStoryIds])); }
+        catch (error) { console.warn("Не удалось сохранить избранное на устройстве:", error); }
+    }
+    function updateFavoriteButton(button, isFavorite) {
+        if (!button) return;
+        button.classList.toggle("is-favorite", isFavorite);
+        button.textContent = isFavorite ? "♥" : "♡";
+        button.setAttribute("aria-pressed", isFavorite ? "true" : "false");
+        button.setAttribute("aria-label", isFavorite ? "Убрать из избранного" : "Добавить в избранное");
+    }
+    function formatStoryDuration(minutes) {
+        const value = Number(minutes);
+        if (!Number.isFinite(value) || value <= 0) return "Уточняется";
+        if (value < 60) return "≈ " + value + " мин";
+        const hours = value / 60;
+        return "≈ " + (Number.isInteger(hours) ? hours : hours.toFixed(1).replace(".", ",")) + " ч";
+    }
+
 
     async function loadPublishedStories() {
         const list = document.querySelector(".stories-list");
@@ -96,49 +119,57 @@ document.addEventListener("DOMContentLoaded", function () {
                 image.src = story.cover_url; image.alt = ""; image.loading = "lazy";
                 card.appendChild(image);
             }
-            const tag = document.createElement("span");
-            tag.className = "tag";
-            tag.textContent = genres.join(" · ") || "ИСТОРИЯ";
-            const completion = document.createElement("button");
-            completion.type = "button";
-            completion.className = "story-completion-label";
+            const genre = document.createElement("span");
+            genre.className = "story-card-genre";
+            genre.textContent = genres.join(" · ") || "ИСТОРИЯ";
             const isCompleted = story.completion_status === "completed";
-            completion.textContent = isCompleted ? "Завершена" : "Не завершена";
-            completion.setAttribute("aria-label", isCompleted
-                ? "Завершена. Все серии опубликованы. Приятного прохождения!"
-                : "Не завершена. Новые серии будут публиковаться по мере выхода.");
-            const hint = document.createElement("span");
-            hint.className = "story-completion-tooltip";
-            hint.setAttribute("role", "status");
-            hint.textContent = isCompleted
-                ? "Все серии этой истории опубликованы. Приятного прохождения!"
-                : "История ещё выходит. Новые серии будут публиковаться по мере готовности.";
-            hint.hidden = true;
-            completion.addEventListener("click", event => {
+            const completion = document.createElement("span");
+            completion.className = "story-card-completion" + (isCompleted ? " is-completed" : " is-progress");
+            completion.textContent = isCompleted ? "✓ Завершена" : "◷ Не завершена";
+            const title = document.createElement("h3");
+            title.textContent = story.title;
+            const favorite = document.createElement("button");
+            favorite.type = "button";
+            favorite.className = "story-card-favorite";
+            updateFavoriteButton(favorite, favoriteStoryIds.has(story.id));
+            favorite.addEventListener("click", event => {
                 event.stopPropagation();
-                hint.hidden = !hint.hidden;
-                completion.classList.toggle("is-hint-visible", !hint.hidden);
+                if (favoriteStoryIds.has(story.id)) favoriteStoryIds.delete(story.id);
+                else favoriteStoryIds.add(story.id);
+                saveFavoriteStories();
+                updateFavoriteButton(favorite, favoriteStoryIds.has(story.id));
+                if (currentStoryId === story.id) updateFavoriteButton(document.getElementById("detail-favorite-toggle"), favoriteStoryIds.has(story.id));
+                applyCatalogFilter();
             });
-            const title = document.createElement("h3"); title.textContent = story.title;
-            const description = document.createElement("p"); description.textContent = story.description || "Описание скоро появится.";
-            card.append(tag, completion, hint, title, description);
+            card.append(genre, completion, title, favorite);
             card.setAttribute("role", "button");
             card.setAttribute("tabindex", "0");
             card.setAttribute("aria-label", "Открыть историю: " + story.title);
             card.addEventListener("keydown", event => {
-                if (event.target === card && (event.key === "Enter" || event.key === " ")) {
-                    event.preventDefault();
-                    card.click();
-                }
+                if (event.target === card && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); card.click(); }
             });
             card.addEventListener("click", () => {
-                currentStoryId = story.id; currentStoryRecord = story;
+                currentStoryId = story.id;
+                currentStoryRecord = story;
                 document.getElementById("detail-title").textContent = story.title;
                 document.getElementById("detail-genre").textContent = genres.join(" · ") || "ИСТОРИЯ";
                 document.getElementById("detail-description").textContent = story.description || "Описание пока не добавлено.";
-                document.getElementById("detail-duration").textContent = story.duration_minutes ? story.duration_minutes + " минут" : "Уточняется";
-                const detailPrice=document.getElementById("detail-price");if(detailPrice)detailPrice.textContent=Number(story.price_amount||0)===0?"Бесплатно":new Intl.NumberFormat("ru-RU",{maximumFractionDigits:2}).format(Number(story.price_amount))+(story.price_currency?" "+story.price_currency:"");
-                document.getElementById("detail-rating").textContent = "Пока нет оценок";
+                document.getElementById("detail-duration").textContent = formatStoryDuration(story.duration_minutes);
+                const completed = story.completion_status === "completed";
+                document.getElementById("detail-completion").textContent = completed ? "Завершена" : "Не завершена";
+                document.getElementById("detail-completion-tooltip").textContent = completed
+                    ? "Все серии этой истории опубликованы. Приятного прохождения!"
+                    : "История ещё выходит. Новые серии будут публиковаться по мере готовности.";
+                const detailPrice = document.getElementById("detail-price");
+                if (detailPrice) detailPrice.textContent = Number(story.price_amount || 0) === 0
+                    ? "Бесплатно"
+                    : new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(Number(story.price_amount)) + (story.price_currency ? " " + story.price_currency : "");
+                const hero = document.getElementById("detail-hero");
+                if (hero) hero.style.backgroundImage = story.cover_url
+                    ? "linear-gradient(180deg,rgba(10,9,14,.08) 28%,rgba(16,14,22,.38) 60%,#100e12 100%),url('" + story.cover_url.replace(/'/g, "%27") + "')"
+                    : "linear-gradient(145deg,#29242e,#100e12)";
+                updateFavoriteButton(document.getElementById("detail-favorite-toggle"), favoriteStoryIds.has(story.id));
+                document.querySelectorAll(".detail-tooltip").forEach(item => item.hidden = true);
                 document.getElementById("story-episodes-list").hidden = false;
                 document.getElementById("episode-reader").hidden = true;
                 loadStoryEpisodes(story.id);
@@ -146,9 +177,10 @@ document.addEventListener("DOMContentLoaded", function () {
             });
             list.appendChild(card);
         });
+        applyCatalogFilter();
     }
 
-    function getWeekBoundsForTimeZone(timeZone) {
+        function getWeekBoundsForTimeZone(timeZone) {
         const now = new Date();
         const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
         const part = type => Number(parts.find(item => item.type === type)?.value);
@@ -4742,28 +4774,20 @@ document.addEventListener("DOMContentLoaded", function () {
     // 14. ФИЛЬТРАЦИЯ ЖАНРОВ
     // =====================================
 
-    const genreButtons = document.querySelectorAll(
-        ".genre-button[data-genre]"
-    );
-
-    const storyCards = document.querySelectorAll(".story-card");
-
-    genreButtons.forEach(function (button) {
+    let activeCatalogFilter = "all";
+    function applyCatalogFilter() {
+        document.querySelectorAll(".stories-list .story-card").forEach(card => {
+            const matches = activeCatalogFilter === "all"
+                || (activeCatalogFilter === "favorites" && favoriteStoryIds.has(card.dataset.dbStory))
+                || card.dataset.genre === activeCatalogFilter;
+            card.hidden = !matches;
+        });
+    }
+    document.querySelectorAll(".genre-button[data-genre]").forEach(button => {
         button.addEventListener("click", function () {
-            const genre = button.getAttribute("data-genre");
-
-            genreButtons.forEach(function (item) {
-                item.classList.remove("active");
-            });
-
-            button.classList.add("active");
-
-            document.querySelectorAll(".story-card").forEach(function (card) {
-                const cardGenre = card.getAttribute("data-genre");
-
-                card.style.display =
-                    genre === "all" || cardGenre === genre ? "" : "none";
-            });
+            activeCatalogFilter = button.dataset.genre || "all";
+            document.querySelectorAll(".genre-button[data-genre]").forEach(item => item.classList.toggle("active", item === button));
+            applyCatalogFilter();
         });
     });
 
@@ -4799,6 +4823,26 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("back-to-catalog");
 
     if (backToCatalog) backToCatalog.addEventListener("click", showCatalog);
+
+    const detailFavoriteToggle = document.getElementById("detail-favorite-toggle");
+    if (detailFavoriteToggle) detailFavoriteToggle.addEventListener("click", function () {
+        if (!currentStoryId) return;
+        if (favoriteStoryIds.has(currentStoryId)) favoriteStoryIds.delete(currentStoryId);
+        else favoriteStoryIds.add(currentStoryId);
+        saveFavoriteStories();
+        updateFavoriteButton(detailFavoriteToggle, favoriteStoryIds.has(currentStoryId));
+        updateFavoriteButton(document.querySelector('.story-card[data-db-story="' + currentStoryId + '"] .story-card-favorite'), favoriteStoryIds.has(currentStoryId));
+        applyCatalogFilter();
+    });
+    document.querySelectorAll(".detail-info-chip").forEach(button => {
+        button.addEventListener("click", function () {
+            const target = document.getElementById(button.dataset.tooltipTarget);
+            if (!target) return;
+            const wasHidden = target.hidden;
+            document.querySelectorAll(".detail-tooltip").forEach(item => item.hidden = true);
+            target.hidden = !wasHidden;
+        });
+    });
 
     const openProfileButton = document.getElementById("open-profile-button");
     if (openProfileButton) openProfileButton.addEventListener("click", showProfile);
