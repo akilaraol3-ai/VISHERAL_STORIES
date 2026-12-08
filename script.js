@@ -4720,6 +4720,18 @@ document.addEventListener("DOMContentLoaded", function () {
     // =====================================
 
     async function ensurePseudonym(user, initData, profile) {
+        // Владелец не проходит игровую регистрацию и не должен ждать выбора
+        // псевдонима: его профиль уже создан и подтверждён администратором.
+        if (user?.id === PLATFORM_OWNER_ID) {
+            if (earlyPseudonymPromptPromise) {
+                document.getElementById("pseudonym-overlay")?.remove();
+                earlyPseudonymPromptPromise = null;
+                resolveEarlyPseudonymUser?.(null);
+                resolveEarlyPseudonymUser = null;
+            }
+            return profile;
+        }
+
         const telegramUser = getTelegramUser(initData);
 
         if (!telegramUser) {
