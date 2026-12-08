@@ -204,17 +204,63 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    let selectedBookingSlotId = null;
+
     async function requestBookingForSlot(slotId) {
         if (!currentUser) { showAuth("Сначала войди в игровой аккаунт, чтобы записаться."); return; }
         if (!currentStoryId || !currentStoryRecord) {
-            alert("Сначала выбери опубликованную историю в каталоге.");
+            alert("Сначала выбери историю в каталоге, а затем нажми «Записаться на игру».");
             document.getElementById("catalog")?.scrollIntoView({behavior:"smooth"}); return;
         }
-        const { data, error } = await supabaseClient.rpc("request_booking", {p_story_id:currentStoryId,p_slot_id:slotId});
-        if (error) { alert(error.message || "Не удалось отправить заявку. Обнови расписание и попробуй снова."); return; }
-        alert("Заявка отправлена! Она появится в профиле и будет ожидать подтверждения команды.");
-        loadScheduleSlots(); loadMyBookings();
+        const slot = (window.vishScheduleSlotsCache || []).find(item => item.id === slotId);
+        if (!slot) { alert("Это время уже недоступно. Обнови расписание."); await loadScheduleSlots(); return; }
+        selectedBookingSlotId = slotId;
+        const details = document.getElementById("booking-confirm-details");
+        const overlay = document.getElementById("booking-confirm-overlay");
+        if (!details || !overlay) return;
+        details.textContent = "";
+        const rows = [
+            ["История", currentStoryRecord.title || "История"],
+            ["Дата", formatAppDateTime(slot.start_at,{weekday:"long",day:"numeric",month:"long",year:"numeric"})],
+            ["Время", formatAppDateTime(slot.start_at,{hour:"2-digit",minute:"2-digit"})],
+            ["Никнейм", currentProfile?.username || currentProfile?.pseudonym || "Игрок"]
+        ];
+        rows.forEach(([label,value]) => {
+            const row=document.createElement("div");
+            const name=document.createElement("span");name.textContent=label;
+            const content=document.createElement("strong");content.textContent=value;
+            row.append(name,content);details.appendChild(row);
+        });
+        overlay.hidden = false;
     }
+
+    async function submitBookingRequest() {
+        if (!selectedBookingSlotId || !currentStoryId || !currentUser) return;
+        const button=document.getElementById("booking-confirm-submit");
+        if(button){button.disabled=true;button.textContent="Отправляем…";}
+        try {
+            const { data, error } = await supabaseClient.rpc("request_booking", {p_story_id:currentStoryId,p_slot_id:selectedBookingSlotId});
+            if (error) throw error;
+            document.getElementById("booking-confirm-overlay").hidden=true;
+            selectedBookingSlotId=null;
+            const notify=await supabaseClient.functions.invoke("booking-notify",{body:{action:"request",booking_id:data}});
+            if(notify.error) console.warn("Заявка сохранена, но уведомление не отправлено:",notify.error);
+            alert("Спасибо, что выбрали нашу историю! Ваша заявка отправлена. Пожалуйста, дождитесь подтверждения.");
+            await Promise.all([loadScheduleSlots(),loadMyBookings()]);
+        } catch(error) {
+            alert(error.message || "Не удалось отправить заявку. Обнови расписание и попробуй снова.");
+            await loadScheduleSlots();
+        } finally {
+            if(button){button.disabled=false;button.textContent="Отправить заявку";}
+        }
+    }
+
+    const bookingConfirmCancel=document.getElementById("booking-confirm-cancel");
+    if(bookingConfirmCancel) bookingConfirmCancel.addEventListener("click",()=>{document.getElementById("booking-confirm-overlay").hidden=true;selectedBookingSlotId=null;});
+    const bookingConfirmOverlay=document.getElementById("booking-confirm-overlay");
+    if(bookingConfirmOverlay) bookingConfirmOverlay.addEventListener("click",event=>{if(event.target===bookingConfirmOverlay){bookingConfirmOverlay.hidden=true;selectedBookingSlotId=null;}});
+    const bookingConfirmSubmit=document.getElementById("booking-confirm-submit");
+    if(bookingConfirmSubmit) bookingConfirmSubmit.addEventListener("click",submitBookingRequest);
 
     // =====================================
     // ИНФОРМАЦИОННЫЕ РАЗДЕЛЫ ГЛАВНОЙ
@@ -1028,17 +1074,22 @@ document.addEventListener("DOMContentLoaded", function () {
         const list = document.getElementById("owner-bookings-list");
         if (!list) return;
         const {data,error} = await supabaseClient.from("bookings")
-            .select("id,status,created_at,stories(title),schedule_slots(start_at,end_at),session_actor_assignments(id,actor_id,character_name)")
+            .select("id,user_id,status,created_at,stories(title),schedule_slots(start_at,end_at),session_actor_assignments(id,actor_id,character_name)")
             .in("status",["pending","confirmed"]).order("created_at",{ascending:false}).limit(80);
         list.textContent = "";
         if (error) { list.textContent = "Не удалось загрузить заявки."; console.error(error); return; }
         if (!data?.length) { list.textContent = "Новых заявок пока нет."; return; }
+        const profileIds=[...new Set(data.map(booking=>booking.user_id).filter(Boolean))];
+        const profileResult=profileIds.length?await supabaseClient.from("profiles").select("id,username,pseudonym,avatar_url").in("id",profileIds):{data:[]};
+        const profileMap=new Map((profileResult.data||[]).map(profile=>[profile.id,profile]));
         data.forEach(booking=>{
             const item=document.createElement("article"); item.className="actor-data-item";
+            const player=profileMap.get(booking.user_id);
+            const playerName=player?.username||player?.pseudonym||"Игрок";
             const title=document.createElement("strong"); title.textContent=booking.stories?.title || "История";
             const detail=document.createElement("small");
             const slot=booking.schedule_slots;
-            detail.textContent=(slot?.start_at?new Date(slot.start_at).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short"}):"Дата уточняется")+" · "+(booking.status==="pending"?"Ожидает подтверждения":"Подтверждена");
+            detail.textContent=playerName+" · "+(slot?.start_at?new Date(slot.start_at).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short",timeZone:"Europe/Moscow"}):"Дата уточняется")+" · "+(booking.status==="pending"?"Ожидает подтверждения":"Подтверждена");
             item.append(title,detail);
             const assignment = Array.isArray(booking.session_actor_assignments) ? booking.session_actor_assignments[0] : null;
             if(currentRole==="owner" && ownerActorsCache.length){
@@ -1059,23 +1110,36 @@ document.addEventListener("DOMContentLoaded", function () {
             }
             if(booking.status==="pending"){
                 const confirm=document.createElement("button"); confirm.type="button"; confirm.textContent="Подтвердить";
-                confirm.addEventListener("click",()=>updateBookingStatus(booking.id,"confirmed"));
-                item.appendChild(confirm);
+                confirm.addEventListener("click",()=>updateBookingStatus(booking.id,"confirmed",true));
+                const reject=document.createElement("button"); reject.type="button"; reject.textContent="Отклонить";
+                reject.addEventListener("click",()=>updateBookingStatus(booking.id,"cancelled",true));
+                item.append(confirm,reject);
             } else {
                 const complete=document.createElement("button"); complete.type="button"; complete.textContent="Отметить завершённой";
                 complete.addEventListener("click",()=>updateBookingStatus(booking.id,"completed"));
-                item.appendChild(complete);
+                const cancel=document.createElement("button"); cancel.type="button"; cancel.textContent="Отменить запись";
+                cancel.addEventListener("click",()=>updateBookingStatus(booking.id,"cancelled",false));
+                item.append(complete,cancel);
             }
-            const cancel=document.createElement("button"); cancel.type="button"; cancel.textContent="Отменить";
-            cancel.addEventListener("click",()=>updateBookingStatus(booking.id,"cancelled"));
-            item.appendChild(cancel); list.appendChild(item);
+            list.appendChild(item);
         });
     }
 
-    async function updateBookingStatus(bookingId,status) {
-        const {error}=await supabaseClient.from("bookings").update({status}).eq("id",bookingId);
+    async function updateBookingStatus(bookingId,status,isPendingDecision=false) {
+        let error=null;
+        if(isPendingDecision) {
+            const result=await supabaseClient.rpc("review_booking_request",{p_booking_id:bookingId,p_decision:status});
+            error=result.error;
+        } else {
+            const result=await supabaseClient.from("bookings").update({status}).eq("id",bookingId);
+            error=result.error;
+        }
         if(error){alert(error.message || "Не удалось обновить запись.");return;}
-        await Promise.all([loadOwnerBookings(), currentRole === "owner" ? loadOwnerDashboardStats() : Promise.resolve()]);
+        if(isPendingDecision){
+            const notify=await supabaseClient.functions.invoke("booking-notify",{body:{action:"decision",booking_id:bookingId,decision:status}});
+            if(notify.error) console.warn("Решение сохранено, но уведомление игроку не отправлено:",notify.error);
+        }
+        await Promise.all([loadOwnerBookings(),loadOwnerSlots(),loadScheduleSlots(),currentRole==="owner"?loadOwnerDashboardStats():Promise.resolve()]);
     }
 
     const ownerSlotForm = document.getElementById("owner-slot-form");
