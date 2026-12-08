@@ -4640,3 +4640,55 @@ table td,table th{border-color:rgba(239,133,183,.14)!important}
   .welcome{padding-top:32px!important}
   .maintenance-card{padding:32px 22px!important}
 }
+
+
+/* FINAL FIX: exactly one status dot + catalog title anchored bottom-left */
+.schedule-legend span{
+  display:inline-flex!important;align-items:center!important;gap:7px!important;
+}
+.schedule-legend span::before,.schedule-legend span::after,
+.schedule-legend i::before,.schedule-legend i::after{
+  content:none!important;display:none!important;
+}
+.schedule-legend i.schedule-legend-free,
+.schedule-legend i.schedule-legend-busy{
+  display:inline-block!important;position:static!important;
+  width:9px!important;height:9px!important;min-width:9px!important;min-height:9px!important;
+  flex:0 0 9px!important;border-radius:50%!important;
+  margin:0!important;padding:0!important;outline:0!important;box-shadow:none!important;
+}
+.schedule-legend i.schedule-legend-free{background:#55bd83!important}
+.schedule-legend i.schedule-legend-busy{background:#aeb4be!important}
+
+/* A booking chip gets one pseudo-element dot only; never a second decoration */
+.schedule-slot-pill::after,.owner-calendar-slot::after{content:none!important;display:none!important}
+.schedule-slot-pill::before,.owner-calendar-slot::before{
+  content:""!important;display:inline-block!important;position:static!important;
+  width:7px!important;height:7px!important;min-width:7px!important;min-height:7px!important;
+  flex:0 0 7px!important;border-radius:50%!important;margin:0!important;padding:0!important;
+  box-shadow:none!important;outline:0!important;
+}
+.schedule-slot-pill.is-free::before,.owner-calendar-slot.is-free::before{background:#55bd83!important}
+.schedule-slot-pill.is-busy::before,.owner-calendar-slot.is-busy::before{background:#aeb4be!important}
+
+/* Catalog card title: always pinned to the lower-left corner */
+.stories-list .story-card{
+  position:relative!important;display:block!important;
+  min-height:188px!important;padding:0!important;overflow:hidden!important;
+}
+.stories-list .story-card h3{
+  position:absolute!important;left:16px!important;right:56px!important;
+  bottom:16px!important;top:auto!important;inset-inline-start:16px!important;
+  width:auto!important;max-width:none!important;margin:0!important;padding:0!important;
+  display:block!important;text-align:left!important;align-self:auto!important;
+  transform:none!important;z-index:3!important;
+}
+.stories-list .story-card .story-card-genre,
+.stories-list .story-card .story-card-completion{
+  top:13px!important;bottom:auto!important;z-index:4!important;
+}
+.stories-list .story-card .story-card-genre{left:13px!important;right:auto!important}
+.stories-list .story-card .story-card-completion{right:13px!important;left:auto!important}
+.stories-list .story-card .story-card-favorite{right:12px!important;bottom:12px!important;z-index:5!important}
+.stories-list .story-card::after{z-index:1!important}
+.stories-list .story-card>img{z-index:0!important}
