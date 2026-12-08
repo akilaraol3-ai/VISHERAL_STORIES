@@ -1024,26 +1024,17 @@ document.addEventListener("DOMContentLoaded", function () {
     });
     function personalizeEpisodeText(rawText) {
         const nickname = String(currentProfile?.username || currentProfile?.pseudonym || "игрок").trim() || "игрок";
+        const replaceName = (value, word) => value.replace(
+            new RegExp("(^|[^\\p{L}])" + word + "(?=$|[^\\p{L}])", "giu"),
+            (_, prefix) => prefix + nickname
+        );
         return String(rawText || "").split("\n").map(line => {
-            if (/^\s*Автор\s*:/i.test(line)) {
-                return line
-                    .replace(/\bМии\b/gi, "тебя")
-                    .replace(/\bМию\b/gi, "тебя")
-                    .replace(/\bМией\b/gi, "тобой")
-                    .replace(/\bМия\b/gi, "ты")
-                    .replace(/\bХелен\s*\(гг\)/gi, "ты");
-            }
-            if (/^\s*(Мия|Хелен)\s*\(гг\)\s*:/i.test(line)) {
-                return line.replace(/^\s*(Мия|Хелен)\s*\(гг\)\s*:/i, "Ты:");
-            }
-            return line
-                .replace(/\bМия\s*\(гг\)/gi, "ты")
-                .replace(/\bХелен\s*\(гг\)/gi, "ты")
-                .replace(/\bМия\b/gi, nickname)
-                .replace(/\bМии\b/gi, nickname)
-                .replace(/\bМию\b/gi, nickname)
-                .replace(/\bМией\b/gi, nickname);
-        }).join("\n");
+            if (/^\\s*Автор\\s*:/i.test(line)) return line;
+            if (/^\\s*(Мия|Хелен)\\s*\\(гг\\)/i.test(line)) return "";
+            let result = line;
+            for (const word of ["Мией","Мию","Мии","Мие","Мия","Хелен"]) result = replaceName(result, word);
+            return result;
+        }).filter(Boolean).join("\n");
     }
 
     async function loadStoryEpisodes(storyId) {
@@ -1065,12 +1056,11 @@ document.addEventListener("DOMContentLoaded", function () {
             const button = document.createElement("button");
             button.type = "button"; button.className = "story-episode-button";
             const number = document.createElement("strong"); number.textContent = "Серия " + episode.episode_number;
-            const title = document.createElement("span"); title.textContent = episode.title;
             const summary = document.createElement("small"); summary.textContent = episode.summary || "Открыть серию";
-            button.append(number,title,summary);
+            button.append(number,summary);
             button.addEventListener("click", () => {
                 document.getElementById("episode-reader-number").textContent = "СЕРИЯ " + episode.episode_number;
-                document.getElementById("episode-reader-title").textContent = episode.title;
+                document.getElementById("episode-reader-title").textContent = "";
                 document.getElementById("episode-reader-summary").textContent = episode.summary || "";
                 document.getElementById("episode-reader-content").textContent = personalizeEpisodeText(episode.content || "");
                 list.hidden = true; reader.hidden = false;
