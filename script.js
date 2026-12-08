@@ -2972,7 +2972,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!currentChatRoom) return;
             const modal = document.getElementById("chat-group-info-modal");
             const ownerSessionView = currentChatRoom?.room_type === "session" && currentRole === "owner";
-            const canManage = canEditStaffGroupProfile();
+            const canManage = currentChatRoom?.is_archived !== true && canEditStaffGroupProfile();
             const canSeeMembers = ownerSessionView ? false : canSeeChatMembers();
             const editPanel = document.getElementById("chat-group-edit-panel");
             const renameInput = document.getElementById("chat-room-rename-input");
