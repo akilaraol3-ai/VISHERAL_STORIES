@@ -107,21 +107,21 @@ document.addEventListener("DOMContentLoaded", function () {
             completion.setAttribute("aria-label", isCompleted
                 ? "Завершена. Все серии опубликованы. Приятного прохождения!"
                 : "Не завершена. Новые серии будут публиковаться по мере выхода.");
+            const hint = document.createElement("span");
+            hint.className = "story-completion-tooltip";
+            hint.setAttribute("role", "status");
+            hint.textContent = isCompleted
+                ? "Все серии этой истории опубликованы. Приятного прохождения!"
+                : "История ещё выходит. Новые серии будут публиковаться по мере готовности.";
+            hint.hidden = true;
             completion.addEventListener("click", event => {
                 event.stopPropagation();
-                const hint = isCompleted
-                    ? "Все серии этой истории опубликованы. Приятного прохождения!"
-                    : "История ещё выходит. Новые серии будут публиковаться по мере готовности.";
-                if (typeof window.showToast === "function") window.showToast(hint);
-                else {
-                    completion.title = hint;
-                    completion.classList.add("is-hint-visible");
-                    window.setTimeout(() => completion.classList.remove("is-hint-visible"), 2600);
-                }
+                hint.hidden = !hint.hidden;
+                completion.classList.toggle("is-hint-visible", !hint.hidden);
             });
             const title = document.createElement("h3"); title.textContent = story.title;
             const description = document.createElement("p"); description.textContent = story.description || "Описание скоро появится.";
-            card.append(tag, completion, title, description);
+            card.append(tag, completion, hint, title, description);
             card.setAttribute("role", "button");
             card.setAttribute("tabindex", "0");
             card.setAttribute("aria-label", "Открыть историю: " + story.title);
