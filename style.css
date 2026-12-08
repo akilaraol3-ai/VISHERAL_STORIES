@@ -3932,3 +3932,11 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 .chat-record-button.is-video-mode:not(.is-send-mode) .chat-composer-video{display:block!important}
 .chat-record-button.is-video-mode:not(.is-send-mode) .chat-composer-mic{display:none!important}
 .chat-record-button.is-send-mode .chat-composer-video{display:none!important}
+
+/* Story builder: visual grouping for authoring tools */
+.story-builder-section{margin-top:22px;padding:18px;border:1px solid rgba(145,160,185,.18);border-radius:18px;background:rgba(110,125,155,.055)}
+.story-builder-section h3{margin:0 0 14px;font-size:17px;letter-spacing:.01em}
+.story-builder-section input:not([type="checkbox"]),.story-builder-section textarea,.story-builder-section select{width:100%;margin:5px 0 12px;box-sizing:border-box}
+.story-builder-section label{display:block;margin:8px 0;color:var(--text-secondary,#9ba6b7);font-size:12px}
+.story-builder-section label input[type="checkbox"]{margin-right:8px}
+.story-builder-section .owner-maintenance-button{width:100%;margin-top:8px}
