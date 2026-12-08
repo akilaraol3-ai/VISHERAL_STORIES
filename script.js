@@ -15,13 +15,14 @@ document.addEventListener("DOMContentLoaded", function () {
     // Автоматический экран профилактики: состояние переключается GitHub Actions.
     const maintenanceOverlay = document.getElementById("maintenance-overlay");
     let maintenanceFirstCheck = true;
+    let maintenanceCheckVersion = 0;
     async function refreshMaintenanceMode() {
-        if (!maintenanceOverlay) return;
-        // Проверяем статус сразу при открытии приложения, не ожидая входа.
-        // Если работы активны, экран уже виден поверх приветствия и авторизации.
+        if (!maintenanceOverlay) return false;
+        const checkVersion = ++maintenanceCheckVersion;
         if (currentRole === "owner") {
             maintenanceOverlay.hidden = true;
-            return;
+            maintenanceFirstCheck = false;
+            return false;
         }
         try {
             const { data, error } = await supabaseClient
@@ -30,15 +31,19 @@ document.addEventListener("DOMContentLoaded", function () {
                 .eq("id", 1)
                 .maybeSingle();
             if (error) throw error;
-            // Владелец может проверять приложение даже во время профилактики.
-            maintenanceOverlay.hidden = currentRole === "owner" || data?.maintenance_mode !== true;
+            if (checkVersion !== maintenanceCheckVersion) return maintenanceOverlay.hidden === false;
+            const active = data?.maintenance_mode === true;
+            maintenanceOverlay.hidden = !active;
             maintenanceFirstCheck = false;
+            return active;
         } catch (error) {
+            if (checkVersion !== maintenanceCheckVersion) return maintenanceOverlay.hidden === false;
             console.warn("Не удалось проверить режим профилактики:", error);
             if (maintenanceFirstCheck) {
                 maintenanceOverlay.hidden = true;
                 maintenanceFirstCheck = false;
             }
+            return false;
         }
     }
     // =====================================
@@ -3989,6 +3994,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
         } finally {
             telegramAuthInProgress = false;
+            // Не убираем стартовый экран, пока сервер не подтвердит режим профилактики.
+            // Это исключает кратковременный показ главной страницы обычному игроку.
+            await refreshMaintenanceMode();
             const roleOverlay = document.getElementById("role-check-overlay");
             if (roleOverlay) roleOverlay.style.display = "none";
         }
