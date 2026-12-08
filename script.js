@@ -1699,6 +1699,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!renderChatMediaMessage(item.body,bubble)) {
                 const body = document.createElement("p"); body.textContent = item.body; bubble.appendChild(body);
             }
+            const footer = document.createElement("div"); footer.className = "chat-message-footer";
             const messageReactions = reactions.filter(reaction => reaction.message_id === item.id);
             if (messageReactions.length) {
                 const bar = document.createElement("div"); bar.className = "chat-message-reactions";
@@ -1721,12 +1722,13 @@ document.addEventListener("DOMContentLoaded", function () {
                     });
                     bar.appendChild(chip);
                 });
-                bubble.appendChild(bar);
+                footer.appendChild(bar);
             }
             const time = document.createElement("time"); time.className = "chat-message-time";
             time.textContent = new Date(item.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
             if (item.edited_at && !item.deleted_at) time.textContent += " · изменено";
-            bubble.appendChild(time);
+            footer.appendChild(time);
+            bubble.appendChild(footer);
             wrapper.dataset.messageId = item.id;
             if (!item.deleted_at) {
                 let touchStartX = null, touchStartY = null, swipeHandled = false;
@@ -1854,6 +1856,29 @@ document.addEventListener("DOMContentLoaded", function () {
             chatMediaUrlCache.delete(path);
             console.warn("Не удалось открыть фото чата:", error.message);
             return null;
+        }
+    }
+
+    async function preloadChatRoomAvatars() {
+        try {
+            const { data: rooms, error } = await supabaseClient
+                .from("chat_rooms")
+                .select("avatar_path")
+                .eq("is_archived", false);
+            if (error) throw error;
+            const paths = [...new Set((rooms || []).map(room => room.avatar_path).filter(Boolean))];
+            await Promise.all(paths.map(async path => {
+                const url = await getChatMediaUrl(path);
+                if (!url) return;
+                try {
+                    const image = new Image();
+                    image.src = url;
+                    if (image.decode) await image.decode();
+                    else await new Promise(resolve => { image.onload = resolve; image.onerror = resolve; });
+                } catch (_) {}
+            }));
+        } catch (error) {
+            console.warn("Не удалось заранее подготовить аватары чатов:", error);
         }
     }
 
@@ -2907,7 +2932,7 @@ document.addEventListener("DOMContentLoaded", function () {
             showChatRecordModeHint();
         });
         chatRecordButton.addEventListener("pointerdown",function(event) {
-            if (chatMessageInput?.value.trim()) return;
+            if (chatMessageInput?.value.trim()) { event.preventDefault(); return; }
             if (event.button !== undefined && event.button !== 0) return;
             event.preventDefault();
             chatHoldPointerId = event.pointerId;
@@ -3996,7 +4021,8 @@ document.addEventListener("DOMContentLoaded", function () {
             telegramAuthInProgress = false;
             // Не убираем стартовый экран, пока сервер не подтвердит режим профилактики.
             // Это исключает кратковременный показ главной страницы обычному игроку.
-            await refreshMaintenanceMode();
+            const maintenanceActive = await refreshMaintenanceMode();
+            if (!maintenanceActive && currentUser) await preloadChatRoomAvatars();
             const roleOverlay = document.getElementById("role-check-overlay");
             if (roleOverlay) roleOverlay.style.display = "none";
         }
