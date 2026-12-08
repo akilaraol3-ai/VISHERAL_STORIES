@@ -523,7 +523,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function openOwnerSection(sectionId) {
-        if (!currentUser || !["owner", "admin"].includes(currentRole)) return;
+        if (!currentUser || !["owner", "admin", "author"].includes(currentRole)) return;
         const panel = document.getElementById("owner-panel-page");
         const menu = document.getElementById("owner-section-menu");
         const section = document.getElementById(sectionId);
@@ -747,7 +747,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (ownerEpisodeSelect) ownerEpisodeSelect.addEventListener("change", fillOwnerEpisodeEditor);
     const ownerEpisodeSave = document.getElementById("owner-episode-save");
     if (ownerEpisodeSave) ownerEpisodeSave.addEventListener("click", async function() {
-        if (!currentUser || !["owner","admin"].includes(currentRole)) return;
+        if (!currentUser || !["owner","admin","author"].includes(currentRole)) return;
         const storyId = ownerStorySelect?.value;
         const id = ownerEpisodeSelect?.value || null;
         const number = Number(document.getElementById("owner-episode-number").value);
