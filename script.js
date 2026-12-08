@@ -513,6 +513,16 @@ document.addEventListener("DOMContentLoaded", function () {
         const profileLink = event.target.closest('.bottom-nav a[href="#profile"]');
         const chatsLink = event.target.closest("#chats-nav-button");
         const catalogLink = event.target.closest('.bottom-nav a[href="#catalog"]');
+        const homeLink = event.target.closest('.bottom-nav a[href="#"]');
+
+        // Главная обрабатывается на capture-фазе, чтобы другие обработчики
+        // и inline-навигация не могли перехватить нажатие.
+        if (homeLink) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            showHome();
+            return;
+        }
 
         if (catalogLink) {
             event.preventDefault();
