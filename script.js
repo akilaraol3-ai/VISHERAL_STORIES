@@ -617,6 +617,21 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         const storyTitle=data.stories?.title || "Твоя история";
         const start=data.schedule_slots?.start_at;
+        const coverUrl=data.stories?.cover_url;
+        if(coverUrl) {
+            const cover=document.createElement("img");
+            cover.className="home-booking-cover";
+            cover.src=coverUrl;
+            cover.alt="";
+            cover.loading="lazy";
+            content.appendChild(cover);
+        } else {
+            const storyMark=document.createElement("span");
+            storyMark.className="home-booking-mark";
+            storyMark.textContent="✦";
+            storyMark.setAttribute("aria-hidden","true");
+            content.appendChild(storyMark);
+        }
         if(data.status==="pending") {
             tag.textContent="ЗАЯВКА ОТПРАВЛЕНА";
             title.textContent=storyTitle;
