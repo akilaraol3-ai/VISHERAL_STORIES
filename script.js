@@ -240,7 +240,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!currentUser) { showAuth("Сначала войди в игровой аккаунт, чтобы записаться."); return; }
         if (!currentStoryId || !currentStoryRecord) {
             showCatalog();
-            alert("Сначала выбери историю, а затем нажми «Записаться на игру».");
+            alert("Сначала открой историю, а затем нажми «Записаться на историю».");
             return;
         }
         const slot = (window.vishScheduleSlotsCache || []).find(item => item.id === slotId);
