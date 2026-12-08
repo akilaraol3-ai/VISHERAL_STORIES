@@ -12,6 +12,14 @@ function check(name, assertion) {
 }
 
 // Source-level contracts complement, but do not replace, browser/device tests.
+
+check("Extracted utility module is loaded before the application", () => {
+  assert.match(html, /app-utils\\.js\\?v=[^"']+["'][^>]*defer/);
+  assert.ok(html.indexOf("app-utils.js") < html.indexOf("script.js"), "Utility script must load before the application script");
+  assert.match(js, /const \\{ formatStoryDuration, escapeChatHtml \\} = window\\.VishUtils/);
+  assert.doesNotMatch(js, /function (?:formatStoryDuration|escapeChatHtml)\\s*\\(/);
+});
+
 check("Core application screens are present", () => {
   for (const id of [
     "home-page", "story-page", "profile-page", "owner-panel-page",
