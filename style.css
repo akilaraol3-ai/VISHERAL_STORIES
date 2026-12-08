@@ -4912,3 +4912,225 @@ input::placeholder,textarea::placeholder{color:#a98287!important}
 @media(max-width:768px){
  .floating-back-to-catalog{bottom:calc(78px + env(safe-area-inset-bottom))!important}
 }
+
+
+/* =========================================================
+   VISHERAL STORIES — LUXURY CHERRY EDITION
+   Visual-only refresh: preserves existing page structure/logic.
+   ========================================================= */
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap');
+
+:root {
+  --background:#0d0508;
+  --surface:rgba(28,8,14,.88);
+  --surface-light:rgba(54,13,25,.82);
+  --primary:#e5a0aa;
+  --primary-hover:#f2bac1;
+  --text:#fff4f1;
+  --muted:#c5a7a6;
+  --border:rgba(220,112,130,.22);
+  --accent:#b72b49;
+  --luxury-rose:#e8a1ad;
+  --luxury-wine:#71182c;
+}
+html,body {
+  background-color:var(--background)!important;
+  color:var(--text)!important;
+}
+body {
+  font-family:'Manrope',sans-serif!important;
+  background:
+    radial-gradient(ellipse at 50% -12%,rgba(111,18,43,.24),transparent 48%),
+    linear-gradient(160deg,#100509 0%,#18070d 48%,#0b0407 100%)!important;
+  background-attachment:scroll!important;
+}
+h1,h2,h3,.section-heading h2,.profile-page-heading h1,
+.chat-page-heading h1,.owner-panel-heading h1,.detail-title,
+#detail-title,.featured-content h2,.info-page-card h2 {
+  font-family:'Cormorant Garamond',Georgia,serif!important;
+  font-weight:600!important;
+  letter-spacing:.01em!important;
+}
+.topbar {
+  background:rgba(13,5,8,.94)!important;
+  border-bottom:1px solid rgba(224,126,143,.2)!important;
+  box-shadow:0 8px 28px rgba(0,0,0,.22)!important;
+}
+.brand {font-family:'Cormorant Garamond',Georgia,serif!important;font-size:20px!important;letter-spacing:2.4px!important}
+.brand-mark {
+  border:1px solid rgba(229,160,170,.42)!important;
+  border-radius:50%!important;
+  background:linear-gradient(145deg,rgba(117,24,45,.55),rgba(29,7,14,.8))!important;
+  color:#f0b4bb!important;
+}
+.profile-button {
+  border:1px solid rgba(229,160,170,.32)!important;
+  border-radius:999px!important;
+  background:rgba(62,14,27,.62)!important;
+  color:#fff0ed!important;
+}
+.home-info-nav {
+  background:rgba(18,6,11,.92)!important;
+  border-bottom:1px solid rgba(220,112,130,.16)!important;
+}
+.home-info-grid a,.home-info-grid button,.home-info-link {
+  color:#e7c4c4!important;
+  font-size:11px!important;
+  letter-spacing:.015em!important;
+}
+.eyebrow,.section-label {
+  color:#d58a98!important;
+  font-family:'Manrope',sans-serif!important;
+  letter-spacing:1.7px!important;
+  font-size:9px!important;
+}
+.welcome h1 {
+  font-family:'Cormorant Garamond',Georgia,serif!important;
+  font-size:clamp(39px,9vw,54px)!important;
+  font-weight:500!important;
+  line-height:.98!important;
+  letter-spacing:-.4px!important;
+}
+.welcome h1 span {color:#e9a2ad!important;text-shadow:0 2px 24px rgba(179,42,69,.18)!important}
+.welcome-text {color:#c7aaaa!important;line-height:1.75!important}
+.featured-card {
+  min-height:218px!important;
+  border:1px solid rgba(232,151,164,.35)!important;
+  border-radius:22px!important;
+  background:
+    linear-gradient(90deg,rgba(20,5,10,.97) 0%,rgba(42,8,18,.91) 55%,rgba(62,12,27,.68) 100%),
+    radial-gradient(ellipse at 90% 45%,rgba(165,35,63,.22),transparent 50%)!important;
+  box-shadow:0 18px 42px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.09)!important;
+}
+.featured-content h2 {font-size:30px!important;line-height:1.03!important;color:#fff0ed!important}
+.featured-content p {color:#d0b2b1!important}
+.tag {
+  border:1px solid rgba(226,145,158,.3)!important;
+  border-radius:999px!important;
+  background:rgba(91,20,37,.45)!important;
+  color:#f0b6bd!important;
+}
+.main-button,.detail-booking-button,.booking-confirm-submit,.owner-maintenance-button {
+  border:1px solid rgba(255,205,207,.34)!important;
+  border-radius:999px!important;
+  background:linear-gradient(110deg,#9b263f 0%,#6c172d 58%,#42101f 100%)!important;
+  color:#fff4f1!important;
+  font-family:'Manrope',sans-serif!important;
+  font-weight:600!important;
+  letter-spacing:.015em!important;
+  box-shadow:0 7px 24px rgba(85,12,30,.3),inset 0 1px rgba(255,255,255,.17)!important;
+}
+.main-button:active {transform:scale(.985)!important}
+.section-heading h2 {font-size:27px!important;font-weight:600!important}
+.section-heading>span {color:#bd9298!important;letter-spacing:1.4px!important}
+.schedule-legend {color:#c7aaaa!important}
+.schedule-day {
+  border:1px solid rgba(219,131,145,.17)!important;
+  border-radius:13px!important;
+  background:linear-gradient(110deg,rgba(46,11,21,.76),rgba(20,7,12,.9))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.035)!important;
+}
+.schedule-day>span {color:#f0d9d6!important}
+.schedule-slot,.schedule-slot-pill {
+  border:1px solid rgba(221,128,145,.24)!important;
+  border-radius:999px!important;
+  background:rgba(99,24,43,.42)!important;
+  color:#f2c2c5!important;
+}
+.schedule-slot-pill.is-busy {
+  background:rgba(120,110,116,.12)!important;
+  border-color:rgba(185,170,177,.18)!important;
+  color:#b9aeb1!important;
+}
+.genre-filters {scrollbar-width:none!important}
+.genre-button,.genre-filter {
+  border:1px solid rgba(225,143,156,.22)!important;
+  border-radius:999px!important;
+  background:rgba(37,9,17,.82)!important;
+  color:#d8babc!important;
+}
+.genre-button.active,.genre-filter.active {
+  border-color:rgba(244,176,184,.48)!important;
+  background:linear-gradient(110deg,rgba(133,31,52,.9),rgba(77,17,34,.95))!important;
+  color:#fff2ef!important;
+  box-shadow:0 0 16px rgba(158,38,63,.16)!important;
+}
+.stories-list .story-card,.story-card {
+  border:1px solid rgba(221,124,141,.24)!important;
+  border-radius:18px!important;
+  background:linear-gradient(145deg,rgba(55,13,25,.92),rgba(17,6,11,.98))!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.055)!important;
+}
+.stories-list .story-card h3 {font-family:'Cormorant Garamond',Georgia,serif!important;font-size:22px!important;font-weight:600!important}
+.stories-list .story-card p {color:#c6a7a9!important}
+.story-card-genre,.story-card-completion,.detail-info-chip {
+  border:1px solid rgba(230,155,166,.26)!important;
+  border-radius:999px!important;
+  background:rgba(35,8,16,.78)!important;
+  color:#f3d7d6!important;
+}
+.story-card-completion.is-progress,.detail-info-chip.is-progress {
+  background:rgba(147,27,49,.34)!important;border-color:rgba(238,103,127,.42)!important;color:#ffdce1!important;
+}
+.story-card-completion.is-completed,.detail-info-chip.is-completed {
+  background:rgba(34,104,69,.28)!important;border-color:rgba(111,208,151,.34)!important;color:#dcffe9!important;
+}
+.detail-hero {border:1px solid rgba(227,139,153,.2)!important;border-radius:22px!important;overflow:hidden!important}
+.detail-hero::before {
+  background:linear-gradient(180deg,rgba(10,3,7,.08) 0%,rgba(10,3,7,.08) 35%,rgba(13,4,8,.78) 78%,#0d0508 100%)!important;
+}
+.detail-meta-item,.detail-info-chip {font-family:'Manrope',sans-serif!important}
+#detail-title {font-size:clamp(36px,9vw,48px)!important;line-height:1!important}
+.detail-description {color:#e6ceca!important;line-height:1.8!important}
+.detail-price-row {border-color:rgba(220,112,130,.2)!important}
+.detail-tooltip,.story-completion-tooltip {
+  border:1px solid rgba(225,137,152,.28)!important;
+  border-radius:14px!important;
+  background:rgba(25,6,12,.97)!important;
+  color:#f4dfdc!important;
+  box-shadow:0 14px 38px rgba(0,0,0,.38)!important;
+}
+.profile-identity-card,.profile-timezone-card,.profile-completed-card,.profile-completed-list {
+  border:1px solid rgba(222,132,148,.22)!important;
+  border-radius:18px!important;
+  background:linear-gradient(145deg,rgba(55,13,25,.82),rgba(19,6,11,.94))!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.05)!important;
+}
+.profile-avatar {border:1px solid rgba(236,160,171,.48)!important;background:linear-gradient(145deg,#702039,#230914)!important;color:#f5c4ca!important}
+.profile-nickname-display,.profile-role-badge {color:#f3d7d4!important}
+.profile-completed-copy strong {font-family:'Cormorant Garamond',Georgia,serif!important;font-size:23px!important}
+.profile-completed-copy small {color:#c5a6a7!important}
+.profile-logout-button {
+  border:1px solid rgba(220,112,130,.22)!important;border-radius:999px!important;
+  background:rgba(39,8,17,.78)!important;color:#e7c3c3!important;
+}
+.bottom-nav {
+  background:rgba(16,5,10,.96)!important;
+  border-top:1px solid rgba(221,123,141,.24)!important;
+  box-shadow:0 -8px 28px rgba(0,0,0,.3)!important;
+}
+.bottom-nav a {color:#a98a90!important;font-weight:500!important}
+.bottom-nav a.active {color:#f0a3b0!important;text-shadow:0 0 15px rgba(225,104,131,.25)!important}
+input,textarea,select,.form-control {
+  border:1px solid rgba(220,125,143,.24)!important;
+  border-radius:13px!important;
+  background:rgba(25,6,12,.9)!important;
+  color:#fff0ed!important;
+}
+input:focus,textarea:focus,select:focus {
+  outline:none!important;border-color:rgba(235,159,172,.58)!important;
+  box-shadow:0 0 0 3px rgba(175,48,72,.12)!important;
+}
+.app-dialog,.booking-confirm-card,.info-page-card,.maintenance-card {
+  border:1px solid rgba(229,145,159,.28)!important;
+  border-radius:23px!important;
+  background:linear-gradient(145deg,rgba(67,16,31,.96),rgba(18,5,11,.98))!important;
+  box-shadow:0 24px 70px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.08)!important;
+}
+.info-page-card h2 {font-size:32px!important}
+@media(max-width:768px) {
+  .topbar,.bottom-nav,.home-info-nav {backdrop-filter:blur(7px)!important;-webkit-backdrop-filter:blur(7px)!important}
+  .featured-card {min-height:205px!important}
+  .welcome {padding-top:28px!important}
+  .stories-list .story-card {box-shadow:0 7px 18px rgba(0,0,0,.2)!important}
+}
