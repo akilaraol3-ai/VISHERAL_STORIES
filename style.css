@@ -3943,3 +3943,18 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 
 .story-character-message .chat-message-bubble{background:linear-gradient(145deg,rgba(100,125,155,.20),rgba(75,90,120,.12));border:1px solid rgba(145,165,195,.18)}
 .story-character-message .chat-message-sender{color:var(--accent,#9ab8e8)}
+
+
+.profile-timezone-card{margin:14px 0 18px;padding:16px;border:1px solid rgba(215,203,220,.14);border-radius:16px;background:rgba(255,255,255,.025)}
+.profile-timezone-card label{display:block;margin-bottom:9px;color:#a39ba9;font-size:11px;letter-spacing:1.2px;font-weight:700}
+.profile-timezone-card select{width:100%;min-height:46px;padding:0 12px;border:1px solid rgba(215,203,220,.2);border-radius:11px;background:#1b1820;color:#f5f2f7}
+.profile-timezone-card small{display:block;margin-top:8px;color:#928a98;font-size:11px;line-height:1.5}
+.booking-confirm-overlay{position:fixed;inset:0;z-index:100050;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,7,10,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.booking-confirm-overlay[hidden]{display:none}
+.booking-confirm-card{position:relative;width:100%;max-width:420px;padding:26px 22px;border:1px solid rgba(215,203,220,.2);border-radius:22px;background:#1b1820;color:#f5f2f7;box-shadow:0 20px 70px rgba(0,0,0,.45)}
+.booking-confirm-card h2{margin:0 0 18px;font-family:Georgia,serif;font-size:25px;font-weight:500}
+.booking-confirm-close{position:absolute;top:12px;right:14px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.06);color:#f5f2f7;font-size:24px}
+.booking-confirm-details{display:grid;gap:11px;padding:16px;border-radius:14px;background:rgba(255,255,255,.045)}
+.booking-confirm-details div{display:flex;justify-content:space-between;gap:14px;font-size:13px}
+.booking-confirm-details span{color:#a39ba9}
+.booking-confirm-note{margin:15px 0;color:#a39ba9;font-size:12px;line-height:1.55}
