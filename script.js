@@ -1165,6 +1165,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const accessButton = document.getElementById("owner-user-access-toggle");
         const assignAdminButton = document.getElementById("owner-user-assign-admin");
         const assignActorButton = document.getElementById("owner-user-assign-actor");
+        const assignAuthorButton = document.getElementById("owner-user-assign-author");
         if (!modal || !avatar || !name || !role || !details || !telegramLink || !telegramNote) return;
         modal.dataset.userId = user.id;
 
@@ -1241,7 +1242,23 @@ document.addEventListener("DOMContentLoaded", function () {
         const canAssignRoles = currentRole === "owner" && user.effective_role !== "owner" && !user.is_blocked;
         if (assignAdminButton) assignAdminButton.style.display = canAssignRoles ? "block" : "none";
         if (assignActorButton) assignActorButton.style.display = canAssignRoles ? "block" : "none";
+        if (assignAuthorButton) assignAuthorButton.style.display = canAssignRoles && ["user","author"].includes(user.effective_role) ? "block" : "none";
 
+        if (assignAuthorButton) {
+            assignAuthorButton.disabled = user.effective_role === "author";
+            assignAuthorButton.textContent = user.effective_role === "author" ? "Уже автор" : "Назначить автором";
+            assignAuthorButton.onclick = async () => {
+                if (currentRole !== "owner" || user.effective_role === "owner") return;
+                assignAuthorButton.disabled = true;
+                const { data, error } = await supabaseClient.functions.invoke("manage-user-access", { body: { userId: user.id, role: "author" } });
+                if (error || data?.error) { assignAuthorButton.disabled = false; alert(data?.error || "Не удалось назначить автора."); return; }
+                const cached = ownerUsersCache.find(item => item.id === user.id);
+                if (cached) cached.effective_role = "author";
+                user.effective_role = "author";
+                showOwnerUserDetails(user);
+                renderOwnerUsers(document.getElementById("owner-users-search")?.value || "");
+            };
+        }
         if (canAssignRoles) {
             const staffRoomId = "f9d94dcf-9741-43bb-b991-d9dbf8e8ef06";
             const actorRoomId = "f97f4388-9a22-43b6-b973-0bd813cb3daa";
