@@ -32,4 +32,4 @@ assert.match(js, /async function loadScheduleSlots\s*\([\s\S]*?catch\s*\(error\)
 assert.match(js, /async function loadInfoPages\s*\([\s\S]*?catch\s*\(error\)/, "Information pages loading has no error recovery");
 
 console.log("VISHERAL STORIES smoke checks passed");
-console.log(\`Checked: JS syntax, \${ids.length} unique HTML IDs, \${buttonIds.length} identified buttons, chat visibility, and core loading handlers.\`);
+console.log("Checked: JS syntax, " + ids.length + " unique HTML IDs, " + buttonIds.length + " identified buttons, chat visibility, and core loading handlers.");
