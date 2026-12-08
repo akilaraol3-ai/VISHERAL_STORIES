@@ -2897,6 +2897,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!chatRecordButton) return;
         const hasText = Boolean(chatMessageInput?.value.trim());
         chatRecordButton.classList.toggle("is-send-mode", hasText);
+        chatRecordButton.classList.toggle("is-video-mode", !hasText && chatRecordMode === "video");
         chatRecordButton.setAttribute("aria-label", hasText ? "Отправить сообщение" : "Удерживай для голосового · нажми для видеокружка");
         chatRecordButton.title = hasText ? "Отправить сообщение" : "Нажми — записать видеокружок · удерживай — голосовое";
     }
@@ -2920,7 +2921,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         function toggleChatRecordMode() {
             chatRecordMode = chatRecordMode === "voice" ? "video" : "voice";
-            chatRecordButton.classList.toggle("is-video-mode", chatRecordMode === "video");
+            chatRecordButton.classList.toggle("is-video-mode", chatRecordMode === "video" && !chatMessageInput?.value.trim());
             chatRecordButton.setAttribute("aria-label", chatRecordMode === "voice" ? "Удерживай для записи голосового" : "Удерживай для записи видеокружка");
             chatRecordButton.title = chatRecordMode === "voice" ? "Удерживай — голосовое · нажми — видеокружок" : "Удерживай — видеокружок · нажми — голосовое";
             showChatRecordModeHint();
@@ -2929,14 +2930,6 @@ document.addEventListener("DOMContentLoaded", function () {
         chatRecordButton.classList.toggle("is-video-mode", chatRecordMode === "video");
         chatRecordButton.addEventListener("pointerdown",function(event) {
             if (event.button !== undefined && event.button !== 0) return;
-            if (chatMessageInput?.value.trim()) {
-                event.preventDefault();
-                chatHoldPointerId = event.pointerId;
-                chatHoldStarted = false;
-                chatHoldCancelled = false;
-                try { chatRecordButton.setPointerCapture(event.pointerId); } catch (_) {}
-                return;
-            }
             event.preventDefault();
             chatHoldPointerId = event.pointerId;
             chatHoldStartY = event.clientY;
@@ -2945,6 +2938,7 @@ document.addEventListener("DOMContentLoaded", function () {
             chatHoldStarted = false;
             chatHoldCancelled = false;
             try { chatRecordButton.setPointerCapture(event.pointerId); } catch (_) {}
+            if (chatMessageInput?.value.trim()) return;
             chatHoldStartTask = (async function() {
                 await new Promise(resolve => setTimeout(resolve,180));
                 if (chatHoldPointerId !== event.pointerId || chatHoldCancelled) return;
@@ -2953,11 +2947,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (chatRecordMode === "voice") await startChatVoiceRecording();
                 else await startChatVideoNoteRecording();
                 if (chatHoldCancelled && chatMediaRecorder?.state === "recording") {
-                    if (chatRecordMode === "voice") {
-                        chatMediaRecorder.onstop = () => { chatMediaStream?.getTracks().forEach(track=>track.stop()); chatMediaStream=null; chatMediaChunks=[]; };
-                    } else {
-                        chatMediaRecorder.onstop = () => { chatVideoNoteStream?.getTracks().forEach(track=>track.stop()); chatVideoNoteStream=null; if(chatVideoNotePreview) chatVideoNotePreview.srcObject=null; chatMediaChunks=[]; };
-                    }
                     chatMediaRecorder.stop();
                 }
             })();
@@ -2972,16 +2961,22 @@ document.addEventListener("DOMContentLoaded", function () {
                 const lockHint = document.querySelector(".chat-recording-lock-hint");
                 if (lockHint) lockHint.textContent = "Запись продолжается";
             }
-            if (Math.abs(event.clientX-chatHoldStartX)>140 && event.clientX<chatHoldStartX-100) {
+            if (event.clientX < chatHoldStartX - 100) {
                 chatHoldCancelled = true;
                 chatHoldPointerId = null;
                 if (chatMediaRecorder?.state === "recording") {
-                    if (chatRecordMode === "voice") {
-                        chatMediaRecorder.onstop=()=>{chatMediaStream?.getTracks().forEach(track=>track.stop());chatMediaStream=null;chatMediaChunks=[];if(chatRecordingStatus)chatRecordingStatus.hidden=true;};
-                    } else {
-                        chatMediaRecorder.onstop=()=>{chatVideoNoteStream?.getTracks().forEach(track=>track.stop());chatVideoNoteStream=null;if(chatVideoNotePreview)chatVideoNotePreview.srcObject=null;chatMediaChunks=[];if(chatVideoNoteStatus)chatVideoNoteStatus.hidden=true;};
-                    }
-                    chatMediaRecorder.stop();
+                    const recorder = chatMediaRecorder;
+                    recorder.onstop = () => {
+                        chatMediaStream?.getTracks().forEach(track=>track.stop());
+                        chatVideoNoteStream?.getTracks().forEach(track=>track.stop());
+                        chatMediaStream = null;
+                        chatVideoNoteStream = null;
+                        if (chatVideoNotePreview) chatVideoNotePreview.srcObject = null;
+                        chatMediaChunks = [];
+                        if (chatRecordingStatus) chatRecordingStatus.hidden = true;
+                        if (chatVideoNoteStatus) chatVideoNoteStatus.hidden = true;
+                    };
+                    recorder.stop();
                 }
                 chatRecordButton.classList.remove("is-recording","is-locked");
             }
@@ -2991,16 +2986,18 @@ document.addEventListener("DOMContentLoaded", function () {
             chatHoldPointerId = null;
             if (!chatHoldStarted) {
                 chatHoldCancelled = false;
-                if (!chatMessageInput?.value.trim()) toggleChatRecordMode();
-                else chatComposeForm?.requestSubmit();
+                if (chatMessageInput?.value.trim()) {
+                    chatComposeForm?.requestSubmit();
+                } else {
+                    toggleChatRecordMode();
+                }
+                chatHoldStartTask = null;
                 return;
             }
-            if (!chatHoldLocked && !chatHoldCancelled && chatMediaRecorder?.state === "recording") chatMediaRecorder.stop();
-            chatRecordButton.classList.remove("is-recording","is-locked");
-            if (chatHoldLocked) {
-                const hint = document.getElementById("chat-recording-hint");
-                if (hint) hint.textContent = "Запись зафиксирована";
+            if (!chatHoldLocked && !chatHoldCancelled && chatMediaRecorder?.state === "recording") {
+                chatMediaRecorder.stop();
             }
+            chatRecordButton.classList.remove("is-recording","is-locked");
             chatHoldStartTask = null;
         }
         chatRecordButton.addEventListener("pointerup",finishChatHold);
@@ -3009,11 +3006,21 @@ document.addEventListener("DOMContentLoaded", function () {
             chatHoldCancelled = true;
             chatHoldPointerId = null;
             if (chatMediaRecorder?.state === "recording") {
-                if (chatRecordMode === "voice") chatMediaRecorder.onstop=()=>{chatMediaStream?.getTracks().forEach(track=>track.stop());chatMediaStream=null;chatMediaChunks=[];if(chatRecordingStatus)chatRecordingStatus.hidden=true;};
-                else chatMediaRecorder.onstop=()=>{chatVideoNoteStream?.getTracks().forEach(track=>track.stop());chatVideoNoteStream=null;if(chatVideoNotePreview)chatVideoNotePreview.srcObject=null;chatMediaChunks=[];if(chatVideoNoteStatus)chatVideoNoteStatus.hidden=true;};
-                chatMediaRecorder.stop();
+                const recorder = chatMediaRecorder;
+                recorder.onstop = () => {
+                    chatMediaStream?.getTracks().forEach(track=>track.stop());
+                    chatVideoNoteStream?.getTracks().forEach(track=>track.stop());
+                    chatMediaStream = null;
+                    chatVideoNoteStream = null;
+                    if (chatVideoNotePreview) chatVideoNotePreview.srcObject = null;
+                    chatMediaChunks = [];
+                    if (chatRecordingStatus) chatRecordingStatus.hidden = true;
+                    if (chatVideoNoteStatus) chatVideoNoteStatus.hidden = true;
+                };
+                recorder.stop();
             }
             chatRecordButton.classList.remove("is-recording","is-locked");
+            chatHoldStartTask = null;
         });
     }
     if (chatRecordingCancel) chatRecordingCancel.addEventListener("click",function(){ chatRecordButton?.classList.remove("is-recording","is-locked"); });
