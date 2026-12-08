@@ -3855,3 +3855,15 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 .chat-compose-form .chat-record-button.is-send-mode .chat-composer-send{display:block}
 .chat-compose-form .chat-record-button.is-send-mode{background:var(--accent,#579bd1)!important;color:#fff!important}
 .chat-compose-form #chat-send-button{display:none!important}
+
+
+/* Chat composer keyboard control and compact message reactions */
+.chat-keyboard-hide{display:none;width:28px;height:24px;margin:0 0 2px 12px;padding:0;border:0;border-radius:999px;background:rgba(215,203,220,.13);color:var(--muted);font-size:19px;line-height:1}
+.chat-conversation-active.chat-keyboard-open .chat-keyboard-hide{display:inline-flex;align-items:center;justify-content:center}
+.chat-compose-form textarea{resize:none}
+.chat-message-bubble{padding-top:8px;padding-bottom:5px}
+.chat-message-sender-line{margin-bottom:3px;gap:5px}
+.chat-message-bubble p{line-height:1.48}
+.chat-message-time{margin-top:3px}
+.chat-message-reactions{gap:4px;margin-top:4px;margin-bottom:-2px}
+.chat-message-reaction{padding:2px 6px;font-size:10px;line-height:1.15}
