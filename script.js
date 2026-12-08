@@ -2093,6 +2093,15 @@ document.addEventListener("DOMContentLoaded", function () {
             row.className="chat-message-row "+(author?"story-author-message":"story-character-message");
             row.dataset.messageId="story-event-"+item.id; row.dataset.createdAt=item.created_at;
             row.style.animationDelay=Math.min(index*0.42,8)+"s";
+            if(!author) {
+                const avatarUrl=String(item.metadata?.character_avatar_url||"");
+                if(/^https?:\\/\\//i.test(avatarUrl)) {
+                    const avatar=document.createElement("img"); avatar.className="story-character-avatar"; avatar.src=avatarUrl; avatar.alt=""; avatar.loading="lazy"; row.appendChild(avatar);
+                } else {
+                    const avatar=document.createElement("span"); avatar.className="story-character-avatar story-character-avatar-fallback";
+                    avatar.textContent=String(item.metadata?.character_name||"•").trim().slice(0,1).toUpperCase(); row.appendChild(avatar);
+                }
+            }
             const bubble=document.createElement("div"); bubble.className=author?"story-author-panel":"chat-message-bubble";
             if(!author) {
                 const head=document.createElement("div"); head.className="chat-message-sender-line";
