@@ -838,6 +838,30 @@ document.addEventListener("DOMContentLoaded", function () {
       const r=id?await supabaseClient.from("story_scenes").update(payload).eq("id",id).select("id").maybeSingle():await supabaseClient.from("story_scenes").insert(payload).select("id").single();
       if(r.error||!r.data){status.textContent=r.error?.message||"Не удалось сохранить.";return;}const sceneId=r.data.id;const oldChoices=(window.ownerSceneChoicesCache||[]).filter(v=>v.scene_id===sceneId);const choiceRows=choices.map((v,i)=>({...(v.id?{id:v.id}:{}),scene_id:sceneId,label:v.label.trim(),choice_order:i,conditions:v.conditions||{},effects:v.effects||{},next_scene_id:v.next_scene_id||null,is_visible:v.is_visible!==false}));if(choiceRows.length){const saved=await supabaseClient.from("story_scene_choices").upsert(choiceRows).select("id");if(saved.error){status.textContent="Сцена сохранена, но варианты не обновились: "+saved.error.message;return;}const keep=new Set((saved.data||[]).map(v=>v.id));for(const old of oldChoices){if(!keep.has(old.id)){const removed=await supabaseClient.from("story_scene_choices").delete().eq("id",old.id);if(removed.error){status.textContent="Варианты сохранены частично: "+removed.error.message;return;}}}}else{for(const old of oldChoices){const removed=await supabaseClient.from("story_scene_choices").delete().eq("id",old.id);if(removed.error){status.textContent="Сцена сохранена, но старые варианты не удалились: "+removed.error.message;return;}}}await loadStoryBuilderData();document.getElementById("owner-scene-select").value=sceneId;fillOwnerSceneEditor();status.textContent="Сцена и варианты переходов сохранены.";
     });
+    function personalizeEpisodeText(rawText) {
+        const nickname = String(currentProfile?.username || currentProfile?.pseudonym || "игрок").trim() || "игрок";
+        return String(rawText || "").split("\n").map(line => {
+            if (/^\s*Автор\s*:/i.test(line)) {
+                return line
+                    .replace(/\bМии\b/gi, "тебя")
+                    .replace(/\bМию\b/gi, "тебя")
+                    .replace(/\bМией\b/gi, "тобой")
+                    .replace(/\bМия\b/gi, "ты")
+                    .replace(/\bХелен\s*\(гг\)/gi, "ты");
+            }
+            if (/^\s*(Мия|Хелен)\s*\(гг\)\s*:/i.test(line)) {
+                return line.replace(/^\s*(Мия|Хелен)\s*\(гг\)\s*:/i, "Ты:");
+            }
+            return line
+                .replace(/\bМия\s*\(гг\)/gi, "ты")
+                .replace(/\bХелен\s*\(гг\)/gi, "ты")
+                .replace(/\bМия\b/gi, nickname)
+                .replace(/\bМии\b/gi, nickname)
+                .replace(/\bМию\b/gi, nickname)
+                .replace(/\bМией\b/gi, nickname);
+        }).join("\n");
+    }
+
     async function loadStoryEpisodes(storyId) {
         const list = document.getElementById("story-episodes-list");
         const reader = document.getElementById("episode-reader");
@@ -864,7 +888,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 document.getElementById("episode-reader-number").textContent = "СЕРИЯ " + episode.episode_number;
                 document.getElementById("episode-reader-title").textContent = episode.title;
                 document.getElementById("episode-reader-summary").textContent = episode.summary || "";
-                document.getElementById("episode-reader-content").textContent = episode.content || "";
+                document.getElementById("episode-reader-content").textContent = personalizeEpisodeText(episode.content || "");
                 list.hidden = true; reader.hidden = false;
                 reader.scrollIntoView({behavior:"smooth",block:"start"});
             });
