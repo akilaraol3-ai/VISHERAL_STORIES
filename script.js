@@ -4834,33 +4834,47 @@ document.addEventListener("DOMContentLoaded", function () {
             resolveEarlyPseudonymUser?.(user);
             resolveEarlyPseudonymUser = null;
 
-            let profile = await loadUserData(
-                user,
-                loginResult.profile,
-                loginResult.role
-            );
-
-            // Сохраняем и отображаем профиль сразу после получения данных сервера,
-            // не дожидаясь закрытия приветственного окна с выбором псевдонима.
-            currentProfile = profile;
-            try {
-                updateProfileDisplay(profile);
-            } catch (displayError) {
-                console.warn("Ошибка отрисовки профиля при входе:", displayError);
-            }
-
-            // Убираем экран проверки авторизации сразу после подтверждения аккаунта.
-            hideAuth();
+            let profile = null;
 
             if (user.id === PLATFORM_OWNER_ID) {
-                // Владельцу не требуется игровая регистрация. Открываем главную
-                // немедленно, не позволяя вторичным окнам задержать доступ.
+                // Сначала открываем владельцу приложение сразу после подтверждения
+                // Telegram/Supabase. Загрузка часового пояса и прочих данных профиля
+                // не должна блокировать доступ к главной странице.
+                currentUser = user;
+                currentRole = "owner";
                 if (maintenanceOverlay) maintenanceOverlay.hidden = true;
+                hideAuth();
                 showHome();
                 updateChatNavVisibility();
                 earlyPseudonymPromptPromise = null;
                 try { localStorage.removeItem("vish_pending_pseudonym"); } catch (_) {}
+
+                try {
+                    profile = await loadUserData(user, loginResult.profile, "owner");
+                    currentProfile = profile;
+                    try { updateProfileDisplay(profile); }
+                    catch (displayError) { console.warn("Ошибка отображения профиля владельца:", displayError); }
+                } catch (ownerProfileError) {
+                    // Не закрываем уже открытую главную из-за вторичной ошибки профиля.
+                    console.error("Дополнительная загрузка профиля владельца не удалась:", ownerProfileError);
+                }
             } else {
+                profile = await loadUserData(
+                    user,
+                    loginResult.profile,
+                    loginResult.role
+                );
+
+                // Сохраняем и отображаем профиль сразу после получения данных сервера,
+                // не дожидаясь закрытия приветственного окна с выбором псевдонима.
+                currentProfile = profile;
+                try {
+                    updateProfileDisplay(profile);
+                } catch (displayError) {
+                    console.warn("Ошибка отрисовки профиля при входе:", displayError);
+                }
+
+                hideAuth();
                 profile = await ensurePseudonym(user, initData, profile);
                 earlyPseudonymPromptPromise = null;
                 try { localStorage.removeItem("vish_pending_pseudonym"); } catch (_) {}
