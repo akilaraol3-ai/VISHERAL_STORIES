@@ -630,7 +630,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const select = document.getElementById("owner-story-select");
         if (!select) return;
         const { data, error } = await supabaseClient.from("stories")
-            .select("id,title,description,genre,duration_minutes,cover_url,status,sort_order,author_id,director_prompt,ai_mode")
+            .select("id,title,description,genre,duration_minutes,cover_url,status,completion_status,sort_order,author_id,director_prompt,ai_mode")
             .order("sort_order", {ascending:true});
         if (error) {
             console.error("Не удалось загрузить истории для управления:", error);
