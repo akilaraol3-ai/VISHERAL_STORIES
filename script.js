@@ -3408,7 +3408,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (chatListView) chatListView.style.display = "block";
             finishSessionChatButton.style.display = "none";
             await loadChatRooms();
-            alert("Сессия завершена. Чат и переписка удалены.");
+            alert("Сессия завершена. Временный чат закрыт и сохранён в архиве.");
         });
     }
 
