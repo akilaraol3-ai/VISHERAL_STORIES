@@ -274,43 +274,79 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!force && scheduleSlotsLoadedAt && now - scheduleSlotsLoadedAt < 20000 && list.children.length) return;
         if (!force && now - scheduleSlotsLastStartedAt < 2500) return;
         scheduleSlotsLastStartedAt = now;
-        const { start: weekStart, end: weekEnd, localMonday } = getWeekBoundsForTimeZone(getUserTimeZone());
-        const {data,error} = await supabaseClient.from("schedule_slots")
-            .select("id,start_at,capacity,status").gte("start_at",weekStart.toISOString())
-            .lt("start_at",weekEnd.toISOString()).eq("status","open").order("start_at",{ascending:true}).limit(100);
-        if(error){console.warn("Не удалось загрузить расписание:",error);list.textContent="Не удалось загрузить расписание.";return;}
-        const slots=data||[];
-        window.vishScheduleSlotsCache = slots;
-        const ids=slots.map(x=>x.id);
-        let bookingRows=[];
-        if(ids.length){
-            const result=await supabaseClient.from("bookings").select("slot_id,status").in("slot_id",ids).eq("status","confirmed");
-            if(!result.error) bookingRows=result.data||[];
+        try {
+            const { start: weekStart, end: weekEnd, localMonday } = getWeekBoundsForTimeZone(getUserTimeZone());
+            const { data, error } = await supabaseClient.from("schedule_slots")
+                .select("id,start_at,capacity,status").gte("start_at", weekStart.toISOString())
+                .lt("start_at", weekEnd.toISOString()).eq("status", "open").order("start_at", { ascending: true }).limit(100);
+            if (error) throw error;
+            const slots = data || [];
+            window.vishScheduleSlotsCache = slots;
+            const ids = slots.map(x => x.id);
+            let bookingRows = [];
+            if (ids.length) {
+                const result = await supabaseClient.from("bookings").select("slot_id,status").in("slot_id", ids).eq("status", "confirmed");
+                if (result.error) console.warn("Не удалось получить количество занятых мест:", result.error);
+                else bookingRows = result.data || [];
+            }
+            const counts = {};
+            bookingRows.forEach(x => counts[x.slot_id] = (counts[x.slot_id] || 0) + 1);
+            list.textContent = "";
+            for (let i = 0; i < 7; i++) {
+                const day = new Date(localMonday);
+                day.setUTCDate(day.getUTCDate() + i);
+                const key = day.toISOString().slice(0, 10);
+                const row = document.createElement("div");
+                row.className = "schedule-day-row";
+                const label = document.createElement("div");
+                label.className = "schedule-day-label";
+                const weekday = document.createElement("strong");
+                weekday.textContent = day.toLocaleDateString("ru-RU", { weekday: "short", timeZone: "UTC" });
+                const date = document.createElement("span");
+                date.textContent = day.toLocaleDateString("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" });
+                label.append(weekday, date);
+                row.appendChild(label);
+                const times = document.createElement("div");
+                times.className = "schedule-day-times";
+                const daySlots = slots.filter(slot => new Date(slot.start_at).toLocaleDateString("en-CA", { timeZone: getUserTimeZone() }) === key);
+                if (!daySlots.length) {
+                    const empty = document.createElement("span");
+                    empty.className = "schedule-no-times";
+                    empty.textContent = "Нет сеансов";
+                    times.appendChild(empty);
+                }
+                daySlots.forEach(slot => {
+                    const booked = counts[slot.id] || 0;
+                    const free = Math.max(0, slot.capacity - booked);
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.className = "schedule-slot-pill " + (free > 0 ? "is-free" : "is-busy");
+                    button.dataset.slotId = slot.id;
+                    const time = document.createElement("strong");
+                    time.textContent = formatAppDateTime(slot.start_at, { hour: "2-digit", minute: "2-digit" });
+                    const places = document.createElement("small");
+                    places.textContent = free > 0 ? free + " мест свободно" : "Занято";
+                    button.append(time, places);
+                    button.disabled = free <= 0;
+                    times.appendChild(button);
+                });
+                row.appendChild(times);
+                list.appendChild(row);
+            }
+            scheduleSlotsLoadedAt = Date.now();
+        } catch (error) {
+            console.error("Не удалось загрузить расписание:", error);
+            list.textContent = "";
+            const message = document.createElement("p");
+            message.className = "schedule-load-error";
+            message.textContent = "Не удалось загрузить расписание.";
+            const retry = document.createElement("button");
+            retry.type = "button";
+            retry.className = "secondary-button schedule-retry-button";
+            retry.textContent = "Повторить загрузку";
+            retry.addEventListener("click", () => loadScheduleSlots(true));
+            list.append(message, retry);
         }
-        const counts={}; bookingRows.filter(x=>x.status==="confirmed").forEach(x=>counts[x.slot_id]=(counts[x.slot_id]||0)+1);
-        list.textContent="";
-        for(let i=0;i<7;i++){
-            const day=new Date(localMonday);day.setUTCDate(day.getUTCDate()+i);
-            const key=day.toISOString().slice(0,10);
-            const row=document.createElement("div");row.className="schedule-day-row";
-            const label=document.createElement("div");label.className="schedule-day-label";
-            const weekday=document.createElement("strong");weekday.textContent=day.toLocaleDateString("ru-RU",{weekday:"short",timeZone:"UTC"});
-            const date=document.createElement("span");date.textContent=day.toLocaleDateString("ru-RU",{day:"numeric",month:"short",timeZone:"UTC"});
-            label.append(weekday,date);row.appendChild(label);
-            const times=document.createElement("div");times.className="schedule-day-times";
-            const daySlots=slots.filter(slot=>new Date(slot.start_at).toLocaleDateString("en-CA",{timeZone:getUserTimeZone()})===key);
-            if(!daySlots.length){const empty=document.createElement("span");empty.className="schedule-no-times";empty.textContent="Нет сеансов";times.appendChild(empty);}
-            daySlots.forEach(slot=>{
-                const booked=counts[slot.id]||0, free=Math.max(0,slot.capacity-booked);
-                const button=document.createElement("button");button.type="button";button.className="schedule-slot-pill "+(free>0?"is-free":"is-busy");button.dataset.slotId=slot.id;
-                const time=document.createElement("strong");time.textContent=formatAppDateTime(slot.start_at,{hour:"2-digit",minute:"2-digit"});
-                const places=document.createElement("small");places.textContent=free>0?free+" мест свободно":"Занято";
-                button.append(time,places);button.disabled=free<=0;
-                times.appendChild(button);
-            });
-            row.appendChild(times);list.appendChild(row);
-        }
-        scheduleSlotsLoadedAt = Date.now();
     }
 
     let selectedBookingSlotId = null;
@@ -385,25 +421,18 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!force && infoPagesLoadedAt && now - infoPagesLoadedAt < 60000 && grid.children.length) return;
         if (!force && now - infoPagesLastStartedAt < 2500) return;
         infoPagesLastStartedAt = now;
-        const { data, error } = await supabaseClient.from("info_pages")
-            .select("id,slug,title,summary,body,link_url,sort_order,is_published")
-            .eq("is_published", true).order("sort_order", { ascending: true });
-        if (error) {
-            console.warn("Не удалось загрузить информационные разделы:", error);
-            grid.textContent = "Информация временно недоступна.";
-            return;
-        }
-        infoPagesCache = data || [];
-        infoPagesLoadedAt = Date.now();
-        grid.textContent = "";
-        if (!infoPagesCache.length) {
-            grid.textContent = "Информационные разделы скоро появятся.";
-            return;
-        }
-        infoPagesCache.forEach(page => {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = "home-info-tile";
+        try {
+            const { data, error } = await supabaseClient.from("info_pages")
+                .select("id,slug,title,summary,body,link_url,sort_order,is_published")
+                .eq("is_published", true).order("sort_order", { ascending: true });
+            if (error) throw error;
+            infoPagesCache = data || [];
+            grid.textContent = "";
+            if (!infoPagesCache.length) {
+                grid.textContent = "Информационные разделы скоро появятся.";
+                infoPagesLoadedAt = Date.now();
+                return;
+            }
             const shortTitles = {
                 about: "О нас",
                 booking: "Как записаться",
@@ -412,22 +441,39 @@ document.addEventListener("DOMContentLoaded", function () {
                 faq: "Вопросы и ответы",
                 contacts: "Связь и контакты"
             };
-            const title = document.createElement("strong");
-            if (page.slug === "staff") {
-                button.classList.add("home-info-tile-staff");
-                title.append("Стать", document.createElement("br"), "сотрудником");
-            } else {
-                title.textContent = shortTitles[page.slug] || page.title;
-            }
-            button.title = page.title;
-            button.setAttribute("aria-label", page.title);
-            const summary = document.createElement("span");
-            summary.textContent = page.summary || "Подробнее";
-            button.append(title, summary);
-            button.addEventListener("click", () => openInfoPage(page));
-            grid.appendChild(button);
-        });
-        infoPagesLoadedAt = Date.now();
+            infoPagesCache.forEach(page => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "home-info-tile";
+                const title = document.createElement("strong");
+                if (page.slug === "staff") {
+                    button.classList.add("home-info-tile-staff");
+                    title.append("Стать", document.createElement("br"), "сотрудником");
+                } else {
+                    title.textContent = shortTitles[page.slug] || page.title;
+                }
+                button.title = page.title;
+                button.setAttribute("aria-label", page.title);
+                const summary = document.createElement("span");
+                summary.textContent = page.summary || "Подробнее";
+                button.append(title, summary);
+                button.addEventListener("click", () => openInfoPage(page));
+                grid.appendChild(button);
+            });
+            infoPagesLoadedAt = Date.now();
+        } catch (error) {
+            console.error("Не удалось загрузить информационные разделы:", error);
+            grid.textContent = "";
+            const message = document.createElement("p");
+            message.className = "home-info-loading";
+            message.textContent = "Не удалось загрузить разделы.";
+            const retry = document.createElement("button");
+            retry.type = "button";
+            retry.className = "secondary-button";
+            retry.textContent = "Повторить загрузку";
+            retry.addEventListener("click", () => loadInfoPages(true));
+            grid.append(message, retry);
+        }
     }
 
     function openInfoPage(page) {
