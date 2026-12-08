@@ -40,3 +40,15 @@ assert.equal(
   "2026-12-09T17:30:00.000Z"
 );
 assert.equal(utils.zonedDateTimeInputToUtc("not-a-date", "UTC").toString(), "Invalid Date");
+
+const springWeek = utils.getWeekBoundsForTimeZone("America/New_York", new Date("2026-03-11T12:00:00.000Z"));
+assert.equal(springWeek.start.toISOString(), "2026-03-09T04:00:00.000Z");
+assert.equal(springWeek.end.toISOString(), "2026-03-16T04:00:00.000Z");
+assert.equal(
+  utils.zonedDateTimeInputToUtc("2026-03-07T12:00", "America/New_York").toISOString(),
+  "2026-03-07T17:00:00.000Z"
+);
+assert.equal(
+  utils.zonedDateTimeInputToUtc("2026-03-09T12:00", "America/New_York").toISOString(),
+  "2026-03-09T16:00:00.000Z"
+);
