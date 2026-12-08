@@ -96,11 +96,41 @@ document.addEventListener("DOMContentLoaded", function () {
                 image.src = story.cover_url; image.alt = ""; image.loading = "lazy";
                 card.appendChild(image);
             }
-            const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = genres.join(" · ") || "ИСТОРИЯ";
-            if(story.completion_status==="completed"){const done=document.createElement("small");done.className="story-completion-label";done.textContent="Завершена";card.appendChild(done);}
+            const tag = document.createElement("span");
+            tag.className = "tag";
+            tag.textContent = genres.join(" · ") || "ИСТОРИЯ";
+            const completion = document.createElement("button");
+            completion.type = "button";
+            completion.className = "story-completion-label";
+            const isCompleted = story.completion_status === "completed";
+            completion.textContent = isCompleted ? "Завершена" : "Не завершена";
+            completion.setAttribute("aria-label", isCompleted
+                ? "Завершена. Все серии опубликованы. Приятного прохождения!"
+                : "Не завершена. Новые серии будут публиковаться по мере выхода.");
+            completion.addEventListener("click", event => {
+                event.stopPropagation();
+                const hint = isCompleted
+                    ? "Все серии этой истории опубликованы. Приятного прохождения!"
+                    : "История ещё выходит. Новые серии будут публиковаться по мере готовности.";
+                if (typeof window.showToast === "function") window.showToast(hint);
+                else {
+                    completion.title = hint;
+                    completion.classList.add("is-hint-visible");
+                    window.setTimeout(() => completion.classList.remove("is-hint-visible"), 2600);
+                }
+            });
             const title = document.createElement("h3"); title.textContent = story.title;
             const description = document.createElement("p"); description.textContent = story.description || "Описание скоро появится.";
-            card.append(tag, title, description);
+            card.append(tag, completion, title, description);
+            card.setAttribute("role", "button");
+            card.setAttribute("tabindex", "0");
+            card.setAttribute("aria-label", "Открыть историю: " + story.title);
+            card.addEventListener("keydown", event => {
+                if (event.target === card && (event.key === "Enter" || event.key === " ")) {
+                    event.preventDefault();
+                    card.click();
+                }
+            });
             card.addEventListener("click", () => {
                 currentStoryId = story.id; currentStoryRecord = story;
                 document.getElementById("detail-title").textContent = story.title;
