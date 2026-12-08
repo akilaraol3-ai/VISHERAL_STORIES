@@ -1,4 +1,6 @@
 document.addEventListener("DOMContentLoaded", function () {
+    const { formatStoryDuration, escapeChatHtml } = window.VishUtils;
+
 
     // =====================================
     // 1. SUPABASE
@@ -101,14 +103,6 @@ document.addEventListener("DOMContentLoaded", function () {
         button.setAttribute("aria-pressed", isFavorite ? "true" : "false");
         button.setAttribute("aria-label", isFavorite ? "Убрать из избранного" : "Добавить в избранное");
     }
-    function formatStoryDuration(minutes) {
-        const value = Number(minutes);
-        if (!Number.isFinite(value) || value <= 0) return "Уточняется";
-        if (value < 60) return "≈ " + value + " мин";
-        const hours = value / 60;
-        return "≈ " + (Number.isInteger(hours) ? hours : hours.toFixed(1).replace(".", ",")) + " ч";
-    }
-
 
     let publishedStoriesLoadedAt = 0;
     let publishedStoriesLastStartedAt = 0;
@@ -3067,12 +3061,6 @@ document.addEventListener("DOMContentLoaded", function () {
             };
             search.addEventListener("input",draw); draw();
         } catch (error) { console.error(error); picker.innerHTML = '<p class="chat-empty-note">Не удалось загрузить список пользователей.</p>'; }
-    }
-
-    function escapeChatHtml(value) {
-        return String(value ?? "").replace(/[&<>"']/g, function (char) {
-            return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char];
-        });
     }
 
     async function renderMemberProfile(userId) {
