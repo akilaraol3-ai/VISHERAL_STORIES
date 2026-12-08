@@ -82,7 +82,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261208-0302">
+    <link rel="stylesheet" href="style.css?v=20261208-0402">
 </head>
 
 <body>
@@ -420,6 +420,47 @@
                 <button class="owner-maintenance-button" id="owner-episode-save" type="button">Сохранить серию</button>
                 <p class="owner-stats-updated" id="owner-episode-status-message" aria-live="polite"></p>
             </div>
+            <div class="owner-episode-editor story-builder-section">
+                <h3>Правила сюжета</h3>
+                <label class="info-editor-label" for="owner-story-director-prompt">Инструкции ведущему: обязательные события, правила мира, реакции</label>
+                <textarea id="owner-story-director-prompt" class="owner-users-search" rows="5" placeholder="Как вести историю и какие события нельзя нарушать"></textarea>
+                <label class="info-editor-label" for="owner-story-ai-mode">Режим истории</label>
+                <select id="owner-story-ai-mode" class="owner-users-search"><option value="scripted">Сценарный</option><option value="assisted">С ИИ-помощником (после подключения ИИ-провайдера)</option></select>
+            </div>
+            <div class="owner-episode-editor story-builder-section">
+                <h3>Персонажи</h3>
+                <select id="owner-character-select" class="owner-users-search"><option value="">＋ Новый персонаж</option></select>
+                <input id="owner-character-name" class="owner-users-search" maxlength="80" placeholder="Имя персонажа">
+                <input id="owner-character-role" class="owner-users-search" placeholder="Роль в истории">
+                <textarea id="owner-character-appearance" class="owner-users-search" rows="2" placeholder="Внешность"></textarea>
+                <textarea id="owner-character-personality" class="owner-users-search" rows="3" placeholder="Характер, привычки, страхи и реакции"></textarea>
+                <textarea id="owner-character-speech" class="owner-users-search" rows="2" placeholder="Манера речи и интонации"></textarea>
+                <textarea id="owner-character-backstory" class="owner-users-search" rows="3" placeholder="Предыстория и отношения"></textarea>
+                <textarea id="owner-character-goals" class="owner-users-search" rows="2" placeholder="Цели и мотивация"></textarea>
+                <textarea id="owner-character-secrets" class="owner-users-search" rows="2" placeholder="Секреты, не раскрывать игрокам"></textarea>
+                <textarea id="owner-character-boundaries" class="owner-users-search" rows="2" placeholder="Запреты и границы поведения"></textarea>
+                <textarea id="owner-character-rules" class="owner-users-search" rows="3" placeholder="Обязательные правила поведения"></textarea>
+                <textarea id="owner-character-sample" class="owner-users-search" rows="3" placeholder="Примеры реплик в нужной манере"></textarea>
+                <input id="owner-character-avatar" class="owner-users-search" type="url" placeholder="Ссылка на портрет">
+                <label><input id="owner-character-active" type="checkbox" checked> Участвует в истории</label>
+                <button class="owner-maintenance-button" id="owner-character-save" type="button">Сохранить персонажа</button>
+                <p id="owner-character-status" class="owner-stats-updated"></p>
+            </div>
+            <div class="owner-episode-editor story-builder-section">
+                <h3>Сцены и переходы</h3>
+                <select id="owner-scene-select" class="owner-users-search"><option value="">＋ Новая сцена</option></select>
+                <select id="owner-scene-episode" class="owner-users-search"><option value="">Без привязки к серии</option></select>
+                <input id="owner-scene-title" class="owner-users-search" placeholder="Название сцены">
+                <input id="owner-scene-order" class="owner-users-search" type="number" min="1" value="1">
+                <textarea id="owner-scene-opening" class="owner-users-search" rows="4" placeholder="Текст, который увидят игроки"></textarea>
+                <textarea id="owner-scene-notes" class="owner-users-search" rows="3" placeholder="Скрытые заметки ведущему"></textarea>
+                <textarea id="owner-scene-entry" class="owner-users-search" rows="2">{}</textarea>
+                <textarea id="owner-scene-completion" class="owner-users-search" rows="2">{}</textarea>
+                <select id="owner-scene-next" class="owner-users-search"><option value="">Без следующей сцены</option></select>
+                <label><input id="owner-scene-start" type="checkbox"> Начальная сцена</label>
+                <button class="owner-maintenance-button" id="owner-scene-save" type="button">Сохранить сцену</button>
+                <p id="owner-scene-status" class="owner-stats-updated"></p>
+            </div>
         </section>
 
         <section class="owner-stats-card owner-operations-card" id="owner-schedule-manager" style="display:none;">
@@ -740,6 +781,6 @@
 
         <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="script.js?v=20261208-0302" defer></script>
+    <script src="script.js?v=20261208-0402" defer></script>
 </body>
 </html>
