@@ -117,41 +117,84 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    function getWeekBoundsForTimeZone(timeZone) {
+        const now = new Date();
+        const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+        const part = type => Number(parts.find(item => item.type === type)?.value);
+        const localDate = new Date(Date.UTC(part("year"), part("month") - 1, part("day")));
+        localDate.setUTCDate(localDate.getUTCDate() - ((localDate.getUTCDay() + 6) % 7));
+        const toUtc = date => {
+            const target = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+            let guess = target;
+            for (let i = 0; i < 4; i++) {
+                const p = new Intl.DateTimeFormat("en-CA", { timeZone, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23" }).formatToParts(new Date(guess));
+                const value = type => Number(p.find(item => item.type === type)?.value);
+                const represented = Date.UTC(value("year"), value("month") - 1, value("day"), value("hour"), value("minute"), value("second"));
+                guess += target - represented;
+            }
+            return new Date(guess);
+        };
+        const nextMonday = new Date(localDate);
+        nextMonday.setUTCDate(nextMonday.getUTCDate() + 7);
+        return { start: toUtc(localDate), end: toUtc(nextMonday), localMonday: localDate };
+    }
+
+    function getUserTimeZone() {
+        return currentProfile?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Moscow";
+    }
+
+    function formatAppDateTime(value, options = {}) {
+        return new Date(value).toLocaleString("ru-RU", { timeZone: getUserTimeZone(), ...options });
+    }
+
+    function zonedDateTimeInputToUtc(value, timeZone) {
+        const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
+        if (!match) return new Date(NaN);
+        const [, y, m, d, h, min] = match.map((item, index) => index ? Number(item) : item);
+        const target = Date.UTC(y, m - 1, d, h, min);
+        let guess = target;
+        for (let i = 0; i < 4; i++) {
+            const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23" }).formatToParts(new Date(guess));
+            const part = type => Number(parts.find(item => item.type === type)?.value);
+            const represented = Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute"), part("second"));
+            guess += target - represented;
+        }
+        return new Date(guess);
+    }
+
     async function loadScheduleSlots() {
         const list = document.querySelector(".schedule-list");
         if (!list) return;
-        const now = new Date();
-        const weekStart = new Date(now); weekStart.setHours(0,0,0,0);
-        weekStart.setDate(weekStart.getDate() - ((weekStart.getDay()+6)%7));
-        const weekEnd = new Date(weekStart); weekEnd.setDate(weekEnd.getDate()+7);
+        const { start: weekStart, end: weekEnd, localMonday } = getWeekBoundsForTimeZone(getUserTimeZone());
         const {data,error} = await supabaseClient.from("schedule_slots")
             .select("id,start_at,capacity,status").gte("start_at",weekStart.toISOString())
             .lt("start_at",weekEnd.toISOString()).eq("status","open").order("start_at",{ascending:true}).limit(100);
         if(error){console.warn("Не удалось загрузить расписание:",error);list.textContent="Не удалось загрузить расписание.";return;}
         const slots=data||[];
+        window.vishScheduleSlotsCache = slots;
         const ids=slots.map(x=>x.id);
         let bookingRows=[];
         if(ids.length){
-            const result=await supabaseClient.from("bookings").select("slot_id,status").in("slot_id",ids).in("status",["pending","confirmed"]);
+            const result=await supabaseClient.from("bookings").select("slot_id,status").in("slot_id",ids).eq("status","confirmed");
             if(!result.error) bookingRows=result.data||[];
         }
-        const counts={}; bookingRows.forEach(x=>counts[x.slot_id]=(counts[x.slot_id]||0)+1);
+        const counts={}; bookingRows.filter(x=>x.status==="confirmed").forEach(x=>counts[x.slot_id]=(counts[x.slot_id]||0)+1);
         list.textContent="";
         for(let i=0;i<7;i++){
-            const day=new Date(weekStart);day.setDate(day.getDate()+i);
-            const key=day.toDateString();
+            const day=new Date(localMonday);day.setUTCDate(day.getUTCDate()+i);
+            const key=day.toISOString().slice(0,10);
             const row=document.createElement("div");row.className="schedule-day-row";
             const label=document.createElement("div");label.className="schedule-day-label";
-            const weekday=document.createElement("strong");weekday.textContent=day.toLocaleDateString("ru-RU",{weekday:"short"});
-            const date=document.createElement("span");date.textContent=day.toLocaleDateString("ru-RU",{day:"numeric",month:"short"});
+            const weekday=document.createElement("strong");weekday.textContent=day.toLocaleDateString("ru-RU",{weekday:"short",timeZone:"UTC"});
+            const date=document.createElement("span");date.textContent=day.toLocaleDateString("ru-RU",{day:"numeric",month:"short",timeZone:"UTC"});
             label.append(weekday,date);row.appendChild(label);
             const times=document.createElement("div");times.className="schedule-day-times";
-            const daySlots=slots.filter(slot=>new Date(slot.start_at).toDateString()===key);
+            const daySlots=slots.filter(slot=>new Date(slot.start_at).toLocaleDateString("en-CA",{timeZone:getUserTimeZone()})===key);
             if(!daySlots.length){const empty=document.createElement("span");empty.className="schedule-no-times";empty.textContent="Нет сеансов";times.appendChild(empty);}
             daySlots.forEach(slot=>{
                 const booked=counts[slot.id]||0, free=Math.max(0,slot.capacity-booked);
                 const button=document.createElement("button");button.type="button";button.className="schedule-slot-pill "+(free>0?"is-free":"is-busy");button.dataset.slotId=slot.id;
-                const time=document.createElement("strong");time.textContent=new Date(slot.start_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+                const time=document.createElement("strong");time.textContent=formatAppDateTime(slot.start_at,{hour:"2-digit",minute:"2-digit"});
                 const places=document.createElement("small");places.textContent=free>0?free+" мест свободно":"Занято";
                 button.append(time,places);button.disabled=free<=0;
                 if(free>0)button.addEventListener("click",()=>requestBookingForSlot(slot.id));
@@ -927,25 +970,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
     async function loadOwnerSlots() {
         const list=document.getElementById("owner-slots-list");if(!list)return;
-        const weekStart=new Date();weekStart.setHours(0,0,0,0);
-        weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
-        const weekEnd=new Date(weekStart);weekEnd.setDate(weekEnd.getDate()+7);
+        const {start:weekStart,end:weekEnd,localMonday}=getWeekBoundsForTimeZone("Europe/Moscow");
         const {data,error}=await supabaseClient.from("schedule_slots")
             .select("id,start_at,capacity,status").gte("start_at",weekStart.toISOString())
             .lt("start_at",weekEnd.toISOString()).order("start_at",{ascending:true}).limit(200);
         list.textContent="";
         if(error){list.textContent="Не удалось загрузить расписание.";console.error(error);return;}
         const slots=data||[],ids=slots.map(x=>x.id);let bookingRows=[];
-        if(ids.length){const result=await supabaseClient.from("bookings").select("slot_id,status").in("slot_id",ids).in("status",["pending","confirmed"]);if(!result.error)bookingRows=result.data||[];}
-        const counts={};bookingRows.forEach(x=>counts[x.slot_id]=(counts[x.slot_id]||0)+1);
+        if(ids.length){const result=await supabaseClient.from("bookings").select("slot_id,status").in("slot_id",ids).eq("status","confirmed");if(!result.error)bookingRows=result.data||[];}
+        const counts={};bookingRows.filter(x=>x.status==="confirmed").forEach(x=>counts[x.slot_id]=(counts[x.slot_id]||0)+1);
         for(let i=0;i<7;i++){
-            const day=new Date(weekStart);day.setDate(day.getDate()+i);
+            const day=new Date(localMonday);day.setUTCDate(day.getUTCDate()+i);
             const row=document.createElement("section");row.className="owner-calendar-day";
             const head=document.createElement("div");head.className="owner-calendar-day-head";
-            const title=document.createElement("strong");title.textContent=day.toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"});
+            const title=document.createElement("strong");title.textContent=day.toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long",timeZone:"UTC"});
             const deleteDay=document.createElement("button");deleteDay.type="button";deleteDay.className="schedule-delete-day";deleteDay.textContent="Удалить день";
             deleteDay.addEventListener("click",async()=>{
-                const daySlots=slots.filter(s=>new Date(s.start_at).toDateString()===day.toDateString());
+                const daySlots=slots.filter(s=>new Date(s.start_at).toLocaleDateString("en-CA",{timeZone:"Europe/Moscow"})===day.toLocaleDateString("en-CA",{timeZone:"UTC"}));
                 if(!daySlots.length)return;
                 if(!confirm("Убрать все сеансы этого дня? Сеансы с заявками будут закрыты, а пустые удалены."))return;
                 for(const slot of daySlots){
@@ -966,7 +1007,7 @@ document.addEventListener("DOMContentLoaded", function () {
             daySlots.forEach(slot=>{
                 const booked=counts[slot.id]||0,free=Math.max(0,slot.capacity-booked);
                 const chip=document.createElement("div");chip.className="owner-calendar-slot "+(slot.status==="open"&&free>0?"is-free":"is-busy");
-                const time=document.createElement("strong");time.textContent=new Date(slot.start_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+                const time=document.createElement("strong");time.textContent=new Date(slot.start_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"});
                 const places=document.createElement("small");places.textContent=slot.status!=="open"?"Закрыто":free>0?free+" из "+slot.capacity+" мест":"Занято";
                 const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.title="Удалить это время";
                 remove.addEventListener("click",async()=>{
@@ -1044,7 +1085,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const startValue=document.getElementById("owner-slot-start").value;
         const endValue=document.getElementById("owner-slot-end").value;
         const capacity=Number(document.getElementById("owner-slot-capacity").value);
-        const startAt=new Date(startValue),endAt=new Date(endValue);
+        const startAt=zonedDateTimeInputToUtc(startValue,"Europe/Moscow"),endAt=zonedDateTimeInputToUtc(endValue,"Europe/Moscow");
         if(!Number.isFinite(startAt.getTime())||!Number.isFinite(endAt.getTime())||startAt<=new Date()||endAt<=startAt||!Number.isInteger(capacity)||capacity<1||capacity>50){
             alert("Проверь дату, время и количество мест.");return;
         }
@@ -3495,6 +3536,16 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!profile) {
             throw new Error("Профиль пользователя не найден");
         }
+        const detectedTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Moscow";
+        const { data: savedTimeZoneRow, error: timeZoneReadError } = await supabaseClient
+            .from("profiles").select("timezone").eq("id", user.id).maybeSingle();
+        if (timeZoneReadError) console.warn("Не удалось прочитать часовой пояс:", timeZoneReadError.message);
+        profile = { ...profile, timezone: savedTimeZoneRow?.timezone || detectedTimeZone };
+        if (!savedTimeZoneRow?.timezone) {
+            const { error: timeZoneSaveError } = await supabaseClient
+                .from("profiles").update({ timezone: detectedTimeZone }).eq("id", user.id);
+            if (timeZoneSaveError) console.warn("Не удалось сохранить часовой пояс:", timeZoneSaveError.message);
+        }
         if (profile.is_blocked === true) {
             throw new Error("Этот аккаунт заблокирован. Доступ к приложению закрыт.");
         }
@@ -3564,6 +3615,17 @@ document.addEventListener("DOMContentLoaded", function () {
     function updateProfileDisplay(profile) {
         currentProfile = profile;
         const username = profile.username || profile.pseudonym || "";
+        const timezoneSelect = document.getElementById("profile-timezone-select");
+        const profileTimeZone = profile.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Moscow";
+        if (timezoneSelect) {
+            if (![...timezoneSelect.options].some(option => option.value === profileTimeZone)) {
+                const option = document.createElement("option");
+                option.value = profileTimeZone;
+                option.textContent = profileTimeZone + " · определён автоматически";
+                timezoneSelect.appendChild(option);
+            }
+            timezoneSelect.value = profileTimeZone;
+        }
 
         const nicknameInput = document.getElementById("profile-nickname-input");
         const nicknameDisplay = document.getElementById("profile-nickname-display");
@@ -4572,6 +4634,29 @@ document.addEventListener("DOMContentLoaded", function () {
                 profileAvatarButton.setAttribute("aria-label", originalLabel || "Изменить фотографию профиля");
                 profileAvatarButton.classList.remove("avatar-uploading");
                 avatarFileInput.value = "";
+            }
+        });
+    }
+
+    const profileTimeZoneSelect = document.getElementById("profile-timezone-select");
+    if (profileTimeZoneSelect) {
+        profileTimeZoneSelect.addEventListener("change", async function () {
+            if (!currentUser) return;
+            const timeZone = profileTimeZoneSelect.value;
+            try {
+                const { data, error } = await supabaseClient.from("profiles")
+                    .update({ timezone: timeZone })
+                    .eq("id", currentUser.id)
+                    .select("timezone")
+                    .single();
+                if (error) throw error;
+                currentProfile = { ...(currentProfile || {}), timezone: data.timezone };
+                await loadScheduleSlots();
+                await loadMyBookings();
+            } catch (error) {
+                console.error("Не удалось сохранить часовой пояс:", error);
+                alert("Не удалось сохранить часовой пояс. Попробуй ещё раз.");
+                profileTimeZoneSelect.value = currentProfile?.timezone || "Europe/Moscow";
             }
         });
     }
