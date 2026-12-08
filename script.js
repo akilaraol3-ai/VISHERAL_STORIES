@@ -111,6 +111,7 @@ document.addEventListener("DOMContentLoaded", function () {
             .select("id,title,description,genre,duration_minutes,cover_url,status,completion_status,sort_order,price_amount,price_currency")
             .eq("status", "published").order("sort_order", { ascending: true });
         if (error) { console.warn("Не удалось загрузить опубликованные истории:", error); return; }
+        publishedStoriesLoadedAt = Date.now();
         if (!data?.length) return;
         list.textContent = "";
         data.forEach(story => {
@@ -361,6 +362,7 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
         infoPagesCache = data || [];
+        infoPagesLoadedAt = Date.now();
         grid.textContent = "";
         if (!infoPagesCache.length) {
             grid.textContent = "Информационные разделы скоро появятся.";
@@ -705,6 +707,7 @@ document.addEventListener("DOMContentLoaded", function () {
             .limit(1)
             .maybeSingle();
         if(error) { console.warn("Не удалось загрузить карточку записи:",error); return; }
+        playerHomeBookingLoadedAt = Date.now();
         content.textContent="";
         const tag=document.createElement("span");
         tag.className="tag";
