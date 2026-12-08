@@ -245,8 +245,7 @@ document.addEventListener("DOMContentLoaded", function () {
             selectedBookingSlotId=null;
             const notify=await supabaseClient.functions.invoke("booking-notify",{body:{action:"request",booking_id:data}});
             if(notify.error) console.warn("Заявка сохранена, но уведомление не отправлено:",notify.error);
-            alert("Спасибо, что выбрали нашу историю! Ваша заявка отправлена. Пожалуйста, дождитесь подтверждения.");
-            await Promise.all([loadScheduleSlots(),loadMyBookings()]);
+            await Promise.all([loadScheduleSlots(),loadMyBookings(),loadPlayerHomeBookingCard()]);
         } catch(error) {
             alert(error.message || "Не удалось отправить заявку. Обнови расписание и попробуй снова.");
             await loadScheduleSlots();
@@ -584,6 +583,67 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    async function loadPlayerHomeBookingCard() {
+        const content=document.querySelector(".featured-content");
+        if(!content) return;
+        const chooseButton=content.querySelector(".main-button");
+        if(!currentUser || currentRole!=="user") {
+            content.querySelector(".tag")?.remove();
+            content.querySelector("h2") && (content.querySelector("h2").textContent="Твоя история скоро начнётся");
+            content.querySelector("p") && (content.querySelector("p").textContent="Выбери историю, чтобы найти своё приключение.");
+            if(chooseButton) chooseButton.textContent="Выбрать историю";
+            return;
+        }
+        const {data,error}=await supabaseClient.from("bookings")
+            .select("id,status,stories(title,cover_url),schedule_slots(start_at,end_at)")
+            .eq("user_id",currentUser.id)
+            .in("status",["pending","confirmed"])
+            .order("created_at",{ascending:false})
+            .limit(1)
+            .maybeSingle();
+        if(error) { console.warn("Не удалось загрузить карточку записи:",error); return; }
+        content.textContent="";
+        const tag=document.createElement("span");
+        tag.className="tag";
+        const title=document.createElement("h2");
+        const description=document.createElement("p");
+        if(!data) {
+            tag.textContent="СКОРО";
+            title.textContent="Твоя история скоро начнётся";
+            description.textContent="Выбери историю, чтобы найти своё приключение.";
+            content.append(tag,title,description);
+            if(chooseButton) { chooseButton.textContent="Выбрать историю"; content.appendChild(chooseButton); }
+            return;
+        }
+        const storyTitle=data.stories?.title || "Твоя история";
+        const start=data.schedule_slots?.start_at;
+        if(data.status==="pending") {
+            tag.textContent="ЗАЯВКА ОТПРАВЛЕНА";
+            title.textContent=storyTitle;
+            description.textContent="Твоя заявка отправлена. Ожидай подтверждения записи.";
+            if(start) {
+                const when=document.createElement("small");
+                when.className="home-booking-details";
+                when.textContent=formatAppDateTime(start,{weekday:"long",day:"numeric",month:"long"})+" · "+formatAppDateTime(start,{hour:"2-digit",minute:"2-digit"});
+                content.append(tag,title,description,when);
+            } else content.append(tag,title,description);
+            return;
+        }
+        tag.textContent="ЗАПИСЬ ПОДТВЕРЖДЕНА";
+        title.textContent=storyTitle;
+        description.textContent="Твоя история скоро начнётся";
+        const details=document.createElement("div");
+        details.className="home-booking-details";
+        if(start) {
+            const date=document.createElement("span");
+            date.textContent=formatAppDateTime(start,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+            const time=document.createElement("strong");
+            time.textContent=formatAppDateTime(start,{hour:"2-digit",minute:"2-digit"});
+            details.append(date,time);
+        } else details.textContent="Дата и время уточняются";
+        content.append(tag,title,description,details);
+    }
+
     function showHome() {
         setBottomNavActive("home");
         homePage?.classList.remove("catalog-only");
@@ -591,6 +651,7 @@ document.addEventListener("DOMContentLoaded", function () {
         loadInfoPages();
         loadPublishedStories();
         loadScheduleSlots();
+        loadPlayerHomeBookingCard();
     }
 
     function showCatalog() {
