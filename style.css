@@ -4092,3 +4092,5 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 #story-page .story-extra[hidden],#story-page .story-episodes-section[hidden],#story-page .story-reviews[hidden]{display:none!important}
 @media(min-width:560px){.stories-list{grid-template-columns:repeat(2,minmax(0,1fr))}.stories-list .story-card{min-height:210px}}
 @media(max-width:380px){.detail-hero{min-height:420px;height:68vh}.detail-meta{gap:5px}.detail-info-chip{padding:0 8px;font-size:10px}.story-information{padding-left:17px;padding-right:17px}}
+
+body.story-detail-view .topbar,body.story-detail-view .bottom-nav{display:none!important}body.story-detail-view main{max-width:none;padding:0 0 24px}body.story-detail-view #story-page{padding-bottom:24px}
