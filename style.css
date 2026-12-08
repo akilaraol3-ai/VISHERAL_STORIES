@@ -3961,3 +3961,5 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 
 #home-page.catalog-only> :not(.catalog){display:none!important}
 #home-page.catalog-only>.catalog{display:block!important}
+
+.profile-booking-status{display:block;margin-top:8px;color:#cfc2d6;font-size:12px}
