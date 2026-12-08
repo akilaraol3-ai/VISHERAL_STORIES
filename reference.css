@@ -566,3 +566,136 @@ button:not(:disabled):active{filter:brightness(1.12)}
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
 }
+
+
+/* FINAL MOBILE LAYOUT OVERRIDES — keep the information cards and bottom bar stable. */
+#home-info-nav {
+  display: block !important;
+  width: 100% !important;
+  max-width: 760px !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding: 0 20px 12px !important;
+  box-sizing: border-box !important;
+}
+#home-info-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-auto-rows: minmax(64px, auto) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-sizing: border-box !important;
+}
+#home-info-grid .home-info-tile {
+  display: flex !important;
+  flex: initial !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 64px !important;
+  height: auto !important;
+  padding: 9px 8px !important;
+  overflow: visible !important;
+  border: 1px solid rgba(214, 137, 151, .3) !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, .045) !important;
+  color: #f3dadd !important;
+  text-align: center !important;
+  white-space: normal !important;
+  box-sizing: border-box !important;
+}
+#home-info-grid .home-info-tile strong {
+  display: block !important;
+  width: 100% !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+#home-info-grid .home-info-tile span {
+  display: block !important;
+  max-width: 100% !important;
+  margin-top: 4px !important;
+  color: #c5a8ac !important;
+  font-size: 10px !important;
+  line-height: 1.25 !important;
+  white-space: normal !important;
+}
+.bottom-nav {
+  position: fixed !important;
+  z-index: 100 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-around !important;
+  gap: 4px !important;
+  width: 100% !important;
+  height: calc(72px + env(safe-area-inset-bottom)) !important;
+  min-height: calc(72px + env(safe-area-inset-bottom)) !important;
+  max-height: calc(72px + env(safe-area-inset-bottom)) !important;
+  padding: 6px 7px calc(6px + env(safe-area-inset-bottom)) !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+  background: rgba(19, 8, 22, .97) !important;
+  border-top: 1px solid rgba(217, 154, 180, .24) !important;
+  box-shadow: 0 -8px 26px rgba(0, 0, 0, .3) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+}
+.bottom-nav a,
+.bottom-nav a#chats-nav-button:not([hidden]) {
+  flex: 1 1 0 !important;
+  align-self: stretch !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  width: auto !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 3px !important;
+  border: 1px solid transparent !important;
+  border-radius: 14px !important;
+  box-sizing: border-box !important;
+  color: #c7aab6 !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+  font-weight: 600 !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  transform: none !important;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease !important;
+}
+.bottom-nav a.active,
+.bottom-nav a[aria-current="page"] {
+  color: #fff0f5 !important;
+  background: linear-gradient(145deg, rgba(133, 45, 82, .88), rgba(75, 25, 57, .96)) !important;
+  border-color: rgba(239, 163, 191, .5) !important;
+  text-shadow: 0 0 10px rgba(255, 215, 230, .25) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 0 16px rgba(166,75,108,.2) !important;
+  transform: none !important;
+}
+.bottom-nav a#chats-nav-button[hidden] {
+  display: none !important;
+}
+@media (min-width: 560px) {
+  #home-info-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
