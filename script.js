@@ -2092,7 +2092,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const row=document.createElement("div");
             row.className="chat-message-row "+(author?"story-author-message":"story-character-message");
             row.dataset.messageId="story-event-"+item.id; row.dataset.createdAt=item.created_at;
-            row.style.animationDelay=Math.min(index*0.42,8)+"s";
+            row.style.animationDelay=Math.max(0,Math.min((new Date(item.created_at).getTime()-Date.now())/1000,8))+"s";
             if(!author) {
                 const avatarUrl=String(item.metadata?.character_avatar_url||"");
                 if(avatarUrl.startsWith("https://") || avatarUrl.startsWith("http://")) {
