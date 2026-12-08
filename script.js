@@ -4864,12 +4864,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
         } finally {
             telegramAuthInProgress = false;
-            // Не убираем стартовый экран, пока сервер не подтвердит режим профилактики.
-            // Это исключает кратковременный показ главной страницы обычному игроку.
+            // Сначала открываем интерфейс после проверки авторизации и профилактики.
+            // Предзагрузка аватаров чатов необязательна и не должна блокировать главную.
             const maintenanceActive = await refreshMaintenanceMode();
-            if (!maintenanceActive && currentUser) await preloadChatRoomAvatars();
             const roleOverlay = document.getElementById("role-check-overlay");
             if (roleOverlay) roleOverlay.style.display = "none";
+            if (!maintenanceActive && currentUser) {
+                preloadChatRoomAvatars().catch(error => {
+                    console.warn("Не удалось заранее загрузить аватары чатов:", error);
+                });
+            }
         }
     }
 
