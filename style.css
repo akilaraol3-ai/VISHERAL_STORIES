@@ -4798,3 +4798,117 @@ table td,table th{border-color:rgba(239,133,183,.14)!important}
 .detail-info-chip.is-completed #detail-completion {color:#dcffe9!important}
 .detail-tooltip[hidden] {display:none!important}
 .detail-tooltip:not([hidden]) {display:block!important}
+
+
+/* VISHERAL STORIES — CHERRY NOIR visual identity */
+:root{
+  --background:#100508;
+  --surface:rgba(38,8,16,.82);
+  --surface-light:rgba(67,12,25,.72);
+  --primary:#d42b4d;
+  --primary-hover:#f05a70;
+  --text:#fff3f2;
+  --muted:#c6a5a8;
+  --border:rgba(226,76,99,.24);
+  --accent:#a71936;
+  --glass:rgba(43,8,20,.72);
+}
+html,body{background-color:#100508!important;color:#fff3f2!important}
+body{
+ background:
+  radial-gradient(ellipse at 8% 4%,rgba(137,13,39,.22),transparent 35%),
+  radial-gradient(ellipse at 92% 35%,rgba(72,20,49,.16),transparent 34%),
+  linear-gradient(150deg,#100508 0%,#1b070d 48%,#0d0509 100%)!important;
+}
+.topbar,.bottom-nav,.home-info-nav{
+ background:rgba(20,5,10,.88)!important;
+ border-color:rgba(226,76,99,.22)!important;
+ box-shadow:0 12px 34px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.045)!important;
+}
+.brand,.brand-mark,.eyebrow,.section-label,.section-heading>span{color:#e86a79!important}
+.welcome h1 span{color:#f06b7b!important;text-shadow:0 0 24px rgba(219,43,72,.32)!important}
+.welcome-text{color:#c7a9aa!important}
+.profile-button,.secondary-button,.genre-button,.genre-filter,.schedule-day,.schedule-slot,
+.profile-stat,.profile-section,.booking-confirm-card,.info-page-card,.featured-card,
+.owner-section,.owner-card,.owner-panel-card,.actor-card,.chat-panel,.chat-input-wrap,
+.app-dialog,.modal-card,.settings-card,.schedule-day-row,.owner-calendar-day{
+ border-color:rgba(218,73,94,.22)!important;
+ background:linear-gradient(145deg,rgba(65,14,25,.78),rgba(25,7,13,.9))!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.055),0 13px 34px rgba(0,0,0,.25)!important;
+}
+.featured-card{background:linear-gradient(135deg,rgba(105,17,36,.82),rgba(42,9,20,.92) 65%,rgba(25,7,14,.96))!important}
+.tag,.story-card-genre,.story-card-completion,.story-completion-label,.detail-info-chip{
+ border-color:rgba(241,116,132,.24)!important;
+ background:rgba(54,10,21,.72)!important;color:#ffe7e8!important;
+}
+.main-button,.detail-booking-button,.booking-confirm-submit,.owner-maintenance-button,
+button.primary,.app-dialog-confirm{
+ border:1px solid rgba(255,190,190,.26)!important;
+ background:linear-gradient(112deg,#c51d3d 0%,#8f142e 62%,#501329 100%)!important;
+ color:#fff7f5!important;
+ box-shadow:0 0 22px rgba(185,24,54,.22),0 9px 26px rgba(30,4,12,.38),inset 0 1px rgba(255,255,255,.16)!important;
+}
+.genre-filters .genre-button,.genre-button,.genre-filter{
+ border-color:rgba(221,91,108,.19)!important;background:rgba(47,10,19,.7)!important;color:#e9d1d1!important;
+}
+.genre-filters .genre-button.active,.genre-button.active,.genre-filter.active{
+ background:linear-gradient(110deg,rgba(172,24,49,.9),rgba(99,19,42,.94))!important;
+ border-color:rgba(255,145,157,.34)!important;color:#fff!important;
+ box-shadow:0 0 18px rgba(182,27,55,.22)!important;
+}
+.stories-list .story-card,.story-card{
+ border-color:rgba(222,75,95,.23)!important;
+ background:linear-gradient(145deg,rgba(65,13,25,.82),rgba(23,6,12,.94))!important;
+}
+.story-completion-tooltip,.detail-tooltip,.profile-popover,.chat-context-menu{
+ border-color:rgba(232,91,111,.25)!important;background:rgba(31,7,14,.96)!important;color:#fff0ef!important;
+ box-shadow:0 14px 40px rgba(0,0,0,.38)!important;
+}
+.detail-hero::before{background:linear-gradient(180deg,rgba(12,3,7,.18),rgba(12,3,7,.04) 34%,rgba(15,4,9,.72) 76%,#100508 100%)!important}
+.detail-round-button{
+ border-color:rgba(241,115,132,.3)!important;background:rgba(38,7,16,.76)!important;color:#fff!important;
+ box-shadow:0 0 20px rgba(192,28,57,.18),inset 0 1px rgba(255,255,255,.12)!important;
+}
+.detail-description{color:#ead5d3!important}
+input,textarea,select,.form-control{
+ border-color:rgba(222,83,103,.25)!important;background:rgba(35,7,15,.82)!important;color:#fff0ee!important;
+}
+input::placeholder,textarea::placeholder{color:#a98287!important}
+#role-check-overlay,#maintenance-overlay,.app-dialog-overlay,.booking-confirm-overlay,.info-page-overlay{
+ background:rgba(12,3,7,.86)!important;
+}
+.maintenance-card,.app-dialog,.booking-confirm-card,.info-page-card{
+ border-color:rgba(230,91,111,.28)!important;
+ background:linear-gradient(145deg,rgba(83,16,31,.9),rgba(28,6,14,.97))!important;
+}
+.maintenance-mark,.role-check-mark{color:#ff8794!important}
+#pseudonym-overlay .pseudonym-card{
+ border-color:rgba(230,91,111,.3)!important;
+ background:linear-gradient(145deg,rgba(83,16,31,.9),rgba(28,6,14,.97))!important;
+}
+#pseudonym-overlay .pseudonym-submit{background:linear-gradient(112deg,#c51d3d,#8f142e 62%,#501329)!important}
+.story-card-completion.is-progress,.detail-info-chip.is-progress{
+ background:rgba(165,26,49,.32)!important;border-color:rgba(255,103,122,.4)!important;color:#ffe0e2!important;
+}
+.story-card-completion.is-completed,.detail-info-chip.is-completed{
+ background:rgba(35,111,73,.28)!important;border-color:rgba(100,213,145,.34)!important;color:#dcffe9!important;
+}
+
+/* Floating exit control for the story detail screen */
+.floating-back-to-catalog{
+ position:fixed!important;left:50%!important;bottom:calc(82px + env(safe-area-inset-bottom))!important;
+ transform:translateX(-50%)!important;z-index:9998!important;
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;
+ min-width:132px!important;min-height:48px!important;padding:0 22px!important;
+ border:1px solid rgba(255,143,157,.38)!important;border-radius:999px!important;
+ background:linear-gradient(115deg,rgba(126,15,37,.96),rgba(53,9,22,.97))!important;
+ color:#fff4f2!important;font-size:14px!important;font-weight:650!important;letter-spacing:.02em!important;
+ box-shadow:0 8px 30px rgba(0,0,0,.42),0 0 24px rgba(199,27,57,.24),inset 0 1px rgba(255,255,255,.13)!important;
+ animation:cherry-exit-rise .24s ease-out both!important;
+}
+.floating-back-to-catalog[hidden]{display:none!important}
+.floating-back-to-catalog span:first-child{font-size:19px!important;line-height:1!important}
+@keyframes cherry-exit-rise{from{opacity:0;transform:translate(-50%,12px)!important}to{opacity:1;transform:translate(-50%,0)!important}}
+@media(max-width:768px){
+ .floating-back-to-catalog{bottom:calc(78px + env(safe-area-inset-bottom))!important}
+}
