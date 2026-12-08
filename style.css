@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap');
 
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 
@@ -4918,7 +4919,6 @@ input::placeholder,textarea::placeholder{color:#a98287!important}
    VISHERAL STORIES — LUXURY CHERRY EDITION
    Visual-only refresh: preserves existing page structure/logic.
    ========================================================= */
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap');
 
 :root {
   --background:#0d0508;
@@ -5133,4 +5133,12 @@ input:focus,textarea:focus,select:focus {
   .featured-card {min-height:205px!important}
   .welcome {padding-top:28px!important}
   .stories-list .story-card {box-shadow:0 7px 18px rgba(0,0,0,.2)!important}
+}
+
+
+/* Catalog tab: add breathing room above its title row */
+@media(max-width:768px){
+  #home-page.catalog-only>.catalog>.section-heading{
+    margin-top:24px!important;
+  }
 }
