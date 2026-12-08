@@ -5357,23 +5357,37 @@ document.addEventListener("DOMContentLoaded", function () {
         return new Promise(resolve => {
             const overlay = document.createElement("div");
             overlay.className = "app-dialog-overlay";
-            overlay.innerHTML = '<div class="app-dialog" role="dialog" aria-modal="true"><h2></h2><p></p><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Отмена</button><button type="button" class="app-dialog-confirm"></button></div></div>';
+            overlay.innerHTML = '<div class="app-dialog" role="dialog" aria-modal="true" aria-labelledby="app-dialog-title"><span class="app-dialog-mark" aria-hidden="true">✦</span><h2 id="app-dialog-title"></h2><p></p><div class="app-dialog-actions"><button type="button" class="app-dialog-cancel">Отмена</button><button type="button" class="app-dialog-confirm"></button></div></div>';
             overlay.querySelector("h2").textContent = title;
             overlay.querySelector("p").textContent = message;
             overlay.querySelector(".app-dialog-confirm").textContent = confirmText;
             document.body.appendChild(overlay);
-            overlay.querySelector(".app-dialog-cancel").addEventListener("click", () => { overlay.remove(); resolve(false); });
-            overlay.querySelector(".app-dialog-confirm").addEventListener("click", () => { overlay.remove(); resolve(true); });
+            const close = value => { window.removeEventListener("keydown", onKeyDown); overlay.remove(); resolve(value); };
+            const onKeyDown = event => { if (event.key === "Escape") close(false); };
+            overlay.addEventListener("click", event => { if (event.target === overlay) close(false); });
+            window.addEventListener("keydown", onKeyDown);
+            overlay.querySelector(".app-dialog-cancel").addEventListener("click", () => close(false));
+            overlay.querySelector(".app-dialog-confirm").addEventListener("click", () => close(true));
+            overlay.querySelector(".app-dialog-cancel").focus({preventScroll:true});
         });
     }
     function showAppNotice(message) {
+        document.querySelectorAll(".app-dialog-overlay").forEach(item => item.remove());
         const overlay = document.createElement("div");
         overlay.className = "app-dialog-overlay";
-        overlay.innerHTML = '<div class="app-dialog" role="alert"><p></p><button type="button" class="app-dialog-confirm">Понятно</button></div>';
-        overlay.querySelector("p").textContent = message;
+        overlay.innerHTML = '<div class="app-dialog" role="alertdialog" aria-modal="true" aria-labelledby="app-notice-title"><span class="app-dialog-mark" aria-hidden="true">✦</span><h2 id="app-notice-title">Обрати внимание</h2><p></p><button type="button" class="app-dialog-confirm">Понятно</button></div>';
+        overlay.querySelector("p").textContent = String(message ?? "");
         document.body.appendChild(overlay);
-        overlay.querySelector("button").addEventListener("click", () => overlay.remove());
+        const close = () => { window.removeEventListener("keydown", onKeyDown); overlay.remove(); };
+        const onKeyDown = event => { if (event.key === "Escape") close(); };
+        overlay.addEventListener("click", event => { if (event.target === overlay) close(); });
+        window.addEventListener("keydown", onKeyDown);
+        overlay.querySelector("button").addEventListener("click", close);
+        overlay.querySelector("button").focus({preventScroll:true});
     }
+    // Все системные уведомления приложения показываем в едином фирменном окне,
+    // а не стандартным браузерным alert с чужим оформлением.
+    window.alert = message => showAppNotice(message);
 
     // 19. НИЖНЕЕ МЕНЮ
     // =====================================
