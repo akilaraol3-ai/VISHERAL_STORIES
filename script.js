@@ -208,8 +208,9 @@ document.addEventListener("DOMContentLoaded", function () {
     async function requestBookingForSlot(slotId) {
         if (!currentUser) { showAuth("Сначала войди в игровой аккаунт, чтобы записаться."); return; }
         if (!currentStoryId || !currentStoryRecord) {
-            alert("Сначала выбери историю в каталоге, а затем нажми «Записаться на игру».");
-            document.getElementById("catalog")?.scrollIntoView({behavior:"smooth"}); return;
+            showCatalog();
+            alert("Сначала выбери историю, а затем нажми «Записаться на игру».");
+            return;
         }
         const slot = (window.vishScheduleSlotsCache || []).find(item => item.id === slotId);
         if (!slot) { alert("Это время уже недоступно. Обнови расписание."); await loadScheduleSlots(); return; }
@@ -447,6 +448,14 @@ document.addEventListener("DOMContentLoaded", function () {
         const profileButton = event.target.closest(".profile-button");
         const profileLink = event.target.closest('.bottom-nav a[href="#profile"]');
         const chatsLink = event.target.closest("#chats-nav-button");
+        const catalogLink = event.target.closest('.bottom-nav a[href="#catalog"]');
+
+        if (catalogLink) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            showCatalog();
+            return;
+        }
 
         if (profileButton || profileLink) {
             event.preventDefault();
@@ -577,10 +586,20 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function showHome() {
         setBottomNavActive("home");
+        homePage?.classList.remove("catalog-only");
         showPage(homePage);
         loadInfoPages();
         loadPublishedStories();
         loadScheduleSlots();
+    }
+
+    function showCatalog() {
+        if (!homePage) return;
+        homePage.classList.add("catalog-only");
+        setBottomNavActive("catalog");
+        showPage(homePage);
+        loadPublishedStories();
+        window.scrollTo({top:0,behavior:"smooth"});
     }
 
     function showProfile() {
@@ -4430,15 +4449,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const backToCatalog =
         document.getElementById("back-to-catalog");
 
-    if (backToCatalog) {
-        backToCatalog.addEventListener("click", function () {
-            showHome();
-
-            document.getElementById("catalog").scrollIntoView({
-                behavior: "smooth"
-            });
-        });
-    }
+    if (backToCatalog) backToCatalog.addEventListener("click", showCatalog);
 
     const openProfileButton = document.getElementById("open-profile-button");
     if (openProfileButton) openProfileButton.addEventListener("click", showProfile);
@@ -4453,13 +4464,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const storiesButton =
         document.querySelector(".main-button");
 
-    if (storiesButton) {
-        storiesButton.addEventListener("click", function () {
-            document.getElementById("catalog").scrollIntoView({
-                behavior: "smooth"
-            });
-        });
-    }
+    if (storiesButton) storiesButton.addEventListener("click", showCatalog);
 
     // =====================================
     // 17. РЕАЛЬНАЯ ЗАПИСЬ НА ИГРУ
