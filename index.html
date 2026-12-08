@@ -398,6 +398,8 @@
             <input id="owner-story-duration" class="owner-users-search" type="number" min="1" max="1440" placeholder="Например, 90">
             <label class="info-editor-label" for="owner-story-cover">Ссылка на обложку (необязательно)</label>
             <input id="owner-story-cover" class="owner-users-search" type="url" placeholder="https://…">
+            <label class="info-editor-label" for="owner-story-completion">Состояние истории</label>
+            <select id="owner-story-completion" class="owner-users-search"><option value="in_progress">В процессе — будут новые серии</option><option value="completed">Завершена — новых серий не планируется</option></select>
             <label class="info-editor-label" for="owner-story-status">Статус</label>
             <select id="owner-story-status" class="owner-users-search"><option value="draft">Черновик — в разработке</option><option value="published">Опубликована — видна в каталоге</option><option value="archived">На паузе — скрыта из каталога</option></select>
             <button class="owner-maintenance-button" id="owner-story-save" type="button">Сохранить историю</button>
@@ -784,6 +786,6 @@
 
         <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="script.js?v=20261208-0401" defer></script>
+    <script src="script.js?v=20261208-0402" defer></script>
 </body>
 </html>
