@@ -3958,3 +3958,6 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 .booking-confirm-details div{display:flex;justify-content:space-between;gap:14px;font-size:13px}
 .booking-confirm-details span{color:#a39ba9}
 .booking-confirm-note{margin:15px 0;color:#a39ba9;font-size:12px;line-height:1.55}
+
+#home-page.catalog-only> :not(.catalog){display:none!important}
+#home-page.catalog-only>.catalog{display:block!important}
