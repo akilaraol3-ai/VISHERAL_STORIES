@@ -7,7 +7,7 @@ const css = readFileSync("rebuild/styles.css", "utf8");
 
 new Function(js);
 assert.ok(!html.includes("\\n      <section"), "Literal escaped newline found in HTML");
-const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(x => x[1]);
+const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]);
 assert.equal(new Set(ids).size, ids.length, "Duplicate IDs in rebuilt HTML");
 for (const id of ["page-home","page-catalog","page-story","page-schedule","page-profile","page-portal","page-info","page-chats","page-chat-room","schedule-story","avatar-upload","chat-send-form"]) {
   assert.ok(ids.includes(id), "Missing rebuilt screen/control: " + id);
@@ -24,6 +24,6 @@ for (const fn of ["request_booking","review_booking_request","finish_session_cha
 for (const section of ["loadStoryManager","loadEpisodeManager","loadCharacterManager","loadSceneManager","loadScheduleManager","loadBookingManagement","loadActorManager","loadUserManager","loadInfoManager","loadSessionManager","loadActorAvailability","loadActorAssignments"]) {
   assert.ok(js.includes("function "+section), "Missing management screen: " + section);
 }
-assert.match(css, /\\.bottom-nav\\s*\\{[^}]*position\\s*:\\s*fixed/s);
+assert.match(css, /\.bottom-nav\s*\{[^}]*position\s*:\s*fixed/s);
 assert.doesNotMatch(js, /service_role|sb_secret_[A-Za-z0-9_-]+/i);
 console.log("Rebuild smoke tests passed: syntax, markup, navigation, data flows and management screens.");
