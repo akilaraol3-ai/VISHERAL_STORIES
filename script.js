@@ -130,9 +130,27 @@ document.addEventListener("DOMContentLoaded", function () {
             genre.className = "story-card-genre";
             genre.textContent = genres.join(" · ") || "ИСТОРИЯ";
             const isCompleted = story.completion_status === "completed";
-            const completion = document.createElement("span");
+            const completion = document.createElement("button");
+            completion.type = "button";
             completion.className = "story-card-completion" + (isCompleted ? " is-completed" : " is-progress");
-            completion.textContent = isCompleted ? "✓ Завершена" : "◷ Не завершена";
+            completion.textContent = isCompleted ? "✓ Завершена  ⓘ" : "◷ Не завершена  ⓘ";
+            completion.setAttribute("aria-expanded", "false");
+            completion.setAttribute("aria-label", isCompleted ? "Статус истории: завершена. Показать пояснение" : "Статус истории: не завершена. Показать пояснение");
+            const completionHint = document.createElement("span");
+            completionHint.className = "story-card-completion-hint";
+            completionHint.hidden = true;
+            completionHint.textContent = isCompleted
+                ? "Все серии этой истории опубликованы. Приятного прохождения!"
+                : "История ещё выходит. Новые серии будут публиковаться по мере готовности.";
+            completion.addEventListener("click", event => {
+                event.preventDefault();
+                event.stopPropagation();
+                const willOpen = completionHint.hidden;
+                document.querySelectorAll(".story-card-completion-hint").forEach(item => item.hidden = true);
+                document.querySelectorAll(".story-card-completion[aria-expanded]").forEach(item => item.setAttribute("aria-expanded", "false"));
+                completionHint.hidden = !willOpen;
+                completion.setAttribute("aria-expanded", String(willOpen));
+            });
             const title = document.createElement("h3");
             title.textContent = story.title;
             const favorite = document.createElement("button");
@@ -148,7 +166,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (currentStoryId === story.id) updateFavoriteButton(document.getElementById("detail-favorite-toggle"), favoriteStoryIds.has(story.id));
                 applyCatalogFilter();
             });
-            card.append(genre, completion, title, favorite);
+            card.append(genre, completion, title, favorite, completionHint);
             card.setAttribute("role", "button");
             card.setAttribute("tabindex", "0");
             card.setAttribute("aria-label", "Открыть историю: " + story.title);
@@ -163,7 +181,15 @@ document.addEventListener("DOMContentLoaded", function () {
                 document.getElementById("detail-description").textContent = story.description || "Описание пока не добавлено.";
                 document.getElementById("detail-duration").textContent = formatStoryDuration(story.duration_minutes);
                 const completed = story.completion_status === "completed";
-                document.getElementById("detail-completion").textContent = completed ? "Завершена" : "Не завершена";
+                const detailCompletion = document.getElementById("detail-completion");
+                detailCompletion.textContent = completed ? "Завершена" : "Не завершена";
+                detailCompletion.classList.toggle("is-completed", completed);
+                detailCompletion.classList.toggle("is-progress", !completed);
+                const completionInfoButton = detailCompletion.closest(".detail-info-chip");
+                if (completionInfoButton) {
+                    completionInfoButton.classList.toggle("is-completed", completed);
+                    completionInfoButton.classList.toggle("is-progress", !completed);
+                }
                 document.getElementById("detail-completion-tooltip").textContent = completed
                     ? "Все серии этой истории опубликованы. Приятного прохождения!"
                     : "История ещё выходит. Новые серии будут публиковаться по мере готовности.";
@@ -4887,15 +4913,18 @@ document.addEventListener("DOMContentLoaded", function () {
         updateFavoriteButton(document.querySelector('.story-card[data-db-story="' + currentStoryId + '"] .story-card-favorite'), favoriteStoryIds.has(currentStoryId));
         applyCatalogFilter();
     });
-    document.querySelectorAll(".detail-info-chip").forEach(button => {
-        button.addEventListener("click", function () {
-            const target = document.getElementById(button.dataset.tooltipTarget);
-            if (!target) return;
-            const wasHidden = target.hidden;
-            document.querySelectorAll(".detail-tooltip").forEach(item => item.hidden = true);
-            target.hidden = !wasHidden;
-        });
-    });
+    // Capture clicks on detail info chips before any page/card handlers.
+    document.addEventListener("click", function (event) {
+        const button = event.target.closest(".detail-info-chip");
+        if (!button) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const target = document.getElementById(button.dataset.tooltipTarget);
+        if (!target) return;
+        const wasHidden = target.hidden;
+        document.querySelectorAll(".detail-tooltip").forEach(item => item.hidden = true);
+        target.hidden = !wasHidden;
+    }, true);
 
     const openProfileButton = document.getElementById("open-profile-button");
     if (openProfileButton) openProfileButton.addEventListener("click", showProfile);
