@@ -21,3 +21,11 @@ assert.equal(
 );
 
 console.log("VISHERAL STORIES utility tests passed");
+
+assert.equal(utils.containsProfanity("Акила"), false);
+assert.equal(utils.containsProfanity("Visheral_2026"), false);
+assert.equal(utils.containsProfanity("хуйня"), true);
+assert.equal(utils.containsProfanity("xуйн"), true);
+assert.equal(utils.containsProfanity("f.u.c.k"), true);
+assert.equal(utils.containsProfanity(null), false);
+assert.equal(Object.isFrozen(utils), true);
