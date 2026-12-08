@@ -3717,7 +3717,7 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 .schedule-slot-pill strong,.owner-calendar-slot strong{font-size:11px}
 .schedule-slot-pill small,.owner-calendar-slot small{font-size:9px}
 .schedule-slot-pill.is-free,.owner-calendar-slot.is-free{background:rgba(85,189,131,.13);border-color:rgba(85,189,131,.35);color:#79d6a0}
-.schedule-slot-pill.is-busy,.owner-calendar-slot.is-busy{background:rgba(215,107,120,.13);border-color:rgba(215,107,120,.35);color:#e58c98}
+.schedule-slot-pill.is-busy,.owner-calendar-slot.is-busy{background:rgba(174,180,190,.12);border-color:rgba(174,180,190,.25);color:#b9bec8}
 .schedule-slot-pill:disabled{cursor:not-allowed;opacity:.85}
 .schedule-no-times{align-self:center;color:var(--muted);font-size:10px}
 .owner-calendar-day-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
@@ -4041,3 +4041,8 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 .story-archive-item-actions{display:flex;gap:6px;flex-shrink:0}
 .story-archive-item-actions button:first-child{padding:6px 9px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;font-size:10px}
 @media(max-width:420px){.story-archive-item{align-items:flex-start;flex-direction:column}.story-archive-item-actions{align-self:flex-end}}
+
+.story-price-label{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:7px 13px;border:1px solid rgba(85,189,131,.28);border-radius:999px;background:rgba(85,189,131,.12);color:#79d6a0;font-size:13px;font-weight:750}
+.schedule-slot-pill.is-free::before,.owner-calendar-slot.is-free::before,.schedule-legend-free::before{content:"";display:inline-block;width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#79d6a0}
+.schedule-slot-pill.is-busy::before,.owner-calendar-slot.is-busy::before,.schedule-legend-busy::before{content:"";display:inline-block;width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#aeb4be}
+.schedule-legend-busy{color:#aeb4be}
