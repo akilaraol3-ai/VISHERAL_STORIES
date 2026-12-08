@@ -1586,6 +1586,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     async function loadChatRooms() {
         if (!chatRoomsList) return;
+        const archiveOpenButton = document.getElementById("story-archive-open");
+        const archivePanel = document.getElementById("story-archive-panel");
+        if (archiveOpenButton) archiveOpenButton.style.display = currentRole === "owner" && archivePanel?.style.display !== "block" ? "flex" : "none";
         chatRoomsList.textContent = "";
         const loading = document.createElement("p");
         loading.className = "chat-empty-state";
@@ -1690,6 +1693,95 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    async function loadStoryArchiveWeeks() {
+        const container = document.getElementById("story-archive-weeks");
+        if (!container || currentRole !== "owner") return;
+        container.replaceChildren();
+        const loading=document.createElement("p");loading.className="chat-empty-state";loading.textContent="Загружаем архив...";
+        container.appendChild(loading);
+
+        const {data:rooms,error}=await supabaseClient.from("chat_rooms")
+            .select("id,room_type,title,avatar_path,created_at,slot_id,booking_id,is_archived")
+            .eq("room_type","session").eq("is_archived",true).order("created_at",{ascending:false}).limit(300);
+        if(error){console.error("Story archive:",error);container.textContent="Не удалось загрузить архив.";return;}
+        container.replaceChildren();
+        if(!rooms?.length){const empty=document.createElement("p");empty.className="chat-empty-state";empty.textContent="Пока нет завершённых игровых сессий.";container.appendChild(empty);return;}
+
+        const slotIds=[...new Set(rooms.map(r=>r.slot_id).filter(Boolean))];
+        const bookingIds=[...new Set(rooms.map(r=>r.booking_id).filter(Boolean))];
+        const [slotsResult,bookingsResult]=await Promise.all([
+            slotIds.length?supabaseClient.from("schedule_slots").select("id,start_at").in("id",slotIds):Promise.resolve({data:[]}),
+            bookingIds.length?supabaseClient.from("bookings").select("id,user_id,story_id").in("id",bookingIds):Promise.resolve({data:[]})
+        ]);
+        const slots=new Map((slotsResult.data||[]).map(x=>[x.id,x]));
+        const bookings=new Map((bookingsResult.data||[]).map(x=>[x.id,x]));
+        const storyIds=[...new Set((bookingsResult.data||[]).map(x=>x.story_id).filter(Boolean))];
+        const userIds=[...new Set((bookingsResult.data||[]).map(x=>x.user_id).filter(Boolean))];
+        const [storiesResult,profilesResult]=await Promise.all([
+            storyIds.length?supabaseClient.from("stories").select("id,title").in("id",storyIds):Promise.resolve({data:[]}),
+            userIds.length?supabaseClient.from("profiles").select("id,username,pseudonym").in("id",userIds):Promise.resolve({data:[]})
+        ]);
+        const stories=new Map((storiesResult.data||[]).map(x=>[x.id,x.title]));
+        const profiles=new Map((profilesResult.data||[]).map(x=>[x.id,x.username||x.pseudonym||"Игрок"]));
+        const weeks=new Map();
+        for(const room of rooms){
+            const slot=slots.get(room.slot_id);
+            const booking=bookings.get(room.booking_id);
+            const sessionDate=new Date(slot?.start_at||room.created_at);
+            const utcDay=sessionDate.getUTCDay();
+            const monday=new Date(Date.UTC(sessionDate.getUTCFullYear(),sessionDate.getUTCMonth(),sessionDate.getUTCDate()-((utcDay+6)%7)));
+            const weekStart=monday.toISOString().slice(0,10);
+            if(!weeks.has(weekStart))weeks.set(weekStart,[]);
+            weeks.get(weekStart).push({
+                ...room,
+                storyTitle:stories.get(booking?.story_id)||room.title||"Игровая история",
+                playerName:profiles.get(booking?.user_id)||"Игрок",
+                sessionDate
+            });
+        }
+
+        const fmtDate=(date)=>new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"short",timeZone:"UTC"}).format(date);
+        for(const [weekStart,items] of weeks){
+            const monday=new Date(weekStart+"T00:00:00Z");
+            const sunday=new Date(monday);sunday.setUTCDate(sunday.getUTCDate()+6);
+            const section=document.createElement("section");section.className="story-archive-week";
+            const heading=document.createElement("div");heading.className="story-archive-week-heading";
+            const title=document.createElement("strong");title.textContent="Неделя "+fmtDate(monday)+" — "+fmtDate(sunday);
+            const deleteWeek=document.createElement("button");deleteWeek.type="button";deleteWeek.className="story-archive-delete-week";deleteWeek.textContent="Удалить неделю";
+            deleteWeek.addEventListener("click",()=>deleteStoryArchiveWeek(weekStart));
+            heading.append(title,deleteWeek);section.appendChild(heading);
+            const count=document.createElement("small");count.className="story-archive-week-count";count.textContent=items.length+" сессий";section.appendChild(count);
+            for(const room of items){
+                const item=document.createElement("article");item.className="story-archive-item";
+                const details=document.createElement("div");details.className="story-archive-item-details";
+                const story=document.createElement("strong");story.textContent=room.storyTitle;
+                const meta=document.createElement("small");meta.textContent=room.playerName+" · "+room.sessionDate.toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+                details.append(story,meta);
+                const actions=document.createElement("div");actions.className="story-archive-item-actions";
+                const open=document.createElement("button");open.type="button";open.textContent="Открыть";
+                open.addEventListener("click",()=>openChatRoom({...room,is_archived:true}));
+                const remove=document.createElement("button");remove.type="button";remove.className="story-archive-delete";remove.textContent="Удалить";
+                remove.addEventListener("click",()=>deleteStoryArchiveRoom(room.id));
+                actions.append(open,remove);item.append(details,actions);section.appendChild(item);
+            }
+            container.appendChild(section);
+        }
+    }
+
+    async function deleteStoryArchiveRoom(roomId) {
+        if(!window.confirm("Удалить архив этой игровой сессии? История переписки исчезнет, но игровая память персонажей останется."))return;
+        const {data,error}=await supabaseClient.rpc("delete_story_archive",{p_room_id:roomId,p_week_start:null});
+        if(error){alert("Не удалось удалить архив: "+error.message);return;}
+        await loadStoryArchiveWeeks();await loadChatRooms();
+    }
+
+    async function deleteStoryArchiveWeek(weekStart) {
+        if(!window.confirm("Удалить все архивные чаты за эту неделю? Игровая память персонажей останется."))return;
+        const {data,error}=await supabaseClient.rpc("delete_story_archive",{p_room_id:null,p_week_start:weekStart});
+        if(error){alert("Не удалось удалить архив недели: "+error.message);return;}
+        await loadStoryArchiveWeeks();await loadChatRooms();
+    }
+
     async function openChatRoom(room) {
         if (!room || !currentUser) return;
         stopChatRealtime();
@@ -1700,7 +1792,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const finishButton = document.getElementById("finish-session-chat-button");
         if (finishButton) {
             finishButton.style.display =
-                room.room_type === "session" && ["owner", "admin"].includes(currentRole)
+                room.room_type === "session" && !room.is_archived && ["owner", "admin"].includes(currentRole)
                     ? "flex"
                     : "none";
         }
@@ -2069,7 +2161,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const { data: session } = await supabaseClient.from("story_sessions").select("id").eq("room_id",roomId).maybeSingle();
         if (!session?.id) return;
         let delivered = 0;
-        if (!storyPlaybackInFlight.has(roomId)) {
+        if (currentChatRoom?.is_archived !== true && !storyPlaybackInFlight.has(roomId)) {
             storyPlaybackInFlight.add(roomId);
             try {
                 const result = await supabaseClient.functions.invoke("story-engine",{body:{action:"start",session_id:session.id}});
@@ -3543,6 +3635,21 @@ document.addEventListener("DOMContentLoaded", function () {
             alert("Сессия завершена. Временный чат закрыт и сохранён в архиве.");
         });
     }
+
+    const storyArchiveOpenButton = document.getElementById("story-archive-open");
+    const storyArchiveBackButton = document.getElementById("story-archive-back");
+    if (storyArchiveOpenButton) storyArchiveOpenButton.addEventListener("click", async function() {
+        if(currentRole!=="owner")return;
+        storyArchiveOpenButton.style.display="none";
+        if(chatRoomsList)chatRoomsList.style.display="none";
+        const panel=document.getElementById("story-archive-panel");if(panel)panel.style.display="block";
+        await loadStoryArchiveWeeks();
+    });
+    if (storyArchiveBackButton) storyArchiveBackButton.addEventListener("click", function() {
+        const panel=document.getElementById("story-archive-panel");if(panel)panel.style.display="none";
+        if(chatRoomsList)chatRoomsList.style.display="";
+        if(storyArchiveOpenButton&&currentRole==="owner")storyArchiveOpenButton.style.display="flex";
+    });
 
     const chatBackButton = document.getElementById("chat-back-to-list");
     if (chatBackButton) {
