@@ -16,10 +16,10 @@ function check(name, assertion) {
 check("Extracted utility module is loaded before the application", () => {
   assert.match(html, /app-utils\.js\?v=[^"']+["'][^>]*defer/);
   assert.ok(html.indexOf("app-utils.js") < html.indexOf("script.js"), "Utility script must load before the application script");
-  assert.match(js, /const \{ formatStoryDuration, escapeChatHtml \} = window\.VishUtils/);
+  assert.match(js, /const \\{ formatStoryDuration, escapeChatHtml, containsProfanity \\} = window\\.VishUtils/);
   assert.doesNotMatch(js, /function (?:formatStoryDuration|escapeChatHtml)\s*\(/);
   assert.match(js, /containsProfanity/);
-  assert.doesNotMatch(js, /function containsProfanity\\s*\\(/);
+  assert.doesNotMatch(js, /function containsProfanity\s*\(/);
 });
 
 check("Core application screens are present", () => {
