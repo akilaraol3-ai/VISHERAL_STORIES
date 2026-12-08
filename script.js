@@ -197,7 +197,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 const time=document.createElement("strong");time.textContent=formatAppDateTime(slot.start_at,{hour:"2-digit",minute:"2-digit"});
                 const places=document.createElement("small");places.textContent=free>0?free+" мест свободно":"Занято";
                 button.append(time,places);button.disabled=free<=0;
-                if(free>0)button.addEventListener("click",()=>requestBookingForSlot(slot.id));
                 times.appendChild(button);
             });
             row.appendChild(times);list.appendChild(row);
