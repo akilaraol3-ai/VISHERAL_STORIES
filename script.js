@@ -2928,8 +2928,15 @@ document.addEventListener("DOMContentLoaded", function () {
         // Keep the correct icon visible on the first render as well.
         chatRecordButton.classList.toggle("is-video-mode", chatRecordMode === "video");
         chatRecordButton.addEventListener("pointerdown",function(event) {
-            if (chatMessageInput?.value.trim()) { event.preventDefault(); return; }
             if (event.button !== undefined && event.button !== 0) return;
+            if (chatMessageInput?.value.trim()) {
+                event.preventDefault();
+                chatHoldPointerId = event.pointerId;
+                chatHoldStarted = false;
+                chatHoldCancelled = false;
+                try { chatRecordButton.setPointerCapture(event.pointerId); } catch (_) {}
+                return;
+            }
             event.preventDefault();
             chatHoldPointerId = event.pointerId;
             chatHoldStartY = event.clientY;
