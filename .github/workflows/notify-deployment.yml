@@ -65,7 +65,7 @@ jobs:
             echo "GitHub Pages did not pass the readiness check."
             exit 1
           fi
-          script_file="$(mktemp)"
+          script_file="$(mktemp --suffix=.js)"
           curl --fail --silent --show-error --location "$SITE_URL$js_path" -o "$script_file"
           node --check "$script_file"
           rm -f "$script_file"
