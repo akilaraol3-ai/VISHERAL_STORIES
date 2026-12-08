@@ -3880,3 +3880,15 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 .chat-message-footer .chat-message-reactions{display:flex;flex-wrap:wrap;gap:4px;margin:0;min-width:0}
 .chat-message-footer .chat-message-reaction{padding:2px 6px;font-size:10px;line-height:1.2}
 .chat-message-footer .chat-message-time{display:block;flex:0 0 auto;margin:0 0 0 auto;white-space:nowrap;font-size:9px}
+
+.chat-message-bubble>p{margin:2px 0 0!important;line-height:1.28}
+.chat-message-footer{margin-top:1px!important;min-height:16px;align-items:center}
+.chat-message-footer .chat-message-reactions{align-items:center;align-self:center;transform:translateY(-1px)}
+.chat-message-footer .chat-message-time{line-height:1.2}
+.chat-message-pending{opacity:.82}
+.chat-message-send-error .chat-message-bubble{outline:1px solid #d86b78}
+.chat-record-button.is-video-mode .chat-composer-video{display:none}
+.chat-record-button.is-video-mode .chat-composer-video-camera{display:block}
+.chat-record-button .chat-composer-video-camera{display:none}
+.chat-recording-status.is-locked,.chat-video-note-status.is-locked{border-color:var(--accent)}
+.chat-recording-lock-hint{font-weight:700}
