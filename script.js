@@ -1788,6 +1788,8 @@ document.addEventListener("DOMContentLoaded", function () {
         currentChatRoomId = room.id;
         currentChatRoomType = room.room_type;
         currentChatRoom = room;
+        if (chatComposeForm) chatComposeForm.style.display = room.is_archived === true ? "none" : "";
+        if (chatMessageInput && room.is_archived !== true) chatMessageInput.disabled = false;
         await loadCurrentChatMembership(room.id);
         const finishButton = document.getElementById("finish-session-chat-button");
         if (finishButton) {
