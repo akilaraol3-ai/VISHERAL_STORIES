@@ -82,7 +82,7 @@
             }, { once: true });
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=20261208-1301">
+    <link rel="stylesheet" href="style.css?v=20261208-1801">
 </head>
 
 <body>
@@ -215,6 +215,7 @@
 
                 <div class="genre-filters">
                     <button class="genre-button active" type="button" data-genre="all">Все</button>
+                    <button class="genre-button" type="button" data-genre="favorites">Избранное</button>
                     <button class="genre-button" type="button" data-genre="horror">Хоррор</button>
                     <button class="genre-button" type="button" data-genre="detective">Детектив</button>
                     <button class="genre-button" type="button" data-genre="romance">Романтика</button>
@@ -262,52 +263,32 @@
         </div>
 
         <section id="story-page" style="display: none;">
-            <button id="back-to-catalog" class="genre-button" type="button">← Назад к историям</button>
-
-            <div class="story-cover">
-                <span class="tag" id="detail-genre">ЖАНР</span>
-                <h1 id="detail-title">Название истории</h1>
+            <div class="detail-hero" id="detail-hero">
+                <div class="detail-hero-actions">
+                    <button id="back-to-catalog" class="detail-round-button" type="button" aria-label="Назад к каталогу">‹</button>
+                    <button id="detail-favorite-toggle" class="detail-round-button detail-favorite-button" type="button" aria-label="Добавить в избранное" aria-pressed="false">♡</button>
+                </div>
+                <div class="detail-hero-content">
+                    <div class="detail-meta">
+                        <div class="detail-meta-item"><button class="detail-info-chip" type="button" data-tooltip-target="detail-genre-tooltip"><span id="detail-genre">ЖАНР</span><span class="detail-info-mark">i</span></button><p class="detail-tooltip" id="detail-genre-tooltip" hidden>Жанр помогает понять атмосферу и направление истории.</p></div>
+                        <div class="detail-meta-item"><button class="detail-info-chip" type="button" data-tooltip-target="detail-duration-tooltip"><span id="detail-duration">Уточняется</span><span class="detail-info-mark">i</span></button><p class="detail-tooltip" id="detail-duration-tooltip" hidden>Это примерное время прохождения всей истории.</p></div>
+                        <div class="detail-meta-item"><button class="detail-info-chip" type="button" data-tooltip-target="detail-completion-tooltip"><span id="detail-completion">Не завершена</span><span class="detail-info-mark">i</span></button><p class="detail-tooltip" id="detail-completion-tooltip" hidden>История ещё выходит. Новые серии будут публиковаться по мере готовности.</p></div>
+                    </div>
+                    <h1 id="detail-title">Название истории</h1>
+                </div>
             </div>
-
             <section class="story-information">
-                <p class="section-label">ОБ ИСТОРИИ</p>
-                <h2>Описание сюжета</h2>
-                <p id="detail-description" class="welcome-text"></p>
-
-                <div class="story-extra">
-                    <p class="section-label">ПРИМЕРНАЯ ПРОДОЛЖИТЕЛЬНОСТЬ</p>
-                    <p id="detail-duration">Уточняется</p>
-                </div>
-                <div class="story-extra story-price-extra">
-                    <p class="section-label">СТОИМОСТЬ</p>
-                    <p id="detail-price" class="story-price-label">Бесплатно</p>
-                </div>
-
-                <div class="story-extra">
-                    <p class="section-label">РЕЙТИНГ</p>
-                    <p id="detail-rating">Пока нет оценок</p>
-                </div>
-
-                <section class="story-episodes-section" id="story-episodes-section">
-                    <p class="section-label">ЭПИЗОДЫ ИСТОРИИ</p>
-                    <h2>Выбери серию</h2>
+                <p class="section-label">ОПИСАНИЕ</p>
+                <p id="detail-description" class="detail-description"></p>
+                <div class="detail-price-row"><span>Стоимость:</span><strong id="detail-price" class="story-price-label">Бесплатно</strong></div>
+                <button id="booking-button" class="main-button detail-booking-button" type="button">Записаться на историю</button>
+                <div class="story-extra" hidden><p class="section-label">РЕЙТИНГ</p><p id="detail-rating">Пока нет оценок</p></div>
+                <section class="story-episodes-section" id="story-episodes-section" hidden>
+                    <p class="section-label">ЭПИЗОДЫ ИСТОРИИ</p><h2>Выбери серию</h2>
                     <div id="story-episodes-list" class="story-episodes-list"><p class="welcome-text">Загружаем серии…</p></div>
-                    <article id="episode-reader" class="episode-reader" hidden>
-                        <button id="episode-reader-back" class="genre-button" type="button">← К списку серий</button>
-                        <p class="section-label" id="episode-reader-number">СЕРИЯ 1</p>
-                        <h2 id="episode-reader-title"></h2>
-                        <p id="episode-reader-summary" class="welcome-text"></p>
-                        <div id="episode-reader-content" class="episode-reader-content"></div>
-                    </article>
+                    <article id="episode-reader" class="episode-reader" hidden><button id="episode-reader-back" class="genre-button" type="button">← К списку серий</button><p class="section-label" id="episode-reader-number">СЕРИЯ 1</p><h2 id="episode-reader-title"></h2><p id="episode-reader-summary" class="welcome-text"></p><div id="episode-reader-content" class="episode-reader-content"></div></article>
                 </section>
-
-                <button id="booking-button" class="main-button" type="button">Записаться на историю</button>
-
-                <div class="story-reviews">
-                    <h2>Отзывы игроков</h2>
-                    <p class="welcome-text">Отзывы появятся после первых прохождений истории.</p>
-                    <button id="reviews-button" class="genre-button" type="button">Смотреть отзывы</button>
-                </div>
+                <div class="story-reviews" hidden><h2>Отзывы игроков</h2><p class="welcome-text">Отзывы появятся после первых прохождений истории.</p><button id="reviews-button" class="genre-button" type="button">Смотреть отзывы</button></div>
             </section>
         </section>
     </main>
@@ -819,6 +800,6 @@
 
         <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="script.js?v=20261208-1302" defer></script>
+    <script src="script.js?v=20261208-1801" defer></script>
 </body>
 </html>
