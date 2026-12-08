@@ -254,3 +254,192 @@ main{max-width:540px!important;padding-left:20px!important;padding-right:20px!im
   .schedule-slot-pill{min-width:44px!important;padding:4px 5px!important}
   .stories-list .story-card{min-height:164px!important}
 }
+
+
+/* ---------------------------------------------------------
+   PLAYER-READY POLISH — softer cherry glass, clearer controls
+   --------------------------------------------------------- */
+:root{
+  --app-ink:#0b0307;
+  --app-panel:rgba(30,7,15,.82);
+  --app-panel-soft:rgba(43,10,21,.62);
+  --app-line:rgba(190,83,108,.34);
+  --app-rose:#e6a1af;
+  --app-copy:#d6bdc1;
+}
+button,.bottom-nav a{
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+button:not(:disabled){cursor:pointer}
+button:disabled{cursor:not-allowed!important;opacity:.48!important}
+button:focus-visible,.bottom-nav a:focus-visible{
+  outline:2px solid rgba(238,166,181,.88)!important;
+  outline-offset:3px!important;
+}
+button:not(:disabled):active{filter:brightness(1.12)}
+/* Keep tap targets predictable without forcing every button to full width. */
+.profile-button,.genre-button,.schedule-slot-pill,.detail-round-button,
+.info-page-close,.booking-confirm-close,.profile-nickname-save,
+.owner-panel-button,.owner-users-open,.owner-stats-refresh,
+.owner-section-tile,.owner-maintenance-button,.profile-logout-button,
+.story-episode-button,.profile-completed-card{
+  min-height:42px;
+}
+.main-button,.detail-booking-button,.booking-confirm-submit{
+  min-height:48px!important;padding:12px 18px!important;
+  border-radius:14px!important;letter-spacing:.01em!important;
+}
+.featured-card{
+  min-height:136px!important;border-radius:18px!important;
+  background:
+    radial-gradient(ellipse at 88% 42%,rgba(131,22,50,.25),transparent 34%),
+    linear-gradient(112deg,rgba(24,4,11,.97),rgba(48,8,21,.88) 65%,rgba(24,4,11,.96))!important;
+}
+.featured-content .main-button{
+  right:-35px!important;bottom:0!important;
+  width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important;
+  padding:0!important;border-radius:50%!important;
+}
+.section-heading{gap:10px!important}
+.section-heading h2{font-weight:500!important}
+.schedule-day-row{min-height:39px!important}
+.schedule-slot-pill{
+  min-height:36px!important;min-width:54px!important;padding:5px 8px!important;
+  display:inline-flex!important;flex-direction:column!important;justify-content:center!important;
+}
+.schedule-slot-pill strong{font-size:11px!important;line-height:1.1!important}
+.schedule-slot-pill small{font-size:8px!important;line-height:1.15!important;opacity:.78!important}
+.genre-button{min-height:34px!important;padding:0 12px!important}
+.stories-list .story-card{
+  min-height:184px!important;border-radius:17px!important;
+  background:
+    radial-gradient(ellipse at 84% 18%,rgba(116,16,43,.24),transparent 36%),
+    linear-gradient(145deg,rgba(47,8,21,.94),rgba(15,3,9,.98))!important;
+}
+.stories-list .story-card h3{font-size:24px!important;line-height:1.02!important}
+.stories-list .story-card p{font-size:11px!important;line-height:1.45!important}
+.story-card-favorite,.story-card-completion,.story-card-genre{
+  z-index:3!important;pointer-events:auto!important;
+}
+.story-card-completion-hint{z-index:4!important;max-width:min(260px,85%)!important}
+.profile-completed-card{
+  display:flex!important;align-items:center!important;gap:10px!important;
+  text-align:left!important;cursor:pointer!important;
+}
+.profile-bookings-card{justify-content:flex-start!important}
+.story-episode-button{
+  width:100%!important;min-height:56px!important;padding:12px 14px!important;
+  border:1px solid rgba(188,79,104,.34)!important;border-radius:13px!important;
+  background:rgba(39,8,19,.72)!important;color:#f1dfe1!important;
+}
+.owner-section-tile,.owner-panel-button,.owner-users-open,.owner-stats-refresh{
+  border-radius:13px!important;transition:background .18s ease,border-color .18s ease,transform .18s ease!important;
+}
+.owner-section-tile{
+  min-height:74px!important;padding:14px!important;
+  border:1px solid rgba(187,75,100,.32)!important;
+  background:linear-gradient(135deg,rgba(49,10,23,.76),rgba(20,4,11,.9))!important;
+}
+.owner-section-tile:active{transform:scale(.99)!important}
+.owner-maintenance-card{
+  padding:17px!important;border:1px solid rgba(187,75,100,.3)!important;
+  border-radius:17px!important;background:rgba(31,7,16,.7)!important;
+}
+.owner-maintenance-state{color:#cbb0b5!important}
+.owner-maintenance-button{
+  min-height:46px!important;border-radius:13px!important;
+  background:linear-gradient(110deg,rgba(102,19,44,.9),rgba(54,9,24,.94))!important;
+  border:1px solid rgba(207,101,127,.42)!important;
+}
+/* Maintenance screen — calm, compact and in the same visual language. */
+#maintenance-overlay{
+  padding:22px!important;
+  background:
+    radial-gradient(ellipse at 50% 22%,rgba(113,15,44,.25),transparent 42%),
+    linear-gradient(155deg,#080205,#16040c 56%,#090205)!important;
+}
+.maintenance-card{
+  position:relative!important;max-width:370px!important;padding:29px 23px!important;
+  overflow:hidden!important;border:1px solid rgba(196,82,110,.42)!important;
+  border-radius:23px!important;
+  background:linear-gradient(145deg,rgba(48,10,23,.88),rgba(17,4,10,.96))!important;
+  box-shadow:0 20px 55px rgba(0,0,0,.42),inset 0 1px rgba(255,230,235,.07)!important;
+}
+.maintenance-card:before{
+  content:"";position:absolute;top:-95px;right:-85px;width:220px;height:220px;
+  border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(159,30,64,.2),transparent 68%)!important;
+}
+.maintenance-mark{
+  display:grid!important;place-items:center!important;width:54px!important;height:54px!important;
+  margin:0 auto 18px!important;border:1px solid rgba(212,115,139,.38)!important;
+  border-radius:50%!important;background:rgba(89,13,35,.32)!important;
+  color:#f0b6c1!important;font-size:25px!important;
+}
+.maintenance-card h1{
+  margin:0 0 10px!important;color:#f5dfe1!important;
+  font-family:'Cormorant Garamond',Georgia,serif!important;
+  font-size:31px!important;font-weight:500!important;line-height:1.05!important;
+}
+.maintenance-card p{margin:0 0 20px!important;color:#d3b7bd!important;font-size:13px!important;line-height:1.55!important}
+.maintenance-spinner{
+  width:27px!important;height:27px!important;border-width:2px!important;
+  border-color:rgba(231,154,171,.18)!important;border-top-color:#e5a0b1!important;
+}
+.maintenance-card small{margin-top:19px!important;color:#bda0a7!important;font-size:11px!important;line-height:1.55!important}
+/* Unified in-app notices instead of browser-native alert boxes. */
+.app-dialog-overlay{
+  z-index:1000002!important;padding:20px!important;
+  background:rgba(5,1,4,.76)!important;
+  backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;
+}
+.app-dialog{
+  position:relative!important;width:min(100%,360px)!important;
+  padding:23px 20px 19px!important;border:1px solid rgba(198,84,110,.45)!important;
+  border-radius:20px!important;
+  background:linear-gradient(145deg,rgba(53,11,25,.98),rgba(17,4,10,.99))!important;
+  box-shadow:0 22px 65px rgba(0,0,0,.52),inset 0 1px rgba(255,230,235,.08)!important;
+  color:#f6e5e7!important;
+}
+.app-dialog-mark{
+  display:grid!important;place-items:center!important;width:36px!important;height:36px!important;
+  margin:0 0 13px!important;border:1px solid rgba(214,119,143,.4)!important;
+  border-radius:50%!important;background:rgba(100,15,39,.32)!important;
+  color:#f1b5c1!important;font-size:17px!important;
+}
+.app-dialog h2{
+  margin:0 0 8px!important;color:#f5dfe1!important;
+  font-family:'Cormorant Garamond',Georgia,serif!important;
+  font-size:26px!important;font-weight:500!important;line-height:1.1!important;
+}
+.app-dialog p{margin:0!important;color:#d6bdc1!important;font-size:13px!important;line-height:1.6!important;white-space:pre-line!important}
+.app-dialog-actions{display:flex!important;gap:9px!important;margin-top:19px!important}
+.app-dialog-actions button,.app-dialog>button{
+  min-height:44px!important;padding:10px 15px!important;border-radius:12px!important;
+  font:600 12px Manrope,sans-serif!important;
+}
+.app-dialog-actions .app-dialog-cancel{
+  border:1px solid rgba(201,137,151,.26)!important;background:rgba(255,255,255,.045)!important;
+  color:#ddc7cb!important;
+}
+.app-dialog-actions .app-dialog-confirm,.app-dialog>button{
+  border:1px solid rgba(220,127,149,.44)!important;
+  background:linear-gradient(110deg,#79203a,#4a1024)!important;color:#ffecef!important;
+  box-shadow:0 6px 16px rgba(91,11,34,.2)!important;
+}
+.info-page-card,.booking-confirm-card{
+  border-color:rgba(190,80,105,.38)!important;border-radius:19px!important;
+  background:linear-gradient(145deg,rgba(45,9,21,.98),rgba(15,3,9,.99))!important;
+}
+.info-page-close,.booking-confirm-close{
+  width:38px!important;height:38px!important;min-height:38px!important;
+  border-radius:50%!important;background:rgba(255,255,255,.045)!important;
+}
+@media(max-width:380px){
+  .maintenance-card{padding:25px 18px!important}
+  .maintenance-card h1{font-size:28px!important}
+  .app-dialog{padding:21px 17px 17px!important}
+  .app-dialog-actions{gap:7px!important}
+  .app-dialog-actions button{padding:9px 10px!important}
+}
