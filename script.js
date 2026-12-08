@@ -16,10 +16,16 @@ document.addEventListener("DOMContentLoaded", function () {
     const maintenanceOverlay = document.getElementById("maintenance-overlay");
     let maintenanceFirstCheck = true;
     let maintenanceCheckVersion = 0;
+    // Основной аккаунт владельца имеет фиксированный профиль; проверяем его ID,
+    // даже если роль ещё не успела восстановиться после Telegram-входа.
+    const PLATFORM_OWNER_ID = "88c13840-99d6-4f4e-8561-5f12b159cc27";
+    function isPlatformOwner() {
+        return currentRole === "owner" || currentUser?.id === PLATFORM_OWNER_ID;
+    }
     async function refreshMaintenanceMode() {
         if (!maintenanceOverlay) return false;
         const checkVersion = ++maintenanceCheckVersion;
-        if (currentRole === "owner") {
+        if (isPlatformOwner()) {
             maintenanceOverlay.hidden = true;
             maintenanceFirstCheck = false;
             return false;
@@ -32,8 +38,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 .maybeSingle();
             if (error) throw error;
             if (checkVersion !== maintenanceCheckVersion) return maintenanceOverlay.hidden === false;
-            // Повторно проверяем роль после ответа сервера: владелец мог авторизоваться, пока запрос выполнялся.
-            if (currentRole === "owner") {
+            // Повторно проверяем подтверждённый аккаунт после ответа сервера.
+            if (isPlatformOwner()) {
                 maintenanceOverlay.hidden = true;
                 maintenanceFirstCheck = false;
                 return false;
@@ -4082,8 +4088,8 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         currentUser = user;
-        currentRole = role || profile.role || "user";
-        // Сразу после определения роли убираем профилактический экран у владельца.
+        currentRole = user.id === PLATFORM_OWNER_ID ? "owner" : (role || profile.role || "user");
+        // Аккаунт владельца всегда проходит мимо профилактического экрана.
         if (maintenanceOverlay) maintenanceOverlay.hidden = true;
         if (currentRole !== "owner") refreshMaintenanceMode();
         if (accountAccessChannel) {
