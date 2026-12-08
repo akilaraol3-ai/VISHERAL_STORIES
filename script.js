@@ -3442,6 +3442,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 updateChatRecordMode();
                 chatMessageInput.focus({preventScroll:true});
             }
+            const storySessionSend = currentChatRoomType === "session";
+            const storySendButton = chatComposeForm.querySelector("button[type='submit']");
+            let scriptedReplyCount = 0;
+            if (storySessionSend) {
+                chatMessageInput.disabled = true;
+                if (storySendButton) storySendButton.disabled = true;
+            }
             try {
                 const { data: savedMessage, error } = await supabaseClient
                     .from("chat_messages")
@@ -3463,16 +3470,25 @@ document.addEventListener("DOMContentLoaded", function () {
                         try {
                             const engineResult = await supabaseClient.functions.invoke("story-engine",{body:{action:"player_message",session_id:storySession.id,player_message:body}});
                             if (engineResult.error || engineResult.data?.error) console.warn("Сюжетный движок:",engineResult.data?.error||engineResult.error);
+                            scriptedReplyCount = Number(engineResult.data?.scripted_events_delivered || 0);
                         } finally {
                             storyPlaybackInFlight.delete(roomId);
                         }
                         if (currentChatRoomId === roomId) await loadChatMessages(roomId);
                     }
                 }
+                if (storySessionSend && scriptedReplyCount > 0) {
+                    await new Promise(resolve=>setTimeout(resolve,Math.min(900+scriptedReplyCount*420,14000)));
+                }
             } catch (error) {
                 optimisticRow?.classList.add("chat-message-send-error");
                 console.error("Ошибка отправки сообщения:", error);
                 alert("Не удалось отправить сообщение. Попробуй ещё раз.");
+            } finally {
+                if (storySessionSend && currentChatRoomId === roomId) {
+                    chatMessageInput.disabled = false;
+                    if (storySendButton) storySendButton.disabled = false;
+                }
             }
         });
     }
