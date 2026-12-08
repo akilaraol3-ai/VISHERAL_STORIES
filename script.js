@@ -3950,6 +3950,66 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    const PROFILE_TIME_ZONE_GROUPS = [
+        { label: "Россия", zones: [
+            ["Калининград","Europe/Kaliningrad"],["Москва · Санкт-Петербург","Europe/Moscow"],
+            ["Самара · Ижевск","Europe/Samara"],["Екатеринбург · Челябинск · Уфа · Пермь","Asia/Yekaterinburg"],
+            ["Омск","Asia/Omsk"],["Новосибирск · Барнаул · Томск","Asia/Novosibirsk"],
+            ["Красноярск · Кемерово","Asia/Krasnoyarsk"],["Иркутск · Улан-Удэ","Asia/Irkutsk"],
+            ["Якутск","Asia/Yakutsk"],["Владивосток · Хабаровск","Asia/Vladivostok"],
+            ["Магадан · Южно-Сахалинск","Asia/Magadan"],["Петропавловск-Камчатский · Анадырь","Asia/Kamchatka"]
+        ]},
+        { label: "Украина и Беларусь", zones: [
+            ["Киев","Europe/Kyiv"],["Минск","Europe/Minsk"]
+        ]},
+        { label: "Казахстан и Центральная Азия", zones: [
+            ["Астана · Алматы","Asia/Almaty"],["Актау · Атырау","Asia/Aqtau"],
+            ["Ташкент","Asia/Tashkent"],["Бишкек","Asia/Bishkek"]
+        ]},
+        { label: "Кавказ и Молдова", zones: [
+            ["Ереван","Asia/Yerevan"],["Баку","Asia/Baku"],["Тбилиси","Asia/Tbilisi"],["Кишинёв","Europe/Chisinau"]
+        ]},
+        { label: "Прибалтика", zones: [
+            ["Таллин","Europe/Tallinn"],["Рига","Europe/Riga"],["Вильнюс","Europe/Vilnius"]
+        ]}
+    ];
+
+    function getTimeZoneOffsetLabel(timeZone) {
+        try {
+            const value = new Intl.DateTimeFormat("ru-RU", {
+                timeZone, timeZoneName: "longOffset"
+            }).formatToParts(new Date()).find(part => part.type === "timeZoneName")?.value || "GMT";
+            return value.replace(/^GMT$/, "UTC+00:00").replace(/^GMT([+-])/, "UTC$1");
+        } catch (_) {
+            return "";
+        }
+    }
+
+    function populateProfileTimeZoneOptions(select, selectedTimeZone) {
+        const currentValue = selectedTimeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Moscow";
+        select.textContent = "";
+        PROFILE_TIME_ZONE_GROUPS.forEach(group => {
+            const optgroup = document.createElement("optgroup");
+            optgroup.label = group.label;
+            group.zones.forEach(([city, zone]) => {
+                const option = document.createElement("option");
+                option.value = zone;
+                option.textContent = city + " (" + getTimeZoneOffsetLabel(zone) + ")";
+                optgroup.appendChild(option);
+            });
+            select.appendChild(optgroup);
+        });
+        if (![...select.options].some(option => option.value === currentValue)) {
+            const optgroup = document.createElement("optgroup");
+            optgroup.label = "Другой часовой пояс";
+            const option = document.createElement("option");
+            option.value = currentValue;
+            option.textContent = currentValue + " (" + getTimeZoneOffsetLabel(currentValue) + ") · определён автоматически";
+            optgroup.appendChild(option);
+            select.appendChild(optgroup);
+        }
+    }
+
     function updateProfileDisplay(profile) {
         const previousTimeZone = currentProfile?.timezone;
         const username = profile.username || profile.pseudonym || "";
@@ -3957,12 +4017,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const profileTimeZone = profile.timezone || previousTimeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Moscow";
         currentProfile = { ...profile, timezone: profileTimeZone };
         if (timezoneSelect) {
-            if (![...timezoneSelect.options].some(option => option.value === profileTimeZone)) {
-                const option = document.createElement("option");
-                option.value = profileTimeZone;
-                option.textContent = profileTimeZone + " · определён автоматически";
-                timezoneSelect.appendChild(option);
-            }
+            populateProfileTimeZoneOptions(timezoneSelect, profileTimeZone);
             timezoneSelect.value = profileTimeZone;
         }
 
