@@ -275,8 +275,12 @@
                 <p id="detail-description" class="welcome-text"></p>
 
                 <div class="story-extra">
-                    <p class="section-label">ПРОДОЛЖИТЕЛЬНОСТЬ</p>
+                    <p class="section-label">ПРИМЕРНАЯ ПРОДОЛЖИТЕЛЬНОСТЬ</p>
                     <p id="detail-duration">Уточняется</p>
+                </div>
+                <div class="story-extra story-price-extra">
+                    <p class="section-label">СТОИМОСТЬ</p>
+                    <p id="detail-price" class="story-price-label">Бесплатно</p>
                 </div>
 
                 <div class="story-extra">
@@ -297,7 +301,7 @@
                     </article>
                 </section>
 
-                <button id="booking-button" class="main-button" type="button">Записаться на игру</button>
+                <button id="booking-button" class="main-button" type="button">Записаться на историю</button>
 
                 <div class="story-reviews">
                     <h2>Отзывы игроков</h2>
@@ -412,6 +416,9 @@
             <input id="owner-story-genre" class="owner-users-search" type="text" placeholder="Хоррор, Детектив">
             <label class="info-editor-label" for="owner-story-duration">Продолжительность, минут</label>
             <input id="owner-story-duration" class="owner-users-search" type="number" min="1" max="1440" placeholder="Например, 90">
+            <label class="info-editor-label" for="owner-story-price">Стоимость истории</label>
+            <input id="owner-story-price" class="owner-users-search" type="number" min="0" max="99999999" step="0.01" value="0" placeholder="0 — бесплатно">
+            <p class="owner-stats-updated">Пока укажи 0 — игрок увидит «Бесплатно». При подключении оплаты добавим платёжный шаг.</p>
             <label class="info-editor-label" for="owner-story-cover">Ссылка на обложку (необязательно)</label>
             <input id="owner-story-cover" class="owner-users-search" type="url" placeholder="https://…">
             <label class="info-editor-label" for="owner-story-completion">Состояние истории</label>
