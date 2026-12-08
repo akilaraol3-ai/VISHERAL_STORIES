@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#11101a">
+  <title>VISHERAL STORIES</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <div id="boot" class="screen-state"><span class="mark">V</span><p>Открываем мир историй…</p></div>
+  <div id="auth" class="screen-state" hidden><span class="mark">V</span><h1>VISHERAL STORIES</h1><p id="auth-message">Открой приложение через Telegram-бота.</p></div>
+  <div id="maintenance" class="screen-state" hidden><span class="mark">V</span><h1>Небольшая пауза</h1><p>Мы обновляем пространство историй. Скоро вернёмся.</p></div>
+  <div id="app" hidden>
+    <header class="topbar"><button class="brand" data-page="home"><span class="brand-mark">V</span><span>VISHERAL <i>STORIES</i></span></button><button id="profile-shortcut" class="avatar">V</button></header>
+    <main id="main">
+      <section id="page-home" class="page active">
+        <div class="hero"><p class="eyebrow">ИНТЕРАКТИВНЫЕ ИСТОРИИ</p><h1>Истории,<br><em>в которых ты</em><br>главный герой.</h1><p>Выбирай сюжет. Встречай персонажей. Влияй на события.</p><button class="primary" data-page="catalog">Исследовать истории <span>↗</span></button></div>
+        <div class="section-heading"><div><p class="eyebrow">ТВОЙ СЛЕДУЮЩИЙ МИР</p><h2>Расписание игр</h2></div><button class="text-button" data-page="schedule">Все даты ↗</button></div>
+        <div id="home-schedule" class="slot-list"><p class="muted">Загружаем ближайшие игры…</p></div>
+        <div class="section-heading"><div><p class="eyebrow">ОТКРОЙ ДЛЯ СЕБЯ</p><h2>Истории</h2></div><button class="text-button" data-page="catalog">Весь каталог ↗</button></div>
+        <div id="home-stories" class="story-grid"></div>
+        <div class="info-grid" id="home-info"></div>
+      </section>
+      <section id="page-catalog" class="page"><div class="page-heading"><p class="eyebrow">КАТАЛОГ</p><h1>Мир историй</h1><p>Выбери историю, которая откликнется.</p></div><div id="genre-filters" class="filters"></div><div id="catalog-stories" class="story-grid"></div></section>
+      <section id="page-story" class="page"><button class="back" data-page="catalog">← Каталог</button><div id="story-detail"></div></section>
+      <section id="page-schedule" class="page"><div class="page-heading"><p class="eyebrow">ВЫБЕРИ ВРЕМЯ</p><h1>Расписание игр</h1><p>Свободные игровые сессии на ближайшую неделю.</p></div><div id="schedule-list" class="slot-list"></div></section>
+      <section id="page-profile" class="page"><div class="page-heading"><p class="eyebrow">ТВОЙ АККАУНТ</p><h1>Профиль</h1></div><div class="profile-card"><div id="profile-avatar" class="profile-avatar">V</div><div><h2 id="profile-name">Игрок</h2><span id="profile-role" class="role-pill">Игрок</span></div></div><div class="panel"><label for="nickname">Псевдоним</label><div class="inline-form"><input id="nickname" maxlength="20"><button id="save-nickname" class="secondary">Сохранить</button></div><label for="timezone">Часовой пояс</label><select id="timezone"></select></div><div id="profile-sections"></div><button id="logout" class="danger-button">Выйти из игрового аккаунта</button></section>
+      <section id="page-portal" class="page"><div class="page-heading"><p class="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</p><h1 id="portal-title">Панель</h1><p id="portal-description"></p></div><div id="portal-content" class="portal-grid"></div></section>
+      <section id="page-info" class="page"><button class="back" data-page="home">← На главную</button><article id="info-content" class="info-article"></article></section>
+      <section id="page-chats" class="page"><div class="page-heading"><p class="eyebrow">ОБЩЕНИЕ</p><h1>Чаты</h1></div><div id="chat-rooms" class="slot-list"></div></section>
+    </main>
+    <nav class="bottom-nav">
+      <button data-page="home" class="active"><span>⌂</span>Главная</button>
+      <button data-page="catalog"><span>✧</span>Истории</button>
+      <button data-page="schedule"><span>◷</span>Игры</button>
+      <button data-page="chats" id="nav-chats" hidden><span>▤</span>Чаты</button>
+      <button data-page="profile"><span>◉</span>Профиль</button>
+    </nav>
+  </div>
+  <dialog id="booking-dialog"><form method="dialog" class="dialog-card"><button class="dialog-close" value="cancel">×</button><p class="eyebrow">ЗАПИСЬ НА ИГРУ</p><h2 id="booking-title">Подтверди запись</h2><p id="booking-description"></p><button id="booking-confirm" type="button" class="primary full">Отправить заявку</button><p id="booking-status" class="muted"></p></form></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
