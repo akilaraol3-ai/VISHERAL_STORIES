@@ -1029,8 +1029,8 @@ document.addEventListener("DOMContentLoaded", function () {
             (_, prefix) => prefix + nickname
         );
         return String(rawText || "").split("\n").map(line => {
-            if (/^\\s*Автор\\s*:/i.test(line)) return line;
-            if (/^\\s*(Мия|Хелен)\\s*\\(гг\\)/i.test(line)) return "";
+            if (/^\s*Автор\s*:/i.test(line)) return line;
+            if (/^\s*(Мия|Хелен)\s*\(гг\)/i.test(line)) return "";
             let result = line;
             for (const word of ["Мией","Мию","Мии","Мие","Мия","Хелен"]) result = replaceName(result, word);
             return result;
