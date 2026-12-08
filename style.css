@@ -3892,3 +3892,12 @@ main{padding-bottom:calc(108px + env(safe-area-inset-bottom))!important}
 .chat-record-button .chat-composer-video-camera{display:none}
 .chat-recording-status.is-locked,.chat-video-note-status.is-locked{border-color:var(--accent)}
 .chat-recording-lock-hint{font-weight:700}
+
+/* Keep the selected voice/video icon explicit in the composer. */
+#chat-record-button.is-video-mode .chat-composer-mic{display:none!important}
+#chat-record-button.is-video-mode .chat-composer-video{display:block!important}
+#chat-record-button:not(.is-video-mode):not(.is-send-mode) .chat-composer-mic{display:block}
+#chat-record-button:not(.is-video-mode) .chat-composer-video{display:none}
+#chat-record-button.is-send-mode .chat-composer-send{display:block}
+#chat-record-button.is-send-mode .chat-composer-mic,
+#chat-record-button.is-send-mode .chat-composer-video{display:none}
