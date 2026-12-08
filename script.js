@@ -4825,6 +4825,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (backToCatalog) backToCatalog.addEventListener("click", showCatalog);
 
+    // Кнопка возврата остаётся в шапке, а после прокрутки закрепляется поверх экрана.
+    const detailHeroActions = document.querySelector("#detail-hero .detail-hero-actions");
+    if (backToCatalog && detailHeroActions && "IntersectionObserver" in window) {
+        const backButtonObserver = new IntersectionObserver(entries => {
+            const entry = entries[0];
+            backToCatalog.classList.toggle("is-floating", !entry.isIntersecting && !document.getElementById("story-page")?.hidden);
+        }, { threshold: 0 });
+        backButtonObserver.observe(detailHeroActions);
+    }
+
+
     const detailFavoriteToggle = document.getElementById("detail-favorite-toggle");
     if (detailFavoriteToggle) detailFavoriteToggle.addEventListener("click", function () {
         if (!currentStoryId) return;
