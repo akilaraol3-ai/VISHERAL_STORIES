@@ -818,6 +818,9 @@ main {
     letter-spacing:.01em;cursor:pointer
 }
 .story-completion-label:hover,.story-completion-label.is-hint-visible{background:rgba(215,203,220,.17)}
+.story-completion-tooltip{display:block;max-width:100%;padding:9px 11px;border:1px solid rgba(215,203,220,.16);border-radius:11px;background:rgba(15,13,18,.92);color:var(--muted);font-size:11px;line-height:1.5}
+.story-completion-tooltip[hidden]{display:none}
+
 .story-completion-label:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 
 
