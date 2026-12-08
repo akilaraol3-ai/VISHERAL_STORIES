@@ -60,7 +60,7 @@ check("Profile image upload keeps validation and storage flow", () => {
 });
 
 check("Schedule, booking and actor availability remain connected", () => {
-  assert.match(js, /function getWeekBoundsForTimeZone\s*\(/);
+  assert.match(js, /getWeekBoundsForTimeZone\\(getUserTimeZone\\(\\)\\)/);
   assert.match(js, /function loadScheduleSlots\s*\(/);
   assert.match(js, /\.from\(["']schedule_slots["']\)/);
   assert.match(js, /rpc\(["']request_booking["']/);
