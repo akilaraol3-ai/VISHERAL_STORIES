@@ -400,11 +400,11 @@ document.addEventListener("DOMContentLoaded", function () {
             button.className = "home-info-tile";
             const shortTitles = {
                 about: "О нас",
-                booking: "Запись",
+                booking: "Как записаться",
                 staff: "Стать сотрудником",
                 rules: "Правила",
-                faq: "Вопросы",
-                contacts: "Контакты"
+                faq: "Вопросы и ответы",
+                contacts: "Связь и контакты"
             };
             const title = document.createElement("strong");
             if (page.slug === "staff") {
