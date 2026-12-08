@@ -85,7 +85,7 @@
     }
 
     function zonedDateTimeInputToUtc(value, timeZone) {
-        const match = String(value || "").match(/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/);
+        const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
         if (!match) return new Date(NaN);
         const [, y, m, d, h, min] = match.map((item, index) => index ? Number(item) : item);
         const target = Date.UTC(y, m - 1, d, h, min);
