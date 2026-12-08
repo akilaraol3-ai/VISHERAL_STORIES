@@ -5428,11 +5428,8 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             if (index === 1) {
-                setBottomNavActive("catalog");
-                showPage(homePage);
-                document.getElementById("catalog").scrollIntoView({
-                    behavior: "smooth"
-                });
+                showCatalog();
+                return;
             }
 
             if (index === 3) {
