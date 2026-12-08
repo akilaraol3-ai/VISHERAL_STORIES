@@ -23,14 +23,30 @@ async function telegramLogin(){
 }
 async function loadProfile(login){
  const user=login.user;let profile=login.profile;let role=login.role;
- if(!profile||!role){const [p,r]=await Promise.all([db.from("profiles").select("*").eq("id",user.id).maybeSingle(),db.from("user_roles").select("role").eq("user_id",user.id).maybeSingle()]);if(p.error)throw p.error;profile=p.data;role=r.data?.role||profile?.role||"user"}
+ const [profileResult,rolesResult]=await Promise.all([
+  db.from("profiles").select("*").eq("id",user.id).maybeSingle(),
+  db.from("user_roles").select("role").eq("user_id",user.id)
+ ]);
+ if(profileResult.error)throw profileResult.error;
+ if(profileResult.data)profile=profileResult.data;
+ if(!role){const roles=(rolesResult.data||[]).map(x=>x.role);role=["owner","admin","actor","author","user"].find(x=>roles.includes(x))||profile?.role||"user"}
  if(!profile)throw new Error("Профиль игрока не найден.");
  if(profile.is_blocked||profile.is_active===false)throw new Error("Доступ к игровому аккаунту закрыт.");
  state.user=user;state.profile=profile;state.role=user.id===OWNER_ID?"owner":role;state.timeZone=profile.timezone||state.timeZone;
  if(!profile.timezone)await db.from("profiles").update({timezone:state.timeZone}).eq("id",user.id);
- $("#nav-chats").hidden=!["owner","admin","actor","author"].includes(state.role);const membership=await db.from("chat_members").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_active",true);if(!membership.error&&membership.count>0)$("#nav-chats").hidden=false;
- $("#profile-name").textContent=profile.username||"Игрок";$("#profile-avatar").textContent=profile.avatar_url?"":(profile.username||"V").slice(0,1).toUpperCase();$("#profile-avatar").style.backgroundImage=profile.avatar_url?"url("+JSON.stringify(profile.avatar_url)+")":"";$("#profile-avatar").style.backgroundSize="cover";$("#profile-avatar").style.backgroundPosition="center";$("#profile-shortcut").textContent=profile.avatar_url?"":(profile.username||"V").slice(0,1).toUpperCase();$("#profile-shortcut").style.backgroundImage=profile.avatar_url?"url("+JSON.stringify(profile.avatar_url)+")":"";$("#profile-shortcut").style.backgroundSize="cover";$("#profile-shortcut").style.backgroundPosition="center";$("#profile-role").textContent=roleNames[state.role]||"Игрок";
- $("#nickname").value=profile.username||"";$("#timezone").value=state.timeZone;loadMyActivity();
+ $("#nav-chats").hidden=!["owner","admin","actor","author"].includes(state.role);
+ const membership=await db.from("chat_members").select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("is_active",true);
+ if(!membership.error&&membership.count>0)$("#nav-chats").hidden=false;
+ $("#profile-name").textContent=profile.username||"Игрок";
+ $("#profile-avatar").textContent=profile.avatar_url?"":(profile.username||"V").slice(0,1).toUpperCase();
+ $("#profile-avatar").style.backgroundImage=profile.avatar_url?"url("+JSON.stringify(profile.avatar_url)+")":"";
+ $("#profile-avatar").style.backgroundSize="cover";$("#profile-avatar").style.backgroundPosition="center";
+ $("#profile-shortcut").textContent=profile.avatar_url?"":(profile.username||"V").slice(0,1).toUpperCase();
+ $("#profile-shortcut").style.backgroundImage=profile.avatar_url?"url("+JSON.stringify(profile.avatar_url)+")":"";
+ $("#profile-shortcut").style.backgroundSize="cover";$("#profile-shortcut").style.backgroundPosition="center";
+ $("#profile-role").textContent=roleNames[state.role]||"Игрок";
+ $("#nickname").value=profile.username||"";$("#timezone").value=state.timeZone;
+ loadMyActivity();
 }
 async function loadStories(){const {data,error}=await db.from("stories").select("id,title,description,genre,duration_minutes,cover_url,status,completion_status,price_amount,price_currency,sort_order").eq("status","published").order("sort_order",{ascending:true});if(error)throw error;state.stories=data||[];renderStories()}
 function genres(story){return Array.isArray(story.genre)?story.genre:[story.genre].filter(Boolean)}
