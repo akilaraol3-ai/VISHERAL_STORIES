@@ -3037,29 +3037,50 @@ document.addEventListener("DOMContentLoaded", function () {
             const roomId = currentChatRoomId;
             const replyTo = pendingChatReply ? pendingChatReply.id : null;
 
+            const optimisticId = "pending-" + Date.now() + "-" + Math.random().toString(36).slice(2,7);
+            let optimisticRow = null;
+            if (currentChatRoomId === roomId && chatMessages) {
+                const empty = chatMessages.querySelector(".chat-empty-state");
+                if (empty) empty.remove();
+                optimisticRow = document.createElement("div");
+                optimisticRow.className = "chat-message-row own chat-message-pending";
+                optimisticRow.dataset.messageId = optimisticId;
+                const bubble = document.createElement("div"); bubble.className = "chat-message-bubble";
+                const senderLine = document.createElement("div"); senderLine.className = "chat-message-sender-line";
+                const sender = document.createElement("strong"); sender.className = "chat-message-sender";
+                sender.textContent = currentUser.username || currentUser.user_metadata?.username || "Вы";
+                senderLine.appendChild(sender);
+                const bodyNode = document.createElement("p"); bodyNode.textContent = body;
+                const footer = document.createElement("div"); footer.className = "chat-message-footer";
+                const time = document.createElement("time"); time.className = "chat-message-time";
+                time.textContent = new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+                footer.appendChild(time); bubble.append(senderLine,bodyNode,footer); optimisticRow.appendChild(bubble);
+                chatMessages.appendChild(optimisticRow); chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+            // Clear the composer immediately so another message can be typed while this one is sent.
+            if (chatMessageInput.value.trim() === body) {
+                chatMessageInput.value = "";
+                updateChatRecordMode();
+                chatMessageInput.focus({preventScroll:true});
+            }
             try {
-                const { error } = await supabaseClient
+                const { data: savedMessage, error } = await supabaseClient
                     .from("chat_messages")
-                    .insert({
-                        room_id: roomId,
-                        sender_id: currentUser.id,
-                        body: body,
-                        reply_to: replyTo
-                    });
+                    .insert({room_id:roomId,sender_id:currentUser.id,body,reply_to:replyTo})
+                    .select("id, created_at")
+                    .single();
                 if (error) throw error;
-                if (chatMessageInput.value.trim() === body) {
-                    chatMessageInput.value = "";
-                    updateChatRecordMode();
+                if (optimisticRow && currentChatRoomId === roomId) {
+                    optimisticRow.dataset.messageId = savedMessage.id;
+                    optimisticRow.classList.remove("chat-message-pending");
+                    const time = optimisticRow.querySelector(".chat-message-time");
+                    if (time) time.textContent = new Date(savedMessage.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
                 }
-                if (currentChatRoomId === roomId) {
-                    if ((pendingChatReply?.id || null) === replyTo) clearChatReply();
-                    loadChatMessages(roomId);
-                }
+                if (currentChatRoomId === roomId && (pendingChatReply?.id || null) === replyTo) clearChatReply();
             } catch (error) {
+                optimisticRow?.classList.add("chat-message-send-error");
                 console.error("Ошибка отправки сообщения:", error);
                 alert("Не удалось отправить сообщение. Попробуй ещё раз.");
-            } finally {
-                if (currentChatRoomId === roomId && chatMessageInput && document.activeElement !== chatMessageInput) chatMessageInput.focus({preventScroll:true});
             }
         });
     }
