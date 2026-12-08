@@ -3187,7 +3187,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!["owner", "admin"].includes(currentRole)) return;
 
             const confirmed = window.confirm(
-                "Завершить сессию? Чат и вся переписка будут безвозвратно удалены у всех участников."
+                "Завершить игровую сессию? Чат будет закрыт и сохранён в истории."
             );
             if (!confirmed) return;
 
