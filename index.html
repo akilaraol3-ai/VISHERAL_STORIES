@@ -457,6 +457,8 @@
                 <textarea id="owner-scene-entry" class="owner-users-search" rows="2">{}</textarea>
                 <textarea id="owner-scene-completion" class="owner-users-search" rows="2">{}</textarea>
                 <select id="owner-scene-next" class="owner-users-search"><option value="">Без следующей сцены</option></select>
+                <label class="info-editor-label" for="owner-scene-choices">Варианты действий и ветки сюжета (JSON)</label>
+                <textarea id="owner-scene-choices" class="owner-users-search" rows="7" placeholder='[{"label":"Открыть дверь","conditions":{},"effects":{"door":"open"},"next_scene_id":null,"is_visible":true}]'></textarea>
                 <label><input id="owner-scene-start" type="checkbox"> Начальная сцена</label>
                 <button class="owner-maintenance-button" id="owner-scene-save" type="button">Сохранить сцену</button>
                 <p id="owner-scene-status" class="owner-stats-updated"></p>
@@ -782,6 +784,6 @@
 
         <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="script.js?v=20261208-0405" defer></script>
+    <script src="script.js?v=20261208-0401" defer></script>
 </body>
 </html>
