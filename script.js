@@ -688,6 +688,9 @@ document.addEventListener("DOMContentLoaded", function () {
         page.style.display = "block";
         document.body.classList.toggle("profile-view", page === profilePage);
         document.body.classList.toggle("story-detail-view", page === storyPage);
+        if (typeof updateFloatingBackButton === "function") {
+            updateFloatingBackButton(page === storyPage);
+        }
         window.scrollTo(0, 0);
     }
 
@@ -4912,17 +4915,9 @@ document.addEventListener("DOMContentLoaded", function () {
         floatingBackButton.hidden = !(visible && storyPage && storyPage.style.display !== "none");
     }
 
-    if (backToCatalog && detailHeroActions && "IntersectionObserver" in window) {
-        const backButtonObserver = new IntersectionObserver(entries => {
-            updateFloatingBackButton(!entries[0].isIntersecting);
-        }, { threshold: 0 });
-        backButtonObserver.observe(detailHeroActions);
-    } else {
-        window.addEventListener("scroll", function () {
-            if (!detailHeroActions) return;
-            updateFloatingBackButton(detailHeroActions.getBoundingClientRect().bottom < 0);
-        }, { passive: true });
-    }
+    // Плавающая кнопка остаётся доступной на всём экране истории,
+    // а не появляется только после прокрутки обложки.
+    updateFloatingBackButton(false);
 
 
     const detailFavoriteToggle = document.getElementById("detail-favorite-toggle");
