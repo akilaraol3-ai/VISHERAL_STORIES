@@ -79,7 +79,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const list = document.querySelector(".stories-list");
         if (!list) return;
         const { data, error } = await supabaseClient.from("stories")
-            .select("id,title,description,genre,duration_minutes,cover_url,status,completion_status,sort_order")
+            .select("id,title,description,genre,duration_minutes,cover_url,status,completion_status,sort_order,price_amount,price_currency")
             .eq("status", "published").order("sort_order", { ascending: true });
         if (error) { console.warn("Не удалось загрузить опубликованные истории:", error); return; }
         if (!data?.length) return;
@@ -137,6 +137,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 document.getElementById("detail-genre").textContent = genres.join(" · ") || "ИСТОРИЯ";
                 document.getElementById("detail-description").textContent = story.description || "Описание пока не добавлено.";
                 document.getElementById("detail-duration").textContent = story.duration_minutes ? story.duration_minutes + " минут" : "Уточняется";
+                const detailPrice=document.getElementById("detail-price");if(detailPrice)detailPrice.textContent=Number(story.price_amount||0)===0?"Бесплатно":new Intl.NumberFormat("ru-RU",{maximumFractionDigits:2}).format(Number(story.price_amount))+(story.price_currency?" "+story.price_currency:"");
                 document.getElementById("detail-rating").textContent = "Пока нет оценок";
                 document.getElementById("story-episodes-list").hidden = false;
                 document.getElementById("episode-reader").hidden = true;
@@ -253,6 +254,7 @@ document.addEventListener("DOMContentLoaded", function () {
             ["История", currentStoryRecord.title || "История"],
             ["Дата", formatAppDateTime(slot.start_at,{weekday:"long",day:"numeric",month:"long",year:"numeric"})],
             ["Время", formatAppDateTime(slot.start_at,{hour:"2-digit",minute:"2-digit"})],
+            ["Стоимость", Number(currentStoryRecord.price_amount||0)===0?"Бесплатно":new Intl.NumberFormat("ru-RU",{maximumFractionDigits:2}).format(Number(currentStoryRecord.price_amount))+(currentStoryRecord.price_currency?" "+currentStoryRecord.price_currency:"")],
             ["Никнейм", currentProfile?.username || currentProfile?.pseudonym || "Игрок"]
         ];
         rows.forEach(([label,value]) => {
@@ -844,7 +846,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const select = document.getElementById("owner-story-select");
         if (!select) return;
         const { data, error } = await supabaseClient.from("stories")
-            .select("id,title,description,genre,duration_minutes,cover_url,status,completion_status,sort_order,author_id,director_prompt,ai_mode")
+            .select("id,title,description,genre,duration_minutes,cover_url,status,completion_status,sort_order,author_id,director_prompt,ai_mode,price_amount,price_currency")
             .order("sort_order", {ascending:true});
         if (error) {
             console.error("Не удалось загрузить истории для управления:", error);
@@ -871,6 +873,7 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("owner-story-genre").value = Array.isArray(story?.genre) ? story.genre.join(", ") : "";
         document.getElementById("owner-story-duration").value = story?.duration_minutes || "";
         document.getElementById("owner-story-cover").value = story?.cover_url || "";
+        const priceInput=document.getElementById("owner-story-price");if(priceInput)priceInput.value=Number(story?.price_amount||0);
         document.getElementById("owner-story-status").value = story?.status || "draft";
         const completion=document.getElementById("owner-story-completion");if(completion)completion.value=story?.completion_status||"in_progress";
         const dp=document.getElementById("owner-story-director-prompt");if(dp)dp.value=story?.director_prompt||"";
@@ -900,7 +903,9 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!title) { message.textContent = "Укажи название истории."; return; }
         if (duration !== null && (!Number.isInteger(duration) || duration < 1 || duration > 1440)) { message.textContent = "Проверь продолжительность."; return; }
         ownerStorySave.disabled = true; message.textContent = "Сохраняем…";
-        const payload = {title,description,genre,duration_minutes:duration,cover_url,status,completion_status,updated_at:new Date().toISOString(),director_prompt:document.getElementById("owner-story-director-prompt")?.value.trim()||"",ai_mode:document.getElementById("owner-story-ai-mode")?.value||"scripted"};
+        const priceAmount=Number(document.getElementById("owner-story-price")?.value||0);
+        if(!Number.isFinite(priceAmount)||priceAmount<0||priceAmount>99999999){message.textContent="Укажи корректную стоимость (0 — бесплатно).";return;}
+        const payload = {title,description,genre,duration_minutes:duration,cover_url,status,completion_status,price_amount:priceAmount,price_currency:null,updated_at:new Date().toISOString(),director_prompt:document.getElementById("owner-story-director-prompt")?.value.trim()||"",ai_mode:document.getElementById("owner-story-ai-mode")?.value||"scripted"};
         if(!id && currentRole==="author")payload.author_id=currentUser.id;
         const result = id
             ? await supabaseClient.from("stories").update(payload).eq("id",id).select("id").maybeSingle()
