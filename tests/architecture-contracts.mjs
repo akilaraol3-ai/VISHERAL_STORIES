@@ -11,13 +11,12 @@ function check(name, assertion) {
   checks.push(name);
 }
 
-// This is a source-level contract suite. It complements (but does not replace)
-// browser/device end-to-end tests.
+// Source-level contracts complement, but do not replace, browser/device tests.
 check("Core application screens are present", () => {
   for (const id of [
     "home-page", "story-page", "profile-page", "owner-panel-page",
     "actor-panel-page", "chats-page", "owner-users-page"
-  ]) assert.match(html, new RegExp('id=["']' + id + '["']'), id + " is missing");
+  ]) assert.match(html, new RegExp(`id=["']${id}["']`), id + " is missing");
 });
 
 check("All six information sections remain wired", () => {
