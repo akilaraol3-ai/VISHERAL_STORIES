@@ -628,6 +628,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         page.style.display = "block";
         document.body.classList.toggle("profile-view", page === profilePage);
+        document.body.classList.toggle("story-detail-view", page === storyPage);
         window.scrollTo(0, 0);
     }
 
