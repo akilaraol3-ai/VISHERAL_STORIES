@@ -26,7 +26,7 @@ for (const token of [
 ]) assert.ok(js.includes(token), "Missing v2 workflow/data source: " + token);
 
 assert.match(js, /if\(!state\.profile\.pseudonym\)/, "Pseudonym must be required before showing the app");
-assert.match(js, /state\.role==="owner"\?"owner"/, "Owner role routing missing");
+assert.match(js, /state\.user\.id===OWNER_ID\|\|roles\.includes\("owner"\)/, "Owner role routing missing");
 assert.match(js, /state\.role==="player"/, "Player role model missing");
 assert.match(js, /function loadAdminDashboard/, "Admin dashboard missing");
 assert.match(js, /function askBooking/, "Booking flow missing");
