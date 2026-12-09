@@ -69,3 +69,10 @@ assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORI
 assert.match(js, /Перейди в бота VISHERAL STORIES и нажми «Запустить»/);
 assert.match(js, /\$\("#gate-bot-link"\)\.hidden=false/);
 assert.match(css, /\.gate-bot-link\[hidden\]\{display:none\}/);
+
+assert.match(js, /avatar-upload-trigger/);
+assert.match(js, /profile-avatar-wrap/);
+assert.match(js, /const path=S\.user\.id\+"\\/avatar"/);
+assert.match(js, /bucket\.remove\(\[oldPath\]\)/);
+assert.match(css, /\.avatar-add-button/);
+assert.match(css, /\.admin-menu button::before,\.admin-menu button::after\{content:none!important/);
