@@ -33,21 +33,29 @@ async function loadUpcoming(){
  const host=$("#upcoming-content"),b=r.data?.[0];
  if(r.error||!b){if(S.countdownTimer){clearInterval(S.countdownTimer);S.countdownTimer=null}host.innerHTML='<p class="muted">Выбери историю из каталога и найди своё время для прохождения.</p><button class="btn outline" data-page="catalog">Выбрать историю <span class="btn-arrow">›</span></button>';host.querySelector("button").onclick=()=>show("catalog");return}
  const when=b.schedule_slots?.start_at;
- const sessionResult=await db.from("story_sessions").select("id,status").eq("booking_id",b.id).maybeSingle();
- const session=sessionResult.data;
- host.innerHTML=(b.stories?.cover_url?'<img src="'+esc(b.stories.cover_url)+'" style="width:100%;height:135px;object-fit:cover;border-radius:15px;margin:8px 0">':"")+'<h2>'+esc(b.stories?.title)+'</h2><p class="muted">'+esc(b.story_episodes?(b.story_episodes.episode_number+". "+b.story_episodes.title):"История")+' · '+(when?new Date(when).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short",timeZone:S.profile.timezone||zone()}):"Время уточняется")+'</p><p id="countdown" class="eyebrow"></p>'+(session&&session.status!=="cancelled"?'<button class="btn primary" id="open-story-chat">Открыть игровой чат <span class="btn-arrow">›</span></button>':"");
- if(session&&session.status!=="cancelled")$("#open-story-chat").onclick=()=>openStoryChat(session.id,b.stories?.title||"История");
+ const sessionResult=await db.from("story_sessions").select("id,status,state").eq("booking_id",b.id).maybeSingle();
+ const session=sessionResult.data,started=!!session?.state?.owner_started;
+ host.innerHTML=(b.stories?.cover_url?'<img src="'+esc(b.stories.cover_url)+'" style="width:100%;height:135px;object-fit:cover;border-radius:15px;margin:8px 0">':"")+'<h2>'+esc(b.stories?.title)+'</h2><p class="muted">'+esc(b.story_episodes?(b.story_episodes.episode_number+". "+b.story_episodes.title):"История")+' · '+(when?new Date(when).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short",timeZone:S.profile.timezone||zone()}):"Время уточняется")+'</p><p id="countdown" class="eyebrow"></p>'+(session&&session.status!=="cancelled"?(started?'<button class="btn primary" id="open-story-chat">Начать историю <span class="btn-arrow">›</span></button>':'<p class="muted">Чат будет доступен после запуска владельцем.</p>'):'<p class="muted">Подготавливаем игровой чат.</p>');
+ if(session&&started)$("#open-story-chat").onclick=()=>openStoryChat(session.id,b.stories?.title||"История","player");
  if(when){if(S.countdownTimer)clearInterval(S.countdownTimer);const tick=()=>{const el=$("#countdown");if(!el)return;let d=new Date(when)-new Date();if(d<=0){el.textContent="ВРЕМЯ НАСТАЛО";return}let days=Math.floor(d/86400000),h=Math.floor(d%86400000/3600000),m=Math.floor(d%3600000/60000),s=Math.floor(d%60000/1000);el.textContent="ДО НАЧАЛА: "+(days?days+" д ":"")+h+" ч "+m+" мин "+s+" сек"};tick();S.countdownTimer=setInterval(tick,30000)}
 }
-async function openStoryChat(sessionId,title){
- S.chatSessionId=sessionId;
+async function openStoryChat(sessionId,title,viewer="player"){
+ S.chatSessionId=sessionId;S.chatViewer=viewer;
  $("#chat-story-title").textContent=title||"История";
  $("#chat-messages").innerHTML='<p class="muted">Загружаем историю…</p>';
+ $("#chat-composer").hidden=viewer==="owner";
  show("chat");
  try{
-  const started=await db.functions.invoke("story-engine",{body:{action:"start",session_id:sessionId}});
-  if(started.error||started.data?.error)throw Error(started.data?.error||started.error?.message||"Не удалось начать историю.");
+  if(S.storyEventChannel)await db.removeChannel(S.storyEventChannel);
+  if(viewer==="owner"){
+   const started=await db.functions.invoke("story-engine",{body:{action:"owner_start",session_id:sessionId}});
+   if(started.error||started.data?.error)throw Error(started.data?.error||started.error?.message||"Не удалось запустить историю.");
+  }else{
+   const started=await db.functions.invoke("story-engine",{body:{action:"start",session_id:sessionId}});
+   if(started.error||started.data?.error)throw Error(started.data?.error||started.error?.message||"История ещё не запущена владельцем.");
+  }
   await refreshStoryChat();
+  S.storyEventChannel=db.channel("story-events-"+sessionId).on("postgres_changes",{event:"INSERT",schema:"public",table:"story_session_events",filter:"session_id=eq."+sessionId},()=>refreshStoryChat()).subscribe();
  }catch(e){$("#chat-messages").innerHTML='<p class="muted">'+esc(e.message)+'</p>';notify(e.message)}
 }
 async function refreshStoryChat(){
@@ -67,6 +75,7 @@ async function sendStoryChatMessage(){
  if(!value||!S.chatSessionId)return;
  input.disabled=true;send.disabled=true;
  try{
+  if(S.chatViewer==="owner")throw Error("Владелец может наблюдать переписку, но не писать от имени игрока.");
   const r=await db.functions.invoke("story-engine",{body:{action:"player_message",session_id:S.chatSessionId,player_message:value}});
   if(r.error||r.data?.error)throw Error(r.data?.error||r.error?.message||"Не удалось отправить сообщение.");
   input.value="";
@@ -460,14 +469,17 @@ async function scheduleAdmin(o){
 }
 }
 async function adminBookings(o){
- let r=await db.from("bookings").select("id,created_at,episode_id,profiles(pseudonym,telegram_username,telegram_id),stories(title),story_episodes(episode_number,title),schedule_slots(start_at)").eq("status","pending").order("created_at");
+ let r=await db.from("bookings").select("id,status,created_at,episode_id,profiles(pseudonym,telegram_username,telegram_id),stories(title),story_episodes(episode_number,title),schedule_slots(start_at),story_sessions(id,status,state)").in("status",["pending","confirmed"]).order("created_at",{ascending:false});
  if(r.error){o.textContent=r.error.message;return}
  o.innerHTML=(r.data||[]).map(b=>{
   let tg=b.profiles?.telegram_username?"https://t.me/"+encodeURIComponent(b.profiles.telegram_username):"tg://user?id="+encodeURIComponent(b.profiles?.telegram_id||"");
-  return '<article class="glass" style="padding:16px;margin:10px 0"><p class="eyebrow">ЗАЯВКА НА ПРОХОЖДЕНИЕ</p><b>'+esc(b.stories?.title)+'</b><p>Серия: '+esc(b.story_episodes?.episode_number||"—")+' · '+esc(b.story_episodes?.title||"")+'</p><p>'+esc(b.profiles?.pseudonym)+' · '+(b.schedule_slots?.start_at?new Date(b.schedule_slots.start_at).toLocaleString("ru-RU",{timeZone:S.profile.timezone||zone()}):"")+'</p><a class="btn outline" href="'+tg+'">'+(b.profiles?.telegram_username?"@"+esc(b.profiles.telegram_username):"Telegram")+" · ID: "+esc(b.profiles?.telegram_id||"—")+' ›</a><div class="modal-actions"><button class="btn primary" data-yes="'+b.id+'">Подтвердить</button><button class="btn outline" data-no="'+b.id+'">Отклонить</button></div></article>'
- }).join("")||'<p class="muted">Новых заявок нет.</p>';
- $$("[data-yes]").forEach(b=>b.onclick=()=>decision(b.dataset.yes,"confirmed"));
- $$("[data-no]").forEach(b=>b.onclick=()=>reject(b.dataset.no));
+  const session=Array.isArray(b.story_sessions)?b.story_sessions[0]:b.story_sessions;
+  const actions=b.status==="pending"?'<div class="modal-actions"><button class="btn primary" data-yes="'+b.id+'">Подтвердить</button><button class="btn outline" data-no="'+b.id+'">Отклонить</button></div>':(session&&session.status!=="cancelled"?'<p class="muted">'+(session.state?.owner_started?"Чат уже запущен. Повторное открытие не сбросит переписку.":"Бронь подтверждена. Чат ожидает запуска.")+'</p><button class="btn primary" data-owner-open="'+session.id+'" data-story-title="'+esc(b.stories?.title||"История")+'">Открыть чат <span class="btn-arrow">›</span></button>':'<p class="muted">Игровая сессия ещё создаётся.</p>');
+  return '<article class="glass" style="padding:16px;margin:10px 0"><p class="eyebrow">'+(b.status==="pending"?"ЗАЯВКА НА ПРОХОЖДЕНИЕ":"ПОДТВЕРЖДЁННАЯ БРОНЬ")+'</p><b>'+esc(b.stories?.title)+'</b><p>Серия: '+esc(b.story_episodes?.episode_number||"—")+' · '+esc(b.story_episodes?.title||"")+'</p><p>'+esc(b.profiles?.pseudonym)+' · '+(b.schedule_slots?.start_at?new Date(b.schedule_slots.start_at).toLocaleString("ru-RU",{timeZone:S.profile.timezone||zone()}):"")+'</p><a class="btn outline" href="'+tg+'">'+(b.profiles?.telegram_username?"@"+esc(b.profiles.telegram_username):"Telegram")+" · ID: "+esc(b.profiles?.telegram_id||"—")+' ›</a>'+actions+'</article>'
+ }).join("")||'<p class="muted">Заявок и подтверждённых броней пока нет.</p>';
+ $("[data-yes]").forEach(b=>b.onclick=()=>decision(b.dataset.yes,"confirmed"));
+ $("[data-no]").forEach(b=>b.onclick=()=>reject(b.dataset.no));
+ $("[data-owner-open]").forEach(b=>b.onclick=()=>openStoryChat(b.dataset.ownerOpen,b.dataset.storyTitle,"owner"));
 }
 function activityLabel(v){if(!v)return"давно не заходил";let d=(Date.now()-new Date(v).getTime())/86400000;return d<1?"был сегодня":d<2?"был вчера":d<7?"на этой неделе":d<30?"в этом месяце":"давно не заходил"}
 function userCard(p){
