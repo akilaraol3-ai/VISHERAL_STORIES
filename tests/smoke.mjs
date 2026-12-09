@@ -61,9 +61,11 @@ assert.ok(js.includes('publish_time:"15:00:00"'), "Schedule publication time sho
 assert.ok(js.includes('const time="15:00"'), "Schedule editor should save the fixed 15:00 publication time");
 
 assert.ok(js.includes('(times||(i===0?"":\'<span class="schedule-empty">Записи нет</span>\'))'), "Monday publication row must not show an empty-state label");
-assert.ok(css.includes(".schedule-empty{display:block;min-height:20px;min-width:12px}"), "Empty schedule cells should retain their compact layout");
+assert.ok(css.includes(".schedule-empty{display:inline-flex;align-items:center;justify-content:center;min-height:34px") && css.includes("border:1px dashed rgba(213,138,166,.3)"), "Empty schedule labels should retain their subtle dashed frame and compact layout");
+assert.ok(css.includes('"Cormorant Garamond"') && css.includes('"Manrope"') && html.includes("family=Cormorant+Garamond") && html.includes("family=Manrope"), "Agreed Cormorant Garamond and Manrope typography should be loaded and used");
+assert.ok(css.includes(".home-schedule-heading{display:block;text-align:left"), "Home weekly schedule heading should stay stacked and left aligned");
 
-assert.ok(html.includes("style.css?v=20261209-36"), "Stylesheet cache version should be refreshed");
+assert.ok(html.includes("style.css?v=20261209-37"), "Stylesheet cache version should be refreshed");
 
 assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);
 assert.ok(html.includes('Войти в приложение <span class="btn-arrow">→</span>'), "Player login button must use the shared arrow style");
