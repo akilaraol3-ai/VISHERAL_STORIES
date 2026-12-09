@@ -41,7 +41,7 @@ function renderScheduleTable(days,groups,tz,buttonAttr){
   const weekday=d.toLocaleDateString("ru-RU",{weekday:"long",timeZone:"UTC"});
   const slots=groups[key]||[];
   const times=slots.map(x=>'<button class="slot '+(["full","closed"].includes(x.status)?"busy":"")+'" '+buttonAttr+'="'+x.id+'" '+(["full","closed"].includes(x.status)?"disabled":"")+'>'+new Date(x.start_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit",timeZone:tz})+'</button>').join("");
-  return '<div class="schedule-table-row"><div class="schedule-date"><b>'+esc(date)+'</b><span>'+esc(weekday)+'</span></div><div class="schedule-times">'+(i===0?'<span class="schedule-publish-note">Новый график публикуется автоматически в понедельник в 15:00</span>':"")+(times||'<span class="schedule-empty">Записи нет</span>')+'</div></div>';
+  return '<div class="schedule-table-row"><div class="schedule-date"><b>'+esc(date)+'</b><span>'+esc(weekday)+'</span></div><div class="schedule-times">'+(i===0?'<span class="schedule-publish-note">В этот день график публикуется в 15:00</span>':"")+(times||'<span class="schedule-empty">Записи нет</span>')+'</div></div>';
  }).join("");
  return '<div class="schedule-table" role="table" aria-label="Расписание недели">'+rows+'</div>';
 }
@@ -76,7 +76,7 @@ function card(s){
 }
 function bindStories(){ $$("[data-story]").forEach(b=>b.onclick=()=>openStory(b.dataset.story))}
 function homeStories(){$("#home-stories").innerHTML=S.stories.slice(0,4).map(card).join("")||'<p class="muted">Истории скоро появятся.</p>';bindStories()}
-function catalog(){let q=$("#story-search").value.toLowerCase();let a=S.stories.filter(x=>x.title.toLowerCase().includes(q)&&(S.genre==="all"||(x.genre||[]).includes(S.genre)));$("#catalog-stories").innerHTML=a.map(card).join("");$("#catalog-empty").hidden=!!a.length;bindStories()}
+function catalog(){let q=$("#story-search").value.trim().toLowerCase();let a=S.stories.filter(x=>x.title.toLowerCase().includes(q)&&(q||S.genre==="all"||(x.genre||[]).includes(S.genre)));$("#catalog-stories").innerHTML=a.map(card).join("");$("#catalog-empty").hidden=!!a.length;bindStories()}
 async function openStory(id){
  S.story=S.stories.find(x=>x.id===id);if(!S.story)return;
  let s=S.story;
@@ -198,15 +198,15 @@ async function scheduleAdmin(o){
  if(settings.error||templates.error){o.textContent=(settings.error||templates.error).message;return}
  const cfg=settings.data, rows=templates.data||[];
  const days=["Понедельник — публикация","Вторник","Среда","Четверг","Пятница","Суббота","Воскресенье"];
- o.innerHTML='<div class="glass" style="padding:18px"><h2>Публикация расписания</h2><p class="muted">Подготовь окна на следующую неделю заранее — даже в воскресенье. График опубликуется автоматически в понедельник в 15:00.</p><label class="eyebrow">ДЕНЬ ПУБЛИКАЦИИ</label><select class="field" id="pub-day"><option value="1">Понедельник</option></select><label class="eyebrow">ВРЕМЯ ПУБЛИКАЦИИ</label><input class="field" type="time" id="pub-time" value="'+esc((cfg.publish_time||"15:00").slice(0,5))+'"><label class="eyebrow">ЧАСОВОЙ ПОЯС РАСПИСАНИЯ</label><select class="field" id="pub-zone">'+[["Europe/Moscow","Москва"],["Europe/Kyiv","Киев"],["Europe/Minsk","Минск"],["Asia/Almaty","Алматы"],["Asia/Yekaterinburg","Екатеринбург"],["Asia/Omsk","Омск"],["Asia/Novosibirsk","Новосибирск"],["Asia/Krasnoyarsk","Красноярск"],["Asia/Irkutsk","Иркутск"],["Asia/Vladivostok","Владивосток"]].map(z=>'<option value="'+z[0]+'" '+(z[0]===cfg.timezone?"selected":"")+' >'+z[1]+'</option>').join("")+'</select></div><div class="section-heading"><h2>Окна для записи</h2></div><p class="muted">Выбери время для каждого дня недели. Понедельник используется для публикации графика.</p><div id="template-days"></div><button class="btn primary" id="save-template">Сохранить расписание <span class="btn-arrow">→</span></button>';
+ o.innerHTML='<div class="glass" style="padding:18px"><h2>Публикация расписания</h2><p class="muted">Публикация: понедельник, 15:00.</p><label class="eyebrow">ЧАСОВОЙ ПОЯС РАСПИСАНИЯ</label><select class="field" id="pub-zone">'+[["Europe/Moscow","Москва"],["Europe/Kyiv","Киев"],["Europe/Minsk","Минск"],["Asia/Almaty","Алматы"],["Asia/Yekaterinburg","Екатеринбург"],["Asia/Omsk","Омск"],["Asia/Novosibirsk","Новосибирск"],["Asia/Krasnoyarsk","Красноярск"],["Asia/Irkutsk","Иркутск"],["Asia/Vladivostok","Владивосток"]].map(z=>'<option value="'+z[0]+'" '+(z[0]===cfg.timezone?"selected":"")+' >'+z[1]+'</option>').join("")+'</select></div><div class="section-heading"><h2>Окна для записи</h2></div><p class="muted">Выбери время для каждого дня недели.</p><div id="template-days"></div><button class="btn primary" id="save-template">Сохранить расписание <span class="btn-arrow">→</span></button>';
  const host=$("#template-days");
  for(let day=2;day<=7;day++){let entries=rows.filter(x=>x.weekday===day);host.insertAdjacentHTML("beforeend",'<div class="day-card" data-day="'+day+'"><h3>'+days[day-1]+'</h3><div class="slot-grid template-times">'+entries.map(x=>'<span class="admin-row"><input class="field" type="time" value="'+x.start_time.slice(0,5)+'"><button class="text-link remove-time">×</button></span>').join("")+'</div><button class="text-link add-time" data-day="'+day+'">+ Добавить время</button></div>')}
  $$(".add-time").forEach(b=>b.onclick=()=>{let host=$('[data-day="'+b.dataset.day+'"] .template-times');host.insertAdjacentHTML("beforeend",'<span class="admin-row"><input class="field" type="time" value="18:00"><button class="text-link remove-time">×</button></span>');bindRemove()});
  function bindRemove(){$$(".remove-time").forEach(x=>x.onclick=()=>x.parentElement.remove())}bindRemove();
  $("#save-template").onclick=async()=>{
   const list=[];$$("[data-day]").forEach(card=>card.querySelectorAll('input[type="time"]').forEach(input=>{if(input.value)list.push({weekday:Number(card.dataset.day),start_time:input.value+":00",duration_minutes:60,capacity:1,is_enabled:true})}));
-  const time=$("#pub-time").value;if(!time){notify("Укажи время публикации.");return}
-  let up=await db.from("schedule_settings").upsert({id:1,publish_weekday:1,publish_time:time+":00",timezone:$("#pub-zone").value,updated_at:new Date().toISOString(),updated_by:S.user.id});
+  const time="15:00";
+  let up=await db.from("schedule_settings").upsert({id:1,publish_weekday:1,publish_time:"15:00:00",timezone:$("#pub-zone").value,updated_at:new Date().toISOString(),updated_by:S.user.id});
   if(up.error){notify(up.error.message);return}
   let del=await db.from("schedule_templates").delete().neq("id","00000000-0000-0000-0000-000000000000");if(del.error){notify(del.error.message);return}
   if(list.length){let ins=await db.from("schedule_templates").insert(list);if(ins.error){notify(ins.error.message);return}}
