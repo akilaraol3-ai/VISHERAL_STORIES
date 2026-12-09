@@ -23,9 +23,15 @@ assert.match(html, /<h1>Истории, в которых ты<br><em>главн
 assert.doesNotMatch(html, /hero-orbit/);
 assert.doesNotMatch(html, /Истории для тебя|home-stories/);
 assert.match(html, /cherry-mark-svg/);
-assert.match(html, /Перевёрнутая вишня/);
+assert.match(html, /Перевёрнутая пара вишен/);
+assert.match(html, /M31 28 C32 18 39 13 50 10/);
+assert.match(html, /Q29 32 33 27/);
+assert.match(html, /M51 11 C56 3 67 2 76 6/);
 assert.doesNotMatch(html, /brand-letter/);
 assert.match(js, /function renderScheduleTable/);
+assert.match(js, /host\\.innerHTML=renderScheduleTable\\(days,emptyGroups,tz/);
+assert.match(js, /async function schedule\\(id\\)\\{[\\s\\S]*?renderScheduleTable\\(days,\\{\\},tz/);
+assert.match(js, /schedule-note/);
 for(const genre of ["Детектив","Драма","Мистика","Романтика","Фэнтези","Хоррор"]) assert.ok(js.includes(genre), "Missing genre filter: "+genre);
 for(const genre of ["Комедия","Приключения","Триллер","Фантастика"]) assert.ok(js.includes("hiddenGenres") && js.includes(genre), "Hidden genre exclusion missing: "+genre);
 assert.match(js, /avatar-image/);
