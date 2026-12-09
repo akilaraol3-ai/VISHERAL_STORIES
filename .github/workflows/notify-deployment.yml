@@ -71,15 +71,15 @@ jobs:
       - name: Notify only the owner that the update is ready
         if: steps.latest.outputs.current == 'true'
         env:
-          TELEGRAM_BOT_TOKEN: \${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           SUPABASE_URL: https://dmrdicmbqkymxlmyztau.supabase.co
         run: |
           set -euo pipefail
           response="$(curl --fail --silent --show-error \
             --request POST \
-            --header "Authorization: Bearer \${TELEGRAM_BOT_TOKEN}" \
+            --header "Authorization: Bearer ${TELEGRAM_BOT_TOKEN}" \
             --header "Content-Type: application/json" \
             --data '{"action":"deployment_complete"}' \
-            "\${SUPABASE_URL}/functions/v1/deployment-status")"
+            "${SUPABASE_URL}/functions/v1/deployment-status")"
           echo "$response"
           echo "$response" | grep -q '"ok":true'
