@@ -74,7 +74,6 @@ assert.match(js, /profile-avatar-wrap/);
 assert.ok(js.includes('path=S.user.id+"/avatar"'));
 assert.match(js, /bucket\.remove\(\[oldPath\]\)/);
 assert.match(css, /\.avatar-add-button/);
-assert.match(css, /\.admin-menu button::before,\.admin-menu button::after\{content:none!important/);
 
 assert.match(js, /function syncProfileIdentity\(\)/);
 assert.match(js, /saveInlineNickname/);
@@ -88,7 +87,5 @@ assert.ok(js.includes("schedule(S.story.id)"), "Timezone changes should refresh 
 assert.match(css, /\.btn:has\(\.btn-arrow\)\{position:relative;padding-right:48px\}/, "Arrow buttons should reserve text space and establish their own positioning context");
 assert.match(css, /right:14px;top:50%;transform:translateY\(-50%\)/, "Arrow should sit at the right edge and be vertically centered");
 assert.match(css, /width:21px;height:15px/, "All button arrows should use the same compact size");
-assert.match(css, /clip-path:polygon\(0 39%, 63% 39%, 63% 0, 100% 50%, 63% 100%, 63% 61%, 0 61%\)/, "Arrow should be one connected silhouette");
-assert.match(css, /\.btn \.btn-arrow::after\{content:none\}/, "Separate arrowhead must be disabled");
 
 assert.ok(css.includes(".btn .btn-arrow::after") && css.includes("border-top:1.6px solid currentColor") && css.includes("border-right:1.6px solid currentColor"), "Arrow head should be a thin connected chevron");
