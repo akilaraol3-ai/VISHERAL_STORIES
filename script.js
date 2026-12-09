@@ -4,7 +4,7 @@ const URL="https://dmrdicmbqkymxlmyztau.supabase.co",KEY="sb_publishable_DYp1cVF
 const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}}),tg=window.Telegram?.WebApp;
 tg?.ready();tg?.expand();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const S={user:null,profile:null,role:"user",stories:[],story:null,slots:[],genre:"all",tab:"active",ratings:{},countdownTimer:null,homeScheduleAt:0,upcomingAt:0,accessChannel:null};
+const S={user:null,profile:null,role:"user",stories:[],story:null,slots:[],genre:"all",tab:"active",ratings:{},countdownTimer:null,upcomingTimer:null,homeScheduleAt:0,upcomingAt:0,accessChannel:null};
 function weekDates(tz){const p=new Intl.DateTimeFormat("en-US",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));const base=new Date(Date.UTC(Number(v.year),Number(v.month)-1,Number(v.day)));const dow=base.getUTCDay()||7;base.setUTCDate(base.getUTCDate()-dow+1);return Array.from({length:7},(_,i)=>new Date(Date.UTC(base.getUTCFullYear(),base.getUTCMonth(),base.getUTCDate()+i)))}function dayLabel(d){return d.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"})}
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const notify=m=>{let e=$("#toast");e.textContent=m;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2800)};
@@ -26,17 +26,27 @@ function enter(){
  $("#gate").hidden=true;$("#shell").hidden=false;
  $("#header-avatar").textContent=(S.profile.pseudonym||"V")[0].toUpperCase();
  if(S.profile.avatar_url)$("#header-avatar").innerHTML='<img class="avatar-image" src="'+esc(S.profile.avatar_url)+'" alt="Фото профиля">';
- loadStories();show("home")
+ loadStories();show("home");if(!S.upcomingTimer)S.upcomingTimer=setInterval(()=>{if($("#page-home")?.classList.contains("active"))loadUpcoming()},15000)
 }
 async function loadUpcoming(){
- const r=await db.from("bookings").select("id,stories(title,cover_url),story_episodes!bookings_episode_id_fkey(episode_number,title),schedule_slots(start_at)").eq("user_id",S.user.id).eq("status","confirmed").gte("schedule_slots.start_at",new Date(Date.now()-3*3600000).toISOString()).order("created_at",{ascending:false}).limit(1);
- const host=$("#upcoming-content"),b=r.data?.[0];
+ const staffView=staff(),cutoff=new Date(Date.now()-3*3600000).toISOString();
+ let query=db.from("bookings").select("id,user_id,stories(title,cover_url),story_episodes!bookings_episode_id_fkey(episode_number,title),schedule_slots(start_at),story_sessions(id,status,state)"+(staffView?",profiles(pseudonym,telegram_id)":"")).eq("status","confirmed").gte("schedule_slots.start_at",cutoff).order("created_at",{ascending:false}).limit(30);
+ if(!staffView)query=query.eq("user_id",S.user.id);
+ const r=await query,host=$("#upcoming-content");
+ const candidates=(r.data||[]).filter(x=>{const rel=x.schedule_slots;const slot=Array.isArray(rel)?rel[0]:rel;return slot?.start_at}).sort((a,b)=>{const aa=a.schedule_slots?.start_at||a.schedule_slots?.[0]?.start_at,bb=b.schedule_slots?.start_at||b.schedule_slots?.[0]?.start_at;return new Date(aa)-new Date(bb)});
+ const b=candidates[0];
  if(r.error||!b){if(S.countdownTimer){cancelAnimationFrame(S.countdownTimer);S.countdownTimer=null}host.innerHTML='<p class="muted">Выбери историю из каталога и найди своё время для прохождения.</p><button class="btn outline" data-page="catalog">Выбрать историю <span class="btn-arrow">›</span></button>';host.querySelector("button").onclick=()=>show("catalog");return}
- const when=b.schedule_slots?.start_at;
- const sessionResult=await db.from("story_sessions").select("id,status,state").eq("booking_id",b.id).maybeSingle();
- const session=sessionResult.data,started=!!session?.state?.owner_started;
- host.innerHTML=(b.stories?.cover_url?'<img src="'+esc(b.stories.cover_url)+'" style="width:100%;height:135px;object-fit:cover;border-radius:15px;margin:8px 0">':"")+'<h2>'+esc(b.stories?.title)+'</h2><p class="muted">'+esc(b.story_episodes?(b.story_episodes.episode_number+". "+b.story_episodes.title):"История")+' · '+(when?new Date(when).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short",timeZone:S.profile.timezone||zone()}):"Время уточняется")+'</p><p id="countdown" class="eyebrow"></p>'+(session&&session.status!=="cancelled"?(started?'<button class="btn primary" id="open-story-chat">Начать историю <span class="btn-arrow">›</span></button>':'<p class="muted">Чат подготовится за 5 минут до начала. После запуска владельцем появится кнопка «Начать историю».</p>'):'<p class="muted">Подготавливаем игровой чат.</p>');
- if(session&&started)$("#open-story-chat").onclick=()=>openStoryChat(session.id,b.stories?.title||"История","player");
+ const when=Array.isArray(b.schedule_slots)?b.schedule_slots[0]?.start_at:b.schedule_slots?.start_at;
+ const session=Array.isArray(b.story_sessions)?b.story_sessions[0]:b.story_sessions;
+ const started=!!session?.state?.owner_started,ready=!!session?.state?.preload_ready;
+ const title=b.stories?.title||"История";
+ let action="";
+ if(session&&session.status!=="cancelled"){
+  if(staffView)action=ready?'<button class="btn primary" id="open-story-chat">'+(started?"Открыть чат":"Начать историю")+' <span class="btn-arrow">›</span></button>':'<p class="muted">Чат и сценарий подготовятся автоматически за 5 минут до начала. После подготовки здесь появится кнопка «Начать историю».</p>';
+  else action=started?'<button class="btn primary" id="open-story-chat">Начать историю <span class="btn-arrow">›</span></button>':'<p class="muted">Чат подготовится за 5 минут до начала. После запуска владельцем появится кнопка «Начать историю».</p>';
+ }else action='<p class="muted">Подготавливаем игровой чат.</p>';
+ host.innerHTML=(b.stories?.cover_url?'<img src="'+esc(b.stories.cover_url)+'" style="width:100%;height:135px;object-fit:cover;border-radius:15px;margin:8px 0">':"")+'<h2>'+esc(title)+'</h2><p class="muted">'+esc(b.story_episodes?(b.story_episodes.episode_number+". "+b.story_episodes.title):"История")+' · '+(when?new Date(when).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short",timeZone:S.profile.timezone||zone()}):"Время уточняется")+'</p><p id="countdown" class="eyebrow"></p>'+action;
+ if(session&&ready&&((staffView&&!started)||(!staffView&&started)))$("#open-story-chat").onclick=()=>openStoryChat(session.id,title,staffView?"owner":"player");
  if(when){if(S.countdownTimer)cancelAnimationFrame(S.countdownTimer);let lastSecond=-1;const tick=()=>{const el=$("#countdown");if(!el){S.countdownTimer=null;return}const remaining=new Date(when).getTime()-Date.now();if(remaining<=0){el.textContent="ВРЕМЯ НАСТАЛО";S.countdownTimer=null;return}const totalSeconds=Math.ceil(remaining/1000);if(totalSeconds!==lastSecond){lastSecond=totalSeconds;const days=Math.floor(totalSeconds/86400),h=Math.floor(totalSeconds%86400/3600),m=Math.floor(totalSeconds%3600/60),s=totalSeconds%60;const value=totalSeconds<60?s+" сек":(days?days+" д ":"")+h+" ч "+m+" мин "+s+" сек";el.textContent="ДО НАЧАЛА: "+value}S.countdownTimer=requestAnimationFrame(tick)};tick()}
 }
 async function openStoryChat(sessionId,title,viewer="player"){
