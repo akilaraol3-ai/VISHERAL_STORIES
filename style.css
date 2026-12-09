@@ -107,73 +107,8 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 .schedule-note{margin:10px 2px 0;font-size:12px;color:var(--muted)}
 
 
-/* Крупные прямые стрелки у кнопок: справа и по вертикальному центру. */
-.btn{position:relative}
-.btn .btn-arrow{position:absolute;right:15px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;font-size:1.45em;font-weight:500;line-height:1;}
-
-
-/* Расписание: читаемые разделители дней и пустые ячейки. */
-.home-schedule-heading{display:block;width:100%;margin-bottom:16px}
-.home-schedule-heading h2{display:block;width:100%;line-height:1.02}
-.schedule-table-row{border-bottom:1px solid rgba(255,225,239,.2)}
-.schedule-table-row:last-child{border-bottom:0}
-.schedule-publish-note{display:block;width:100%;font-size:11px;line-height:1.45;color:#cba6b9}
-.schedule-empty{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:7px 11px;border:1px dashed rgba(255,225,239,.2);border-radius:10px;color:var(--muted);font-size:11px;white-space:nowrap}
-.btn:has(.btn-arrow){padding-right:48px}
-.btn .btn-arrow{right:15px}
-.cherry-mark-svg{width:1em;height:1em;display:block;overflow:visible}
-
-/* Две небольшие натуральные ягоды и заголовок расписания во всю ширину. */
-.cherry-mark-svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 2px 5px rgba(118,36,111,.22))}
-.home-schedule-heading h2{width:100%;display:block}
-.home-schedule-heading h2 span{display:block;width:100%;text-align:justify;text-align-last:justify;line-height:1.05}
-.home-schedule-heading h2 span+span{margin-top:2px}
-.upcoming .btn{padding-right:52px}
-.upcoming .btn .btn-arrow{right:16px}
-.schedule-publish-note{flex-basis:100%;margin-bottom:4px}
-
-.schedule-empty{display:block;width:100%;text-align:center;align-self:center;margin:auto;padding:10px 8px}
-
-/* Крупные направляющие стрелки: длинная полоса и чёткий наконечник, строго справа и по центру кнопки. */
-.btn:has(.btn-arrow){padding-right:62px}
-.btn .btn-arrow{position:absolute;right:17px;top:50%;transform:translateY(-50%);display:block;width:34px;height:22px;font-size:0;line-height:0;pointer-events:none}
-.btn .btn-arrow::before{content:"";position:absolute;left:0;right:7px;top:50%;height:3px;border-radius:3px;background:currentColor;transform:translateY(-50%)}
-.btn .btn-arrow::after{content:"";position:absolute;right:1px;top:50%;width:12px;height:12px;border-top:3px solid currentColor;border-right:3px solid currentColor;transform:translateY(-50%) rotate(45deg);border-radius:1px}
-.upcoming .btn{padding-right:62px}
-.upcoming .btn .btn-arrow{right:17px}
-
-/* Прямая ссылка на бота для входа с обычной страницы сайта. */
-.gate-bot-link{display:inline-flex;align-items:center;justify-content:center;position:relative;width:min(100%,320px);margin:18px auto 0;padding:14px 58px 14px 22px;text-decoration:none}
-.gate-bot-link[hidden]{display:none}
-
-/* Короткая неоновая стрелка: справа и строго по вертикальному центру кнопки. */
+/* Единый стиль стрелок для всех кнопок приложения, включая экран входа. */
 .btn:has(.btn-arrow){position:relative;padding-right:48px}
-.btn .btn-arrow{
-  position:absolute;right:14px;top:50%;transform:translateY(-50%);
-  display:block;width:20px;height:14px;font-size:0;line-height:0;
-  pointer-events:none;color:#e4b8ff;
-  filter:drop-shadow(0 0 2px rgba(218,160,255,.95)) drop-shadow(0 0 5px rgba(178,105,255,.72)) drop-shadow(0 0 9px rgba(133,91,255,.42));
-  transition:filter .18s ease;
-}
-.btn .btn-arrow::before{
-  content:"";position:absolute;left:0;top:5.75px;
-  width:11px;height:2.5px;border-radius:99px;background:currentColor;
-}
-.btn .btn-arrow::after{
-  content:"";position:absolute;left:8px;top:3px;
-  width:7px;height:7px;
-  border-top:2.5px solid currentColor;border-right:2.5px solid currentColor;
-  border-radius:1.5px 2px 0 0;transform:rotate(45deg);
-}
-.btn:hover .btn-arrow,.btn:focus-visible .btn-arrow{
-  filter:drop-shadow(0 0 3px rgba(232,190,255,1)) drop-shadow(0 0 7px rgba(190,126,255,.9)) drop-shadow(0 0 13px rgba(145,101,255,.62));
-}
-.upcoming .btn{padding-right:48px}
-.upcoming .btn .btn-arrow{right:14px}
-
-
-/* Цельная компактная неоновая стрелка: наконечник и линия — одна форма. */
-.btn:has(.btn-arrow){padding-right:48px}
 .btn .btn-arrow{
   position:absolute;right:14px;top:50%;transform:translateY(-50%);
   display:block;width:21px;height:15px;font-size:0;line-height:0;
@@ -181,13 +116,15 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
   filter:drop-shadow(0 0 2px rgba(218,160,255,.95)) drop-shadow(0 0 5px rgba(178,105,255,.72)) drop-shadow(0 0 9px rgba(133,91,255,.42));
 }
 .btn .btn-arrow::before{
-  content:"";position:absolute;inset:1px 0;
-  background:currentColor;
+  content:"";position:absolute;inset:1px 0;background:currentColor;
   clip-path:polygon(0 39%, 63% 39%, 63% 0, 100% 50%, 63% 100%, 63% 61%, 0 61%);
 }
 .btn .btn-arrow::after{content:none}
 .upcoming .btn{padding-right:48px}
 .upcoming .btn .btn-arrow{right:14px}
+
+/* Прямая ссылка на бота на экране входа использует ту же стрелку. */
+.gate-bot-link{padding-right:58px}
 
 /* Единая мягкая неоновая подсветка без разноцветных наложенных контуров. */
 .btn.primary,body[data-season="winter"] .btn.primary{
