@@ -68,7 +68,7 @@ assert.ok(css.includes(".home-schedule-heading{display:block;text-align:left"), 
 assert.ok(html.includes("style.css?v=20261209-39"), "Stylesheet cache version should be refreshed");
 
 assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);
-assert.ok(html.includes('Войти в приложение <span class="btn-arrow">→</span>'), "Player login button must use the shared arrow style");
+assert.ok(html.includes('Войти в приложение <svg class="btn-arrow" viewBox="0 0 50 32" aria-hidden="true"><path d="M5 16 H43 L31 4 M43 16 L31 28"/></svg>'), "Player login button must use the shared connected SVG arrow");
 assert.match(js, /Перейди в бота VISHERAL STORIES и нажми «Запустить»/);
 
 assert.match(js, /avatar-upload-trigger/);
