@@ -196,7 +196,7 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 .avatar-add-button{
   position:absolute;right:-4px;bottom:-3px;z-index:2;
   display:grid;place-items:center;width:27px;height:27px;
-  padding:0;border-radius:50%;
+  padding:2px 0 0;border-radius:50%;
   color:#fff;background:linear-gradient(145deg,#a75a91,#704a91);
   border:2px solid #211629;
   box-shadow:0 0 0 1px rgba(232,163,210,.42),0 0 12px rgba(188,103,180,.42);
