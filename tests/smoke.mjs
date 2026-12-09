@@ -74,7 +74,7 @@ assert.ok(css.includes(".schedule-empty{display:inline-flex;align-items:center;j
 assert.ok(css.includes('"Cormorant Garamond"') && css.includes('"Manrope"') && html.includes("family=Cormorant+Garamond") && html.includes("family=Manrope"), "Agreed Cormorant Garamond and Manrope typography should be loaded and used");
 assert.ok(css.includes(".home-schedule-heading{display:block;text-align:left"), "Home weekly schedule heading should stay stacked and left aligned");
 
-assert.ok(html.includes("style.css?v=20261209-45"), "Stylesheet cache version should be refreshed");
+assert.ok(html.includes("style.css?v=20261209-46") && html.includes("script.js?v=20261209-46"), "Stylesheet and script cache versions should be refreshed");
 
 assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);
 assert.ok(html.includes('Войти в приложение <span class="btn-arrow" aria-hidden="true">›</span>'), "Player login button must use the shared simple chevron");
@@ -108,3 +108,10 @@ assert.ok(js.includes("class=\"user-card-actions\""),"User card should contain t
 assert.ok(js.includes("p.is_blocked?\"Разблокировать\":\"Заблокировать\""),"Block action should toggle to unblock");
 assert.ok(js.includes("p.role===\"admin\"?\"user\":\"admin\""),"Role action should toggle administrator status");
 assert.ok(css.includes("#modal-root .user-telegram-link{")&&css.includes("#modal-root .user-card-actions{"),"User card Telegram panel and actions should be styled");
+
+assert.ok(js.includes('is_active:!blocked') || js.includes('is_active: !blocked'), "Unblocking must restore active-user status");
+assert.ok(js.includes('is_blocked:blocked') || js.includes('is_blocked: blocked'), "Access management must update block status");
+assert.ok(js.includes('function showBlockedGate()') && js.includes('У вас нет доступа к приложению. Вас заблокировал администратор.'), "Blocked users must see a full-app access-denied screen");
+assert.ok(js.includes('profile-access-') && js.includes('payload.new?.is_blocked===true'), "An already-open app must be covered immediately when its profile is blocked");
+assert.ok(js.includes('$$("[data-user]")'), "Blocked user cards must be clickable");
+assert.ok(js.includes('adminSection(next?"blocked":"users")'), "Block and unblock actions must move users between the correct lists");
