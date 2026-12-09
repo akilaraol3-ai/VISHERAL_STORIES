@@ -1,806 +1,116 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#100e12">
-    <title>VISHERAL STORIES</title>
-    
-    <style>
-        html.browser-landing, html.browser-landing body {
-            min-height: 100%;
-            margin: 0;
-            background: #100e12;
-            color: #f5f2f7;
-            font-family: Manrope, Arial, sans-serif;
-        }
-        html.browser-landing body {
-            min-height: 100vh;
-            display: grid;
-            place-items: center;
-            padding: 24px;
-            box-sizing: border-box;
-        }
-        html.browser-landing body > :not(#telegram-required) {
-            display: none !important;
-        }
-        #telegram-required {
-            width: 100%;
-            max-width: 420px;
-            box-sizing: border-box;
-            padding: 38px 26px;
-            text-align: center;
-            border: 1px solid rgba(255,255,255,.09);
-            border-radius: 22px;
-            background: #1b1820;
-        }
-        #telegram-required .mark {
-            margin-bottom: 22px;
-            color: #d7cbdc;
-            font-size: 30px;
-            letter-spacing: 5px;
-        }
-        #telegram-required h1 {
-            margin: 0 0 14px;
-            font-size: 25px;
-            font-weight: 600;
-        }
-        #telegram-required p {
-            margin: 0 0 26px;
-            color: #a39ba9;
-            font-size: 15px;
-            line-height: 1.65;
-        }
-        #telegram-required a {
-            display: block;
-            padding: 15px 20px;
-            border-radius: 12px;
-            background: #d7cbdc;
-            color: #17121a;
-            font-weight: 700;
-            text-decoration: none;
-        }
-    </style>
-    <script>
-        (function () {
-            const telegramApp = window.Telegram && window.Telegram.WebApp;
-            const telegramUserAgent = /Telegram/i.test(navigator.userAgent || "");
-            if (telegramUserAgent || (telegramApp && telegramApp.initData)) return;
-
-            document.documentElement.classList.add("browser-landing");
-            document.addEventListener("DOMContentLoaded", function () {
-                const screen = document.createElement("main");
-                screen.id = "telegram-required";
-                screen.innerHTML = `
-                    <div class="mark">VISHERAL</div>
-                    <h1>Открой VISHERAL STORIES в Telegram</h1>
-                    <p>Приложение доступно только внутри Telegram. Перейди в нашего бота, чтобы продолжить.</p>
-                    <a href="https://t.me/VISHERAL_STORIES_bot">Перейти в Telegram</a>
-                `;
-                document.body.appendChild(screen);
-            }, { once: true });
-        })();
-    </script>
-    <link rel="stylesheet" href="style.css?v=20261208-bottom-nav-stable01">
-    <link rel="stylesheet" href="reference.css?v=20261208-ui-stability-fix01">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#160e1b">
+<meta name="description" content="VISHERAL STORIES — истории, в которых ты главный герой.">
+<title>VISHERAL STORIES</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-
 <body>
-    <div id="role-check-overlay" role="status" aria-live="polite">
-        <div class="role-check-card"><span class="role-check-mark">V</span><strong>Подготавливаем VISHERAL STORIES…</strong><span>Проверяем аккаунт и доступ</span><i aria-hidden="true"></i></div>
-    </div>
-    <div id="maintenance-overlay" hidden role="status" aria-live="polite">
-        <div class="maintenance-card">
-            <div class="maintenance-mark">✧</div>
-            <h1>Небольшая пауза</h1>
-            <p>Сейчас мы наводим последние штрихи, чтобы твои истории проходили ещё приятнее.</p>
-            <div class="maintenance-spinner" aria-hidden="true"></div>
-            <small>Совсем скоро двери VISHERAL STORIES снова откроются. Спасибо, что остаёшься с нами.</small>
-        </div>
-    </div>
+<div class="ambient ambient-one"></div><div class="ambient ambient-two"></div><div class="snow-layer" id="season-effects" aria-hidden="true"></div>
+<div id="app">
+  <section id="gate" class="gate">
+    <div class="gate-mark">V<span>✦</span></div>
+    <p class="eyebrow">VISHERAL STORIES</p>
+    <h1 id="gate-title">Твоя история<br><em>начинается здесь</em></h1>
+    <p id="gate-copy" class="muted">Подключаем твой аккаунт Telegram…</p>
+    <form id="nickname-form" class="glass form-card" hidden>
+      <label for="nickname-input">Как к тебе обращаться?</label>
+      <input id="nickname-input" maxlength="24" minlength="2" autocomplete="nickname" placeholder="Твой псевдоним">
+      <p class="hint">2–24 символа. Без оскорблений и ненормативной лексики.</p>
+      <button class="btn primary" type="submit">Войти в приложение <span>↗</span></button>
+      <p id="nickname-error" class="error" role="alert"></p>
+    </form>
+  </section>
 
+  <div id="maintenance-screen" class="gate" hidden>
+    <div class="gate-mark">V<span>✦</span></div><p class="eyebrow">VISHERAL STORIES</p>
+    <h1>Ведутся<br><em>профилактические работы</em></h1>
+    <p class="muted">Мы работаем над тем, чтобы сделать приложение ещё лучше. Совсем скоро вернёмся.</p>
+  </div>
 
-    <script>
-        (function () {
-            let pending = false;
-            try { pending = localStorage.getItem("vish_pending_pseudonym") === "1"; } catch (_) {}
-            if (!pending) return;
-
-            const style = document.createElement("style");
-            style.id = "pseudonym-styles";
-            style.textContent = `
-                #pseudonym-overlay{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(10,9,12,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-sizing:border-box}
-                .pseudonym-card{width:100%;max-width:390px;padding:32px 24px;box-sizing:border-box;border:1px solid rgba(215,203,220,.22);border-radius:22px;background:linear-gradient(145deg,#29242e,#100e12 75%);box-shadow:0 18px 60px rgba(0,0,0,.45);text-align:center;color:#f5f2f7}
-                .pseudonym-symbol{margin-bottom:18px;font-size:30px;color:#d7cbdc}
-                .pseudonym-title{margin:0 0 12px;font-family:Georgia,serif;font-size:26px;font-weight:normal;color:#f5f2f7}
-                .pseudonym-description{margin:0 0 25px;font-size:14px;line-height:1.6;color:#a39ba9}
-                .pseudonym-input{display:block;width:100%;height:50px;padding:0 15px;margin-bottom:12px;box-sizing:border-box;border:1px solid rgba(215,203,220,.25);border-radius:12px;outline:none;background:rgba(255,255,255,.045);color:#f5f2f7;font-size:16px;text-align:center}
-                .pseudonym-input:focus{border-color:#d7cbdc}
-                .pseudonym-input::placeholder{color:#817986}
-                .pseudonym-hint{min-height:18px;margin:0 0 18px;font-size:12px;color:#a39ba9}
-                .pseudonym-error{color:#d9a8b7}
-                .pseudonym-submit{display:block;width:100%;min-height:50px;border:0;border-radius:12px;background:linear-gradient(110deg,#d7cbdc,#b9aebe);color:#17121a;font-size:15px;font-weight:600;cursor:pointer}
-                .pseudonym-submit:disabled{opacity:.6;cursor:wait}
-            `;
-            document.head.appendChild(style);
-
-            const overlay = document.createElement("div");
-            overlay.id = "pseudonym-overlay";
-            overlay.dataset.earlyWelcome = "1";
-            overlay.innerHTML = `
-                <div class="pseudonym-card">
-                    <div class="pseudonym-symbol">✧</div>
-                    <h2 class="pseudonym-title">Добро пожаловать!</h2>
-                    <p class="pseudonym-description">Введи свой псевдоним, под которым тебя будут знать в VISHERAL STORIES.</p>
-                    <form id="pseudonym-form">
-                        <input class="pseudonym-input" id="pseudonym-input" type="text" maxlength="20" minlength="3" placeholder="Введите свой псевдоним" autocomplete="nickname" required>
-                        <p class="pseudonym-hint" id="pseudonym-hint">От 3 до 20 символов. Буквы, цифры и _</p>
-                        <button class="pseudonym-submit" id="pseudonym-submit" type="submit">Продолжить</button>
-                    </form>
-                </div>
-            `;
-            document.body.appendChild(overlay);
-        })();
-    </script>
-    <header class="topbar" id="app-topbar">
-        <div class="brand">
-            <span class="brand-mark">V</span>
-            <span>VISHERAL</span>
-        </div>
-        <button class="profile-button" id="open-profile-button" type="button">Профиль</button>
+  <div id="shell" hidden>
+    <header class="topbar">
+      <button class="brand" data-page="home" aria-label="На главную"><span class="brand-v">V</span><span>VISHERAL<small>STORIES</small></span></button>
+      <button class="profile-shortcut" data-page="profile" aria-label="Профиль"><span id="header-avatar" class="avatar tiny">V</span></button>
     </header>
-
-    <section class="home-info-nav" id="home-info-nav" aria-label="Информация о проекте">
-        <div class="home-info-grid" id="home-info-grid"><p class="home-info-loading">Загружаем разделы…</p></div>
-    </section>
-
-    <div class="info-page-overlay" id="info-page-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="info-page-title">
-        <article class="info-page-card">
-            <button class="info-page-close" id="info-page-close" type="button" aria-label="Закрыть">×</button>
-            <p class="eyebrow">VISHERAL STORIES</p>
-            <h2 id="info-page-title">Информация</h2>
-            <p class="info-page-summary" id="info-page-summary"></p>
-            <div class="info-page-body" id="info-page-body"></div>
-            <a class="info-page-link" id="info-page-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Перейти по ссылке →</a>
-        </article>
-    </div>
-
-    <main>
-        <div id="home-page">
-            <section class="welcome">
-                <p class="eyebrow">YOUR WORLD OF STORIES</p>
-                <h1>
-                    Истории,<br>
-                    в которых ты<br>
-                    <span>главный герой.</span>
-                </h1>
-                <p class="welcome-text">
-                    Выбирай свой мир. Принимай решения.
-                    Узнавай, что ждёт тебя дальше.
-                </p>
-            </section>
-
-            <section class="featured">
-                <p class="section-label">НАЧНИ СВОЁ ПРИКЛЮЧЕНИЕ</p>
-                <div class="featured-card">
-                    <div class="featured-content">
-                        <span class="tag">СКОРО</span>
-                        <h2>Твоя история скоро начнётся</h2>
-                        <p>Выбери историю, чтобы найти своё приключение.</p>
-                        <button class="main-button" type="button">Выбрать историю</button>
-                    </div>
-                </div>
-            </section>
-
-            <section class="schedule" id="schedule">
-                <div class="section-heading">
-                    <h2>Расписание</h2>
-                    <span>ЭТА НЕДЕЛЯ</span>
-                </div>
-                <p class="welcome-text">
-                    Выбери удобное время для своего приключения.
-                </p>
-                <div class="schedule-legend"><span><i class="schedule-legend-free"></i> Свободно</span><span><i class="schedule-legend-busy"></i> Занято</span></div>
-                <div class="schedule-list">
-                    <p class="welcome-text">Загружаем доступные игровые сеансы…</p>
-                </div>
-            </section>
-
-            <section class="catalog" id="catalog">
-                <div class="section-heading">
-                    <h2>Мир историй</h2>
-                    <span>КАТАЛОГ</span>
-                </div>
-                <p class="welcome-text">Выбери жанр, чтобы найти свою историю.</p>
-
-                <div class="genre-filters">
-                    <button class="genre-button active" type="button" data-genre="all">Все</button>
-                    <button class="genre-button" type="button" data-genre="favorites">Избранное</button>
-                    <button class="genre-button" type="button" data-genre="horror">Хоррор</button>
-                    <button class="genre-button" type="button" data-genre="detective">Детектив</button>
-                    <button class="genre-button" type="button" data-genre="romance">Романтика</button>
-                    <button class="genre-button" type="button" data-genre="drama">Драма</button>
-                    <button class="genre-button" type="button" data-genre="fantasy">Фэнтези</button>
-                </div>
-
-                <div class="stories-list">
-                    <article class="story-card" data-genre="horror" data-story="christmas">
-                        <span class="tag">ХОРРОР</span>
-                        <h3>Последнее Рождество</h3>
-                        <p>Праздник, который должен был стать самым счастливым, превращается в кошмар.</p>
-                        <span class="story-status">СКОРО</span>
-                    </article>
-
-                    <article class="story-card" data-genre="detective" data-story="mystery">
-                        <span class="tag">ДЕТЕКТИВ</span>
-                        <h3>Тайна без ответа</h3>
-                        <p>Каждая улика приближает тебя к правде. Но можно ли ей доверять?</p>
-                        <span class="story-status">СКОРО</span>
-                    </article>
-
-                    <article class="story-card" data-genre="romance" data-story="between">
-                        <span class="tag">РОМАНТИКА</span>
-                        <h3>Между нами</h3>
-                        <p>Одна встреча может изменить всё, если решишься сделать первый шаг.</p>
-                        <span class="story-status">СКОРО</span>
-                    </article>
-
-                    <article class="story-card" data-genre="drama" data-story="secrets">
-                        <span class="tag">ДРАМА</span>
-                        <h3>Чужие секреты</h3>
-                        <p>У каждого есть прошлое. Но не каждый готов рассказать правду.</p>
-                        <span class="story-status">СКОРО</span>
-                    </article>
-
-                    <article class="story-card" data-genre="fantasy" data-story="worlds">
-                        <span class="tag">ФЭНТЕЗИ</span>
-                        <h3>За гранью миров</h3>
-                        <p>Необычное путешествие начинается с одного загадочного выбора.</p>
-                        <span class="story-status">СКОРО</span>
-                    </article>
-                </div>
-            </section>
-        </div>
-
-        <section id="story-page" style="display: none;">
-            <div class="detail-hero" id="detail-hero">
-                <div class="detail-hero-actions">
-                    <button id="back-to-catalog" class="detail-round-button" type="button" aria-label="Назад к каталогу">‹</button>
-                    <button id="detail-favorite-toggle" class="detail-round-button detail-favorite-button" type="button" aria-label="Добавить в избранное" aria-pressed="false">♡</button>
-                </div>
-                <div class="detail-hero-content">
-                    <div class="detail-meta">
-                        <div class="detail-meta-item"><button class="detail-info-chip" type="button" data-tooltip-target="detail-genre-tooltip"><span id="detail-genre">ЖАНР</span><span class="detail-info-mark">i</span></button><p class="detail-tooltip" id="detail-genre-tooltip" hidden>Жанр помогает понять атмосферу и направление истории.</p></div>
-                        <div class="detail-meta-item"><button class="detail-info-chip" type="button" data-tooltip-target="detail-duration-tooltip"><span id="detail-duration">Уточняется</span><span class="detail-info-mark">i</span></button><p class="detail-tooltip" id="detail-duration-tooltip" hidden>Это примерное время прохождения всей истории.</p></div>
-                        <div class="detail-meta-item"><button class="detail-info-chip" type="button" data-tooltip-target="detail-completion-tooltip"><span id="detail-completion">Не завершена</span><span class="detail-info-mark">i</span></button><p class="detail-tooltip" id="detail-completion-tooltip" hidden>История ещё выходит. Новые серии будут публиковаться по мере готовности.</p></div>
-                    </div>
-                    <h1 id="detail-title">Название истории</h1>
-                </div>
-            </div>
-            <section class="story-information">
-                <p class="section-label">ОПИСАНИЕ</p>
-                <p id="detail-description" class="detail-description"></p>
-                <div class="detail-price-row"><span>Стоимость:</span><strong id="detail-price" class="story-price-label">Бесплатно</strong></div>
-                <button id="booking-button" class="main-button detail-booking-button" type="button">Записаться на историю</button>
-                <div class="story-extra" hidden><p class="section-label">РЕЙТИНГ</p><p id="detail-rating">Пока нет оценок</p></div>
-                <section class="story-episodes-section" id="story-episodes-section" hidden>
-                    <p class="section-label">ЭПИЗОДЫ ИСТОРИИ</p><h2>Выбери серию</h2>
-                    <div id="story-episodes-list" class="story-episodes-list"><p class="welcome-text">Загружаем серии…</p></div>
-                    <article id="episode-reader" class="episode-reader" hidden><button id="episode-reader-back" class="genre-button" type="button">← К списку серий</button><p class="section-label" id="episode-reader-number">СЕРИЯ 1</p><h2 id="episode-reader-title"></h2><p id="episode-reader-summary" class="welcome-text"></p><div id="episode-reader-content" class="episode-reader-content"></div></article>
-                </section>
-                <div class="story-reviews" hidden><h2>Отзывы игроков</h2><p class="welcome-text">Отзывы появятся после первых прохождений истории.</p><button id="reviews-button" class="genre-button" type="button">Смотреть отзывы</button></div>
-            </section>
-        </section>
-    </main>
-
-    <div class="booking-confirm-overlay" id="booking-confirm-overlay" hidden>
-        <div class="booking-confirm-card" role="dialog" aria-modal="true" aria-labelledby="booking-confirm-title">
-            <button class="booking-confirm-close" id="booking-confirm-cancel" type="button" aria-label="Закрыть">×</button>
-            <p class="eyebrow">VISHERAL STORIES</p>
-            <h2 id="booking-confirm-title">Проверь свою запись</h2>
-            <div class="booking-confirm-details" id="booking-confirm-details"></div>
-            <p class="booking-confirm-note">После отправки заявка поступит владельцу и администраторам. Место будет закреплено только после подтверждения.</p>
-            <button class="main-button" id="booking-confirm-submit" type="button">Отправить заявку</button>
-        </div>
-    </div>
-
-    <section class="profile-page" id="profile-page" style="display: none;">
-        <div class="profile-page-heading">
-            <button class="back-button" id="back-to-home" type="button">‹</button>
-            <h1>Профиль</h1>
-        </div>
-        <div class="profile-identity-card">
-            <button class="profile-avatar profile-avatar-upload" id="profile-avatar-button" type="button" aria-label="Добавить аватар">V<span>＋</span></button>
-            <div class="profile-identity-details">
-                <label class="profile-nickname-label" for="profile-nickname-input">ТВОЙ ПСЕВДОНИМ</label>
-                <div class="profile-nickname-editor">
-                    <span id="profile-nickname-display" class="profile-nickname-display">Введите псевдоним…</span>
-                    <input id="profile-nickname-input" class="profile-nickname-input" type="text" minlength="3" maxlength="20" placeholder="Введите псевдоним…" autocomplete="nickname" hidden>
-                    <button class="profile-nickname-save" id="save-profile-nickname" type="button" aria-label="Изменить псевдоним">✎</button>
-                </div>
-                <p class="profile-role-badge" id="profile-role-badge">Игрок</p>
-            </div>
-        </div>
-        <section class="profile-timezone-card">
-            <label for="profile-timezone-select">ЧАСОВОЙ ПОЯС</label>
-            <select id="profile-timezone-select" class="owner-users-search"><option value="Europe/Moscow">Москва (UTC+03:00)</option></select>
-            <small>Определяется автоматически. При необходимости можно изменить вручную.</small>
-        </section>
-        <button class="owner-panel-button" id="owner-panel-button" type="button" style="display: none;">Панель</button>
-        <button class="profile-completed-card" id="profile-completed-open" type="button">
-            <span class="profile-completed-icon">✓</span>
-            <span class="profile-completed-copy"><strong id="profile-completed-count">0</strong><small>Пройденных историй</small></span>
-            <span class="profile-completed-arrow">›</span>
-        </button>
-        <section class="profile-completed-list" id="profile-completed-list" hidden>
-            <h2>Пройденные истории</h2><div id="profile-completed-items"><p>Пока нет пройденных историй.</p></div>
-        </section>
-        <button class="profile-completed-card profile-bookings-card" id="profile-bookings-open" type="button">
-            <span class="profile-completed-icon">▣</span>
-            <span class="profile-completed-copy"><strong>Мои записи</strong><small>Предстоящие квесты и бронирования</small></span>
-            <span class="profile-completed-arrow">›</span>
-        </button>
-        <section class="profile-completed-list" id="profile-bookings-list" hidden>
-            <h2>Мои записи</h2><div id="profile-bookings-items"><p>Загружаем записи…</p></div>
-        </section>
-        <section class="profile-private-card" id="profile-private-telegram" hidden>
-            <h2>Мои Telegram-данные</h2>
-            <p><span>Username</span><strong id="profile-private-username">—</strong></p>
-            <p><span>Telegram ID</span><strong id="profile-private-id">—</strong></p>
-            <small>Эти данные видны только владельцу.</small>
-        </section>
-        <button class="profile-logout-button" id="profile-logout-button" type="button">Выйти из игрового аккаунта</button>
-    </section>
-
-    <section class="owner-panel-page" id="owner-panel-page" style="display: none;">
-        <button class="back-button" id="owner-panel-back" type="button">← В профиль</button>
-
-        <div class="owner-panel-heading">
-            <p class="eyebrow">VISHERAL STORIES</p>
-            <h1 id="owner-panel-title">Панель владельца</h1>
-            <p id="owner-panel-description">Управление платформой и её участниками</p>
-        </div>
-
-        <div class="owner-section-menu" id="owner-section-menu">
-            <button class="owner-section-tile" type="button" data-owner-section="owner-stats-card"><span>01</span><strong>Статистика</strong><small>Показатели платформы</small><b>Открыть →</b></button>
-            <button class="owner-section-tile" type="button" data-owner-section="owner-stories-manager"><span>02</span><strong>Управление историями</strong><small>Создание и публикация</small><b>Открыть →</b></button>
-            <button class="owner-section-tile" type="button" data-owner-section="owner-schedule-manager"><span>03</span><strong>Расписание и записи</strong><small>Сеансы, заявки и актёры</small><b>Открыть →</b></button>
-            <button class="owner-section-tile" type="button" data-owner-section="owner-info-editor"><span>04</span><strong>Информационные разделы</strong><small>Тексты и ссылки на главной</small><b>Открыть →</b></button>
-        </div>
-
-        <section class="owner-info-editor owner-stats-card" id="owner-info-editor" style="display:none;">
-            <div class="owner-stats-heading"><div><p class="eyebrow">КОНТЕНТ САЙТА</p><h2>Информационные разделы</h2><p class="owner-stats-updated">Редактирование окошек под шапкой главной страницы</p></div></div>
-            <label class="info-editor-label" for="info-editor-page">Раздел</label>
-            <select id="info-editor-page" class="owner-users-search"></select>
-            <label class="info-editor-label" for="info-editor-title">Название</label>
-            <input id="info-editor-title" class="owner-users-search" maxlength="80" type="text">
-            <label class="info-editor-label" for="info-editor-summary">Короткое описание</label>
-            <input id="info-editor-summary" class="owner-users-search" maxlength="180" type="text">
-            <label class="info-editor-label" for="info-editor-link">Внешняя ссылка (необязательно)</label>
-            <input id="info-editor-link" class="owner-users-search" type="url" placeholder="https://…">
-            <label class="info-editor-label" for="info-editor-body">Текст страницы</label>
-            <textarea id="info-editor-body" class="owner-users-search" rows="6" style="height:auto;min-height:130px;resize:vertical;"></textarea>
-            <label class="info-editor-published"><input id="info-editor-published" type="checkbox" checked> Показывать раздел игрокам</label>
-            <button class="owner-maintenance-button" id="info-editor-save" type="button">Сохранить раздел</button>
-            <p class="owner-stats-updated" id="info-editor-status" aria-live="polite"></p>
-        </section>
-
-        <section class="owner-stats-card owner-operations-card" id="owner-stories-manager" style="display:none;">
-            <div class="owner-stats-heading"><div><p class="eyebrow">КАТАЛОГ</p><h2>Управление историями</h2><p class="owner-stats-updated">Создавай истории, редактируй описание и публикуй их в каталоге</p></div></div>
-            <label class="info-editor-label" for="owner-story-select">История</label>
-            <select id="owner-story-select" class="owner-users-search"><option value="">＋ Новая история</option></select>
-            <label class="info-editor-label" for="owner-story-title">Название</label>
-            <input id="owner-story-title" class="owner-users-search" maxlength="120" type="text" placeholder="Название истории">
-            <label class="info-editor-label" for="owner-story-description">Описание</label>
-            <textarea id="owner-story-description" class="owner-users-search" rows="4" style="height:auto;min-height:95px;resize:vertical;" placeholder="Описание сюжета"></textarea>
-            <label class="info-editor-label" for="owner-story-genre">Жанры (через запятую)</label>
-            <input id="owner-story-genre" class="owner-users-search" type="text" placeholder="Хоррор, Детектив">
-            <label class="info-editor-label" for="owner-story-duration">Продолжительность, минут</label>
-            <input id="owner-story-duration" class="owner-users-search" type="number" min="1" max="1440" placeholder="Например, 90">
-            <label class="info-editor-label" for="owner-story-price">Стоимость истории</label>
-            <input id="owner-story-price" class="owner-users-search" type="number" min="0" max="99999999" step="0.01" value="0" placeholder="0 — бесплатно">
-            <p class="owner-stats-updated">Пока укажи 0 — игрок увидит «Бесплатно». При подключении оплаты добавим платёжный шаг.</p>
-            <label class="info-editor-label" for="owner-story-cover">Ссылка на обложку (необязательно)</label>
-            <input id="owner-story-cover" class="owner-users-search" type="url" placeholder="https://…">
-            <label class="info-editor-label" for="owner-story-completion">Состояние истории</label>
-            <select id="owner-story-completion" class="owner-users-search"><option value="in_progress">В процессе — будут новые серии</option><option value="completed">Завершена — новых серий не планируется</option></select>
-            <label class="info-editor-label" for="owner-story-status">Статус</label>
-            <select id="owner-story-status" class="owner-users-search"><option value="draft">Черновик — в разработке</option><option value="published">Опубликована — видна в каталоге</option><option value="archived">На паузе — скрыта из каталога</option></select>
-            <button class="owner-maintenance-button" id="owner-story-save" type="button">Сохранить историю</button>
-            <p class="owner-stats-updated" id="owner-story-status-message" aria-live="polite"></p>
-
-            <div class="owner-episode-editor">
-                <h3>Серии выбранной истории</h3>
-                <label class="info-editor-label" for="owner-episode-select">Серия</label>
-                <select id="owner-episode-select" class="owner-users-search"><option value="">＋ Новая серия</option></select>
-                <label class="info-editor-label" for="owner-episode-number">Номер серии</label>
-                <input id="owner-episode-number" class="owner-users-search" type="number" min="1" step="1" placeholder="1">
-                <label class="info-editor-label" for="owner-episode-title">Название серии</label>
-                <input id="owner-episode-title" class="owner-users-search" type="text" maxlength="120" placeholder="Например, Начало">
-                <label class="info-editor-label" for="owner-episode-summary">Краткое описание (необязательно)</label>
-                <textarea id="owner-episode-summary" class="owner-users-search" rows="3" style="height:auto;min-height:70px;resize:vertical;" placeholder="Краткое описание серии"></textarea>
-                <label class="info-editor-label" for="owner-episode-content">Текст серии</label>
-                <textarea id="owner-episode-content" class="owner-users-search" rows="8" style="height:auto;min-height:180px;resize:vertical;" placeholder="Полный текст серии"></textarea>
-                <label class="info-editor-label" for="owner-episode-status">Статус серии</label>
-                <select id="owner-episode-status" class="owner-users-search"><option value="draft">Черновик</option><option value="published">Опубликована</option></select>
-                <button class="owner-maintenance-button" id="owner-episode-save" type="button">Сохранить серию</button>
-                <p class="owner-stats-updated" id="owner-episode-status-message" aria-live="polite"></p>
-            </div>
-            <div class="owner-episode-editor story-builder-section">
-                <h3>Правила сюжета</h3>
-                <label class="info-editor-label" for="owner-story-director-prompt">Инструкции ведущему: обязательные события, правила мира, реакции</label>
-                <textarea id="owner-story-director-prompt" class="owner-users-search" rows="5" placeholder="Как вести историю и какие события нельзя нарушать"></textarea>
-                <label class="info-editor-label" for="owner-story-ai-mode">Режим истории</label>
-                <select id="owner-story-ai-mode" class="owner-users-search"><option value="scripted">Сценарный</option><option value="assisted">С ИИ-помощником (после подключения ИИ-провайдера)</option></select>
-            </div>
-            <div class="owner-episode-editor story-builder-section">
-                <h3>Персонажи</h3>
-                <select id="owner-character-select" class="owner-users-search"><option value="">＋ Новый персонаж</option></select>
-                <input id="owner-character-name" class="owner-users-search" maxlength="80" placeholder="Имя персонажа">
-                <input id="owner-character-role" class="owner-users-search" placeholder="Роль в истории">
-                <textarea id="owner-character-appearance" class="owner-users-search" rows="2" placeholder="Внешность"></textarea>
-                <textarea id="owner-character-personality" class="owner-users-search" rows="3" placeholder="Характер, привычки, страхи и реакции"></textarea>
-                <textarea id="owner-character-speech" class="owner-users-search" rows="2" placeholder="Манера речи и интонации"></textarea>
-                <textarea id="owner-character-backstory" class="owner-users-search" rows="3" placeholder="Предыстория и отношения"></textarea>
-                <textarea id="owner-character-goals" class="owner-users-search" rows="2" placeholder="Цели и мотивация"></textarea>
-                <textarea id="owner-character-secrets" class="owner-users-search" rows="2" placeholder="Секреты, не раскрывать игрокам"></textarea>
-                <textarea id="owner-character-boundaries" class="owner-users-search" rows="2" placeholder="Запреты и границы поведения"></textarea>
-                <textarea id="owner-character-rules" class="owner-users-search" rows="3" placeholder="Обязательные правила поведения"></textarea>
-                <textarea id="owner-character-sample" class="owner-users-search" rows="3" placeholder="Примеры реплик в нужной манере"></textarea>
-                <input id="owner-character-avatar" class="owner-users-search" type="url" placeholder="Ссылка на портрет">
-                <label><input id="owner-character-active" type="checkbox" checked> Участвует в истории</label>
-                <button class="owner-maintenance-button" id="owner-character-save" type="button">Сохранить персонажа</button>
-                <p id="owner-character-status" class="owner-stats-updated"></p>
-            </div>
-            <div class="owner-episode-editor story-builder-section">
-                <h3>Сцены и переходы</h3>
-                <select id="owner-scene-select" class="owner-users-search"><option value="">＋ Новая сцена</option></select>
-                <select id="owner-scene-episode" class="owner-users-search"><option value="">Без привязки к серии</option></select>
-                <input id="owner-scene-title" class="owner-users-search" placeholder="Название сцены">
-                <input id="owner-scene-order" class="owner-users-search" type="number" min="1" value="1">
-                <textarea id="owner-scene-opening" class="owner-users-search" rows="4" placeholder="Текст, который увидят игроки"></textarea>
-                <textarea id="owner-scene-notes" class="owner-users-search" rows="3" placeholder="Скрытые заметки ведущему"></textarea>
-                <textarea id="owner-scene-entry" class="owner-users-search" rows="2">{}</textarea>
-                <textarea id="owner-scene-completion" class="owner-users-search" rows="2">{}</textarea>
-                <select id="owner-scene-next" class="owner-users-search"><option value="">Без следующей сцены</option></select>
-                <label class="info-editor-label" for="owner-scene-choices">Варианты действий и ветки сюжета (JSON)</label>
-                <textarea id="owner-scene-choices" class="owner-users-search" rows="7" placeholder='[{"label":"Открыть дверь","conditions":{},"effects":{"door":"open"},"next_scene_id":null,"is_visible":true}]'></textarea>
-                <label><input id="owner-scene-start" type="checkbox"> Начальная сцена</label>
-                <button class="owner-maintenance-button" id="owner-scene-save" type="button">Сохранить сцену</button>
-                <p id="owner-scene-status" class="owner-stats-updated"></p>
-            </div>
-        </section>
-
-        <section class="owner-stats-card owner-operations-card" id="owner-schedule-manager" style="display:none;">
-            <div class="owner-stats-heading"><div><p class="eyebrow">ИГРОВЫЕ СЕАНСЫ</p><h2>Расписание и заявки</h2><p class="owner-stats-updated">Добавляй время и подтверждай записи игроков</p></div></div>
-            <form id="owner-slot-form" class="owner-slot-form">
-                <label class="info-editor-label" for="owner-slot-start">Начало сеанса</label>
-                <input id="owner-slot-start" class="owner-users-search" type="datetime-local" required>
-                <label class="info-editor-label" for="owner-slot-end">Окончание сеанса</label>
-                <input id="owner-slot-end" class="owner-users-search" type="datetime-local" required>
-                <label class="info-editor-label" for="owner-slot-capacity">Количество мест</label>
-                <input id="owner-slot-capacity" class="owner-users-search" type="number" min="1" max="50" value="1" required>
-                <button class="owner-maintenance-button" type="submit">Добавить время в расписание</button>
-            </form>
-            <h3 class="owner-operations-subtitle">Календарь расписания</h3>
-            <div class="schedule-legend"><span><i class="schedule-legend-free"></i> Свободно</span><span><i class="schedule-legend-busy"></i> Занято</span></div>
-            <div id="owner-slots-list" class="owner-calendar">Загружаем…</div>
-            <h3 class="owner-operations-subtitle">Заявки игроков и назначение актёров</h3>
-            <div id="owner-bookings-list" class="actor-data-list">Загружаем…</div>
-        </section>
-
-        <section class="owner-stats-card" id="owner-stats-card" style="display:none;">
-            <div class="owner-stats-heading">
-                <div>
-                    <p class="eyebrow">VISHERAL STORIES</p>
-                    <h2>Статистика платформы</h2>
-                    <p class="owner-stats-updated" id="owner-stats-updated">Загружаем показатели…</p>
-                </div>
-                <button class="owner-stats-refresh" id="owner-stats-refresh" type="button">Обновить</button>
-            </div>
-            <div class="owner-stats-grid" id="owner-stats-grid">
-                <article class="owner-stat"><span>Всего аккаунтов</span><strong id="owner-stat-registered">—</strong></article>
-                <article class="owner-stat"><span>Активные аккаунты</span><strong id="owner-stat-active">—</strong></article>
-                <article class="owner-stat"><span>Заходили за 24 часа</span><strong id="owner-stat-daily">—</strong></article>
-                <article class="owner-stat"><span>Активность за 24 часа</span><strong id="owner-stat-daily-percent">—</strong></article>
-                <article class="owner-stat"><span>Заходили за 7 дней</span><strong id="owner-stat-weekly">—</strong></article>
-                <article class="owner-stat"><span>Новые за 7 дней</span><strong id="owner-stat-new-week">—</strong></article>
-                <article class="owner-stat"><span>Новые за 30 дней</span><strong id="owner-stat-new-month">—</strong></article>
-                <article class="owner-stat"><span>Всего бронирований</span><strong id="owner-stat-bookings">—</strong></article>
-                <article class="owner-stat"><span>Записи сегодня</span><strong id="owner-stat-bookings-today">—</strong></article>
-                <article class="owner-stat"><span>Ожидают подтверждения</span><strong id="owner-stat-pending">—</strong></article>
-                <article class="owner-stat"><span>Подтверждены</span><strong id="owner-stat-confirmed">—</strong></article>
-                <article class="owner-stat"><span>Завершённые игры</span><strong id="owner-stat-completed">—</strong></article>
-                <article class="owner-stat"><span>Отменённые записи</span><strong id="owner-stat-cancelled">—</strong></article>
-                <article class="owner-stat"><span>Ближайшие сессии</span><strong id="owner-stat-upcoming">—</strong></article>
-                <article class="owner-stat"><span>Опубликованные истории</span><strong id="owner-stat-stories">—</strong></article>
-                <article class="owner-stat"><span>Активные актёры</span><strong id="owner-stat-actors">—</strong></article>
-                <article class="owner-stat"><span>Всего отзывов</span><strong id="owner-stat-reviews">—</strong></article>
-                <article class="owner-stat"><span>Средняя оценка</span><strong id="owner-stat-rating">—</strong></article>
-            </div>
-            <p class="owner-stats-footnote">Активность рассчитывается по последнему зафиксированному входу. Показатели бронирований и игр будут заполняться по мере работы приложения.</p>
-        </section>
-
-        <div class="owner-panel-grid">
-            <article class="owner-panel-card owner-users-card">
-                <button class="owner-users-open" id="owner-users-open" type="button">
-                    <span class="owner-panel-number">01</span>
-                    <h2>Пользователи <span id="owner-users-count">(…)</span></h2>
-                    <p>Поиск аккаунтов, Telegram и активности</p>
-                    <span class="owner-panel-status">ОТКРЫТЬ СПИСОК →</span>
-                </button>
-            </article>
-
-            <article class="owner-panel-card">
-                <span class="owner-panel-number">02</span>
-                <h2>Администраторы</h2>
-                <p>Назначение администраторов и настройка разрешений</p>
-                <span class="owner-panel-status">РАЗДЕЛ ГОТОВИТСЯ</span>
-            </article>
-
-            <article class="owner-panel-card">
-                <span class="owner-panel-number">03</span>
-                <h2>Актёры</h2>
-                <p>Список актёров и управление их доступностью</p>
-                <span class="owner-panel-status">РАЗДЕЛ ГОТОВИТСЯ</span>
-            </article>
-
-            <article class="owner-panel-card">
-                <span class="owner-panel-number">04</span>
-                <h2>Истории</h2>
-                <p>Создание, редактирование и публикация историй</p>
-                <span class="owner-panel-status">РАЗДЕЛ ГОТОВИТСЯ</span>
-            </article>
-
-            <article class="owner-panel-card">
-                <span class="owner-panel-number">05</span>
-                <h2>Расписание и записи</h2>
-                <p>Игровые сессии, бронирования и назначение актёров</p>
-                <span class="owner-panel-status">РАЗДЕЛ ГОТОВИТСЯ</span>
-            </article>
-
-            <article class="owner-panel-card owner-maintenance-card" id="owner-settings-card">
-                <span class="owner-panel-number">06</span>
-                <h2>Настройки приложения</h2>
-                <p>Управление доступностью приложения во время профилактических работ.</p>
-                <p class="owner-maintenance-state" id="owner-maintenance-state">Проверяем состояние…</p>
-                <button class="owner-maintenance-button" id="owner-maintenance-toggle" type="button" disabled>Загрузка…</button>
-            </article>
-        </div>
-
-        <p class="owner-panel-note" id="owner-panel-note">Полный доступ владельца платформы.</p>
-    </section>
-
-    <section class="owner-panel-page" id="actor-panel-page" style="display: none;">
-        <button class="back-button" id="actor-panel-back" type="button">← В профиль</button>
-        <div class="owner-panel-heading">
-            <p class="eyebrow">VISHERAL STORIES</p>
-            <h1>Панель актёра</h1>
-            <p>Твоё расписание и участие в игровых историях</p>
-        </div>
-        <div class="actor-schedule-section">
-            <h2>Моя доступность</h2>
-            <p class="owner-panel-note">Отметь интервалы, когда ты свободен(на) для проведения квестов.</p>
-            <form id="actor-availability-form" class="actor-availability-form">
-                <label>Начало <input id="actor-availability-start" type="datetime-local" required></label>
-                <label>Окончание <input id="actor-availability-end" type="datetime-local" required></label>
-                <button class="owner-panel-button" type="submit">Добавить свободное время</button>
-            </form>
-            <div id="actor-availability-list" class="actor-data-list"><p>Загружаем график…</p></div>
-        </div>
-        <div class="actor-schedule-section">
-            <h2>Мои квесты</h2>
-            <p class="owner-panel-note">Назначенные игровые сессии и история проведённых квестов.</p>
-            <div id="actor-work-list" class="actor-data-list"><p>Загружаем расписание…</p></div>
-        </div>
-        <p class="owner-panel-note">График доступен только в твоём аккаунте актёра.</p>
-    </section>
-
-    <section class="owner-users-page" id="owner-users-page" style="display: none;">
-        <button class="back-button" id="owner-users-back" type="button">← В панель</button>
-        <div class="owner-panel-heading">
-            <p class="eyebrow">VISHERAL STORIES</p>
-            <h1>Пользователи <span id="owner-users-page-count">(0)</span></h1>
-            <p>Все зарегистрированные аккаунты приложения</p>
-        </div>
-        <label class="owner-users-search-label" for="owner-users-search">Поиск пользователя</label>
-        <input id="owner-users-search" class="owner-users-search" type="search" placeholder="Telegram ID, @username или игровой ник">
-        <p id="owner-users-result-count" class="owner-users-result-count">Загружаем пользователей…</p>
-        <div id="owner-users-list" class="owner-users-list">
-            <p class="chat-empty-state">Загружаем пользователей…</p>
-        </div>
-    </section>
-
-    <div id="owner-user-profile-modal" class="owner-user-profile-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="owner-user-profile-name">
-        <div class="owner-user-profile-card">
-            <button id="owner-user-profile-close" class="owner-user-profile-close" type="button" aria-label="Закрыть">×</button>
-            <div class="owner-user-profile-avatar" id="owner-user-profile-avatar">У</div>
-            <h2 id="owner-user-profile-name">Профиль пользователя</h2>
-            <p class="owner-user-profile-caption" id="owner-user-profile-role"></p>
-            <div class="owner-user-profile-details" id="owner-user-profile-details"></div>
-            <a id="owner-user-telegram-link" class="owner-user-telegram-link" href="#" target="_blank" rel="noopener noreferrer">Открыть в Telegram</a>
-            <p id="owner-user-telegram-note" class="owner-user-telegram-note"></p>
-            <div class="owner-user-role-actions">
-                <button id="owner-user-assign-admin" class="owner-user-role-action" type="button" style="display:none;">Назначить администратором</button>
-                <button id="owner-user-assign-actor" class="owner-user-role-action" type="button" style="display:none;">Назначить актёром</button>
-                <button id="owner-user-assign-author" class="owner-user-role-action" type="button" style="display:none;">Назначить автором</button>
-            </div>
-            <button id="owner-user-access-toggle" class="chat-danger-action" type="button" style="display:none;width:100%;margin-top:12px;">Заблокировать пользователя</button>
-        </div>
-    </div>
-
-    <section class="chats-page" id="chats-page" style="display: none;">
-        <div id="chat-list-view">
-            <div class="chat-page-heading">
-                <p class="eyebrow">VISHERAL STORIES</p>
-                <h1>Чаты</h1>
-                <p>Общение команды и участников игровых историй</p>
-            </div>
-            <button id="story-archive-open" class="story-archive-open" type="button" style="display:none;">Архив игровых историй</button>
-            <div id="chat-rooms-list" class="chat-rooms-list">
-                <p class="chat-empty-state">Загружаем чаты...</p>
-            </div>
-            <section id="story-archive-panel" class="story-archive-panel" style="display:none;">
-                <div class="story-archive-panel-heading">
-                    <button id="story-archive-back" type="button" class="story-archive-back">← Назад</button>
-                    <h2>Архив игровых историй</h2>
-                </div>
-                <div id="story-archive-weeks">
-                    <p class="chat-empty-state">Загружаем архив...</p>
-                </div>
-            </section>
-        </div>
-
-        <div id="chat-conversation-view" style="display: none;">
-            <div class="chat-conversation-topline">
-                <button class="chat-top-back" id="chat-back-to-list" type="button" aria-label="Все чаты">←</button>
-                <button class="chat-conversation-heading chat-group-info-trigger" id="chat-group-info-trigger" type="button" aria-label="Информация о группе">
-                <span class="chat-conversation-title-row">
-                    <span class="chat-room-identity">
-                        <span id="chat-room-avatar" class="chat-room-avatar">◎</span>
-                        <span class="chat-room-heading-text">
-                            <strong id="chat-room-title">Чат</strong>
-                            <span id="chat-room-subtitle">Переписка участников</span>
-                        </span>
-                    </span>
-                    
-                </span>
-                </button>
-            </div>
-            <div id="chat-messages" class="chat-messages">
-                <p class="chat-empty-state">Загружаем сообщения...</p>
-            </div>
-            <section id="chat-attach-panel" class="chat-attach-panel" hidden aria-label="Вложения">
-                <div class="chat-attach-panel-head">
-                    <strong>Вложения</strong>
-                    <span>Выбери, что отправить</span>
-                </div>
-                <div class="chat-attach-main">
-                    <button type="button" class="chat-attach-camera" data-chat-attach="camera">
-                        <span class="chat-attach-camera-icon">◎</span>
-                        <strong>Камера</strong>
-                        <small>Снять фото или видео</small>
-                    </button>
-                    <button type="button" class="chat-attach-gallery" data-chat-attach="gallery">
-                        <span class="chat-attach-gallery-icon">▧</span>
-                        <strong>Галерея</strong>
-                        <small>Фото и видео с устройства</small>
-                    </button>
-                </div>
-                <div class="chat-attach-actions">
-                    <button type="button" data-chat-attach="file"><span>▤</span><strong>Файл</strong></button>
-                    <button type="button" data-chat-attach="music"><span>♫</span><strong>Музыка</strong></button>
-                    <button type="button" data-chat-attach="poll"><span>☷</span><strong>Опрос</strong></button>
-                    <button type="button" data-chat-attach="video-note"><span>◉</span><strong>Кружок</strong></button>
-                </div>
-            </section>
-            <section id="chat-sticker-panel" class="chat-sticker-panel" hidden aria-label="Стикеры">
-                <div class="chat-sticker-panel-head"><strong>Стикеры</strong><span>Наборы появятся здесь</span></div>
-                <div class="chat-sticker-empty">Здесь можно будет выбрать и подключить наборы стикеров</div>
-            </section>
-            <input id="chat-camera-input" type="file" accept="image/*,video/*" capture="environment" hidden>
-            <input id="chat-gallery-input" type="file" accept="image/*,video/*" multiple hidden>
-            <input id="chat-music-input" type="file" accept="audio/*" hidden>
-            <input id="chat-file-input" type="file" hidden>
-            <button type="button" id="chat-keyboard-hide" class="chat-keyboard-hide" aria-label="Свернуть клавиатуру" title="Свернуть клавиатуру">⌄</button>
-            <form id="chat-compose-form" class="chat-compose-form">
-                <button type="button" id="chat-sticker-button" class="chat-tool-button chat-sticker-icon" aria-label="Стикеры" title="Стикеры">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H7a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h6l9-9V7a4 4 0 0 0-3-4Z"/><path d="M14 21v-5a3 3 0 0 1 3-3h5"/></svg>
-                    <circle cx="9" cy="9" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1" fill="currentColor" stroke="none"/><path d="M9 13c1.5 2 3.5 2 5 0"/>
-                </button>
-                <textarea id="chat-message-input" rows="1" maxlength="4000" placeholder="Сообщение" required></textarea>
-                <button type="button" id="chat-attach-button" class="chat-tool-button chat-attach-icon" aria-label="Прикрепить файл" title="Вложения">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 11.1 12.2 20.3a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
-                </button>
-                <button type="button" id="chat-record-button" class="chat-record-button" aria-label="Удерживай для записи голосового" title="Голосовое сообщение">
-                    <svg class="chat-composer-mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"/></svg>
-                    <svg class="chat-composer-video" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="13" height="11" rx="2.5"/><path d="m16 10 5-3v10l-5-3z"/></svg>
-                    <svg class="chat-composer-send" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3.5-6.5L4 12Z"/><path d="M11.5 13.5 20 4"/></svg>
-                </button>
-            </form>
-            <div id="chat-recording-status" class="chat-recording-status" hidden>
-                <span class="chat-recording-dot">●</span><span id="chat-recording-hint">Запись голосового…</span>
-                <span class="chat-recording-lock-hint">↑ Зафиксировать</span>
-                <div class="chat-recording-actions"><button type="button" id="chat-recording-cancel">Отмена</button><button type="button" id="chat-recording-stop">Отправить</button></div>
-            </div>
-            <div id="chat-video-note-status" class="chat-video-note-status" hidden>
-                <video id="chat-video-note-preview" class="chat-video-note-preview" autoplay muted playsinline></video>
-                <div class="chat-video-note-controls"><span>● Запись видеосообщения</span><div class="chat-recording-actions"><button type="button" id="chat-video-note-cancel">Отмена</button><button type="button" id="chat-video-note-stop">Отправить</button></div></div>
-            </div>
-        </div>
-    </section>
-
-    <div id="chat-group-info-modal" class="chat-modal chat-group-info-screen" style="display:none;">
-        <div class="chat-modal-card chat-group-info-card">
-            <section id="chat-group-hero" class="chat-group-hero">
-                <button id="chat-group-info-close" class="chat-group-back" type="button" aria-label="Вернуться в чат">←</button>
-                <div class="chat-group-hero-title" id="chat-group-info-title">Название группы</div>
-            </section>
-
-            <div id="chat-group-main-content">
-                <section id="chat-group-edit-panel" class="chat-group-edit-panel" style="display:none;">
-                    <button id="chat-group-rename-toggle" class="chat-group-edit-row" type="button">
-                        <span>Изменить название группы</span><span class="chat-group-edit-pencil" aria-hidden="true">✎</span>
-                    </button>
-                    <input id="chat-room-rename-input" class="chat-room-rename-input chat-group-rename-input" type="text" maxlength="80" placeholder="Название группы" style="display:none;">
-                    <button id="chat-change-avatar" class="chat-group-edit-row" type="button">
-                        <span>Изменить фото группы</span><span class="chat-group-edit-pencil" aria-hidden="true">✎</span>
-                    </button>
-                    <button id="chat-change-wallpaper" class="chat-group-edit-row" type="button">
-                        <span>Изменить обои группы</span><span class="chat-group-edit-pencil" aria-hidden="true">✎</span>
-                    </button>
-                    <p id="chat-group-pending-note" class="chat-group-pending-note">Есть несохранённые изменения.</p>
-                    <div class="chat-group-edit-actions" id="chat-group-edit-actions" style="display:none;">
-                        <button id="chat-group-save-changes" type="button">Сохранить</button>
-                        <button id="chat-group-cancel-changes" type="button">Отменить</button>
-                    </div>
-                </section>
-
-                <button id="chat-add-participant" class="chat-group-add-participant" type="button" style="display:none;">
-                    <span>＋</span>
-                    <span>Добавить участников</span>
-                </button>
-
-                <section id="chat-group-members-section" class="chat-group-info-section">
-                    <h4 id="chat-group-members-heading">Участники (0)</h4>
-                    <div id="chat-members-list" class="chat-members-list"></div>
-                </section>
-
-                <button id="chat-permissions-open" class="chat-group-navigation-row" type="button">
-                    <span>Разрешения участников</span><span>›</span>
-                </button>
-                <button id="chat-admins-open" class="chat-group-navigation-row" type="button">
-                    <span>Администрация</span><span>›</span>
-                </button>
-
-                <section id="chat-group-legacy-edit" style="display:none;">
-                    <button id="chat-remove-avatar" type="button" style="display:none;">Удалить фото группы</button>
-                    <button id="chat-remove-wallpaper" type="button" style="display:none;">Удалить обои группы</button>
-                </section>
-                <button id="finish-session-chat-button" class="finish-session-chat-button chat-finish-session-in-info" type="button" style="display:none;">Завершить сессию</button>
-            </div>
-
-            <section id="chat-group-subview" class="chat-group-subview" style="display:none;">
-                <button id="chat-subview-back" class="chat-subview-back" type="button">← Назад</button>
-                <div id="chat-subview-content"></div>
-            </section>
-
-            <input id="chat-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
-            <input id="chat-wallpaper-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
-        </div>
-    </div>
-
-    <nav class="bottom-nav">
-        <a href="#" class="active">Главная</a>
-        <a href="#catalog">Истории</a>
-        <a href="#chats" id="chats-nav-button" aria-label="Чаты" title="Чаты" hidden><svg class="chat-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg><span class="chat-nav-label">Чаты</span></a>
-        <a href="#games">Мои игры</a>
-        <a href="#profile" aria-label="Профиль">Профиль</a>
+    <nav id="home-links" class="info-nav">
+      <button data-info="about">О нас</button><button data-info="booking">Как записаться</button><button data-info="rules">Правила</button><button data-info="contacts">Контакты</button>
     </nav>
 
-        <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-    <script src="script.js?v=20261208-ui-stability-fix01" defer></script>
+    <main id="main-content">
+      <section id="page-home" class="page active">
+        <div class="hero">
+          <p class="eyebrow">ТВОЙ ВЫБОР МЕНЯЕТ ВСЁ</p>
+          <h1>Истории, в которых<br>ты <em>главный герой</em></h1>
+          <p class="hero-copy">Выбирай свой мир. Принимай решения.<br>Узнавай, что ждёт тебя дальше.</p>
+          <div class="hero-orbit">V</div>
+        </div>
+        <section id="upcoming-card" class="upcoming glass">
+          <p class="eyebrow">ТВОЯ ИСТОРИЯ СКОРО НАЧНЁТСЯ</p>
+          <div id="upcoming-content"><p class="muted">Выбери историю из каталога и найди своё время для прохождения.</p><button class="btn outline" data-page="catalog">Выбрать историю <span>↗</span></button></div>
+        </section>
+        <section class="section-block">
+          <div class="section-heading"><div><p class="eyebrow">ВЫБЕРИ СВОЙ МИР</p><h2>Истории для тебя</h2></div><button class="text-link" data-page="catalog">Весь каталог ↗</button></div>
+          <div id="home-stories" class="story-grid"></div>
+        </section>
+      </section>
+
+      <section id="page-catalog" class="page">
+        <div class="page-heading"><p class="eyebrow">НАЙДИ СВОЮ ИСТОРИЮ</p><h1>Каталог <em>историй</em></h1></div>
+        <label class="searchbox"><span>⌕</span><input id="story-search" placeholder="Поиск по названию истории"></label>
+        <div id="genre-filters" class="genre-filters"><button class="chip selected" data-genre="all">Все</button></div>
+        <div id="catalog-stories" class="story-grid"></div>
+        <p id="catalog-empty" class="empty-state" hidden>Пока здесь нет историй. Загляни немного позже.</p>
+      </section>
+
+      <section id="page-detail" class="page">
+        <button class="back-link" data-page="catalog">← Назад в каталог</button>
+        <div id="story-detail"></div>
+      </section>
+
+      <section id="page-schedule" class="page">
+        <button class="back-link" data-page="detail">← К истории</button>
+        <div class="page-heading"><p class="eyebrow">ВЫБЕРИ УДОБНОЕ ВРЕМЯ</p><h1>Расписание</h1><p class="muted">Зелёные окна свободны, серые уже заняты.</p></div>
+        <div id="schedule-list" class="schedule-list"></div>
+      </section>
+
+      <section id="page-profile" class="page">
+        <div class="page-heading"><p class="eyebrow">ТВОЁ ПРОСТРАНСТВО</p><h1>Мой <em>профиль</em></h1></div>
+        <div id="profile-card" class="glass profile-card"></div>
+      </section>
+
+      <section id="page-games" class="page">
+        <div class="page-heading"><p class="eyebrow">ТВОИ ИСТОРИИ</p><h1>Мои <em>игры</em></h1></div>
+        <div class="tabs"><button class="selected" data-game-tab="active">В процессе</button><button data-game-tab="completed">Пройденные</button></div>
+        <div id="my-games-list" class="story-grid"></div>
+      </section>
+
+      <section id="page-info" class="page"><button class="back-link" data-page="home">← На главную</button><div id="info-content" class="glass info-card"></div></section>
+
+      <section id="page-admin" class="page">
+        <button class="back-link" data-page="profile">← В профиль</button>
+        <div class="page-heading"><p class="eyebrow">VISHERAL STORIES</p><h1 id="admin-heading">Панель</h1></div>
+        <div id="admin-menu" class="admin-menu"></div><div id="admin-content"></div>
+      </section>
+    </main>
+    <nav class="bottom-nav">
+      <button class="active" data-page="home"><span>⌂</span>Главная</button>
+      <button data-page="catalog"><span>✧</span>Истории</button>
+      <button data-page="games"><span>▤</span>Мои игры</button>
+    </nav>
+  </div>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast" class="toast" role="status"></div>
+<script src="script.js"></script>
 </body>
 </html>
