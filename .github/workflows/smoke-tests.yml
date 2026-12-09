@@ -2,7 +2,7 @@ name: VISHERAL STORIES smoke tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'rebuild/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
