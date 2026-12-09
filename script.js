@@ -23,7 +23,7 @@ function enter(){
  $("#gate").hidden=true;$("#shell").hidden=false;
  $("#header-avatar").textContent=(S.profile.pseudonym||"V")[0].toUpperCase();
  if(S.profile.avatar_url)$("#header-avatar").innerHTML='<img class="avatar tiny" src="'+esc(S.profile.avatar_url)+'">';
- loadStories();loadUpcoming();show("home")
+ loadStories();loadUpcoming();loadHomeSchedule();show("home")
 }
 async function loadUpcoming(){
  const r=await db.from("bookings").select("id,stories(title,cover_url),story_episodes(title),schedule_slots(start_at)").eq("user_id",S.user.id).eq("status","confirmed").order("created_at",{ascending:false}).limit(1);
@@ -32,6 +32,14 @@ async function loadUpcoming(){
  const when=b.schedule_slots?.start_at;
  host.innerHTML=(b.stories?.cover_url?'<img src="'+esc(b.stories.cover_url)+'" style="width:100%;height:135px;object-fit:cover;border-radius:15px;margin:8px 0">':"")+'<h2>'+esc(b.stories?.title)+'</h2><p class="muted">'+esc(b.story_episodes?.title||"История")+' · '+(when?new Date(when).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short",timeZone:S.profile.timezone||zone()}):"Время уточняется")+'</p><p id="countdown" class="eyebrow"></p>';
  if(when){const tick=()=>{const el=$("#countdown");if(!el)return;let d=new Date(when)-new Date();if(d<=0){el.textContent="ВРЕМЯ НАСТАЛО";return}let days=Math.floor(d/86400000),h=Math.floor(d%86400000/3600000),m=Math.floor(d%3600000/60000),s=Math.floor(d%60000/1000);el.textContent="ДО НАЧАЛА: "+(days?days+" д ":"")+h+" ч "+m+" мин "+s+" сек"};tick();setInterval(tick,1000)}
+}
+async function loadHomeSchedule(){
+ const host=$("#home-schedule");if(!host)return;
+ const r=await db.rpc("get_public_schedule");if(r.error){host.innerHTML='<p class="muted">Расписание пока недоступно.</p>';return}
+ const tz=S.profile.timezone||zone(),groups={};(r.data||[]).forEach(x=>{let k=new Date(x.start_at).toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:tz});(groups[k]??=[]).push(x)});
+ const now=new Date(),monday=new Date(now);monday.setDate(now.getDate()-((now.getDay()+6)%7));monday.setHours(0,0,0,0);
+ host.innerHTML=Array.from({length:7},(_,i)=>{let d=new Date(monday);d.setDate(monday.getDate()+i);let label=d.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:tz});let list=groups[label]||[];return '<div class="day-card"><h3>'+esc(label)+'</h3>'+(i===0?'<p class="muted">В этот день публикуется расписание на неделю.</p>':"")+'<div class="slot-grid">'+(list.map(x=>'<button class="slot '+(x.status==="full"?"busy":"")+'" data-home-slot="'+x.id+'" '+(x.status==="full"?"disabled":"")+'>'+new Date(x.start_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit",timeZone:tz})+'</button>').join("")||'<span class="muted">Нет доступных окон</span>')+'</div></div>'}).join("");
+ $$("[data-home-slot]").forEach(b=>b.onclick=()=>{modal('<h2>Сначала выбери историю</h2><p class="muted">Чтобы записаться на свободное время, сначала выбери историю в каталоге.</p><div class="modal-actions"><button class="btn outline" id="home-slot-cancel">Отмена</button><button class="btn primary" id="home-slot-catalog">Перейти в каталог ↗</button></div>');$("#home-slot-cancel").onclick=close;$("#home-slot-catalog").onclick=()=>{close();show("catalog")}});
 }
 async function loadStories(){let r=await db.from("stories").select("id,title,description,genre,duration_minutes,cover_url,status,completion_status,price_amount,price_currency").order("sort_order");if(r.error){notify(r.error.message);return}S.stories=r.data||[];let gs=[...new Set(S.stories.flatMap(x=>x.genre||[]))];$("#genre-filters").innerHTML='<button class="chip selected" data-g="all">Все</button>'+gs.map(g=>'<button class="chip" data-g="'+esc(g)+'">'+esc(g)+'</button>').join("");$$("[data-g]").forEach(b=>b.onclick=()=>{S.genre=b.dataset.g;$$("[data-g]").forEach(x=>x.classList.toggle("selected",x===b));catalog()});$("#story-search").oninput=catalog;homeStories();catalog()}
 function card(s){let cover=s.cover_url?'style="background-image:url(&quot;'+esc(s.cover_url)+'&quot;)"':"";return '<article class="story-card"><div class="story-art" '+cover+'><span class="story-genre">'+esc((s.genre||[]).join(" · ")||"История")+'</span><span class="story-status">'+(s.completion_status==="completed"?"Завершена":"Не завершена")+'</span><b class="story-title">'+esc(s.title)+'</b><span class="story-duration">'+(s.duration_minutes||60)+' мин</span></div><div class="story-side"><button class="btn outline" data-story="'+s.id+'">Узнать больше ↗</button></div></article>'}
@@ -55,7 +63,7 @@ async function openStory(id){
 }
 async function schedule(id){
  if(!S.story)S.story=S.stories.find(x=>x.id===id);
- let r=await db.from("schedule_slots").select("id,start_at,status,capacity").gte("start_at",new Date().toISOString()).order("start_at");
+ let r=await db.rpc("get_public_schedule");
  if(r.error){notify(r.error.message);return}
  S.slots=r.data||[];
  const tz=S.profile.timezone||zone(),groups={};
