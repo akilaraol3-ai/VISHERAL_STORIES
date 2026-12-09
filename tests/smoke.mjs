@@ -25,7 +25,7 @@ assert.doesNotMatch(html, /Истории для тебя|home-stories/);
 assert.match(html, /cherry-mark-svg/);
 assert.match(html, /aria-label="Вишня"/);
 assert.match(html, /M49 42 C48 31 53 20 64 13/);
-assert.match(html, /C49 39 C45 44 42 47 38 48/);
+assert.match(html, /M49 39 C45 44 42 47 38 48/);
 assert.match(html, /C58 23 64 9 79 7/);
 assert.doesNotMatch(html, /brand-letter/);
 assert.match(js, /function renderScheduleTable/);
