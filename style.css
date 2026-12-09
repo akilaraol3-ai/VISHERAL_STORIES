@@ -153,3 +153,36 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 .btn .btn-arrow::after{content:"";position:absolute;inset:0;background:currentColor;clip-path:polygon(0 42%,66% 42%,66% 0,100% 50%,66% 100%,66% 58%,0 58%);transform:none;border:0;border-radius:0}
 .upcoming .btn{padding-right:52px}
 .upcoming .btn .btn-arrow{right:16px}
+
+/* Единая мягкая неоновая подсветка без разноцветных наложенных контуров. */
+.btn.primary,body[data-season="winter"] .btn.primary{
+  border:1px solid rgba(222,166,198,.24);
+  background:linear-gradient(125deg,#873b65 0%,#684477 100%);
+  box-shadow:0 0 0 1px rgba(171,105,163,.08),0 7px 22px rgba(126,55,111,.22),inset 0 1px 0 rgba(255,255,255,.12);
+}
+.btn.primary::before,.btn.primary::after{content:none!important;display:none!important}
+.admin-menu button{
+  position:relative;
+  overflow:hidden;
+  border:1px solid rgba(207,145,186,.22);
+  background:linear-gradient(135deg,rgba(91,53,87,.72),rgba(39,29,54,.88));
+  box-shadow:0 5px 18px rgba(112,57,113,.14),inset 0 1px 0 rgba(255,255,255,.07);
+  transition:border-color .18s,box-shadow .18s,background .18s,transform .18s;
+}
+.admin-menu button::before,.admin-menu button::after{content:none!important;display:none!important}
+.admin-menu button:active,.admin-menu button:focus-visible{
+  border-color:rgba(221,160,204,.42);
+  box-shadow:0 0 16px rgba(168,91,158,.2),inset 0 1px 0 rgba(255,255,255,.1);
+}
+.profile-avatar-wrap{position:relative;flex:0 0 76px;width:76px;height:76px}
+.profile-avatar-wrap>.avatar{width:76px;height:76px}
+.avatar-add-button{
+  position:absolute;right:-4px;bottom:-3px;z-index:2;
+  display:grid;place-items:center;width:27px;height:27px;
+  padding:0;border-radius:50%;
+  color:#fff;background:linear-gradient(145deg,#a75a91,#704a91);
+  border:2px solid #211629;
+  box-shadow:0 0 0 1px rgba(232,163,210,.42),0 0 12px rgba(188,103,180,.42);
+  font-size:21px;font-weight:400;line-height:1;
+}
+.avatar-add-button:active{transform:scale(.94)}
