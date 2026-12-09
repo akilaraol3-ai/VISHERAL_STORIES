@@ -9,3 +9,13 @@ body[data-season="winter"] .brand-v{color:#d8eaff;text-shadow:0 0 22px #8ab9e6}
 body[data-season="spring"]{--berry:#9b597e;--red:#d98aa4;--violet:#7b689a}
 body[data-season="summer"]{--berry:#a04452;--red:#df826e;--violet:#76527f}
 body[data-season="autumn"]{--berry:#9a493e;--red:#d78b60;--violet:#74506c}
+
+button:active{transform:translateY(1px) scale(.975);filter:brightness(1.18)}
+.episode-details{margin:18px 0;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08)}
+.episode-details summary{cursor:pointer;font-weight:700;list-style:none}
+.episode-details summary::-webkit-details-marker{display:none}
+.episode-details summary::after{content:"＋";float:right;color:var(--berry)}
+.episode-details[open] summary::after{content:"−"}
+.home-schedule-block .day-card{padding:13px 15px}
+.home-schedule-block .slot{min-width:60px}
+.story-side .muted{font-size:11px;text-align:right}
