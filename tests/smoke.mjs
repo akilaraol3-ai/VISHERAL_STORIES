@@ -37,7 +37,7 @@ for(const genre of ["Комедия","Приключения","Триллер","
 assert.match(js, /avatar-image/);
 assert.doesNotMatch(js, /(?<!\\$)\\$\\([^()\\n]*\\)\\.forEach/, "Collections must use querySelectorAll, not querySelector");
 assert.ok(js.includes('const show=n=>{$$(".page").forEach'), "Page navigation must query all pages");
-assert.match(css, /profile-head \\.avatar\\{[^}]*box-shadow:0 0 12px/, "Profile photo should have neon glow without a visible frame");
+assert.ok(css.includes(".profile-head .avatar{") && css.includes("box-shadow:0 0 12px rgba(232,125,190,.82)") && css.includes("border:0;background:transparent"), "Profile photo should have neon glow without a visible frame");
 assert.match(css, /profile-head \.profile-avatar-image/);
 assert.match(js, /Архив историй за неделю/);
 assert.match(js, /schedule-table-row/);
