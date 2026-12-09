@@ -88,6 +88,6 @@ assert.ok(js.includes("schedule(S.story.id)"), "Timezone changes should refresh 
 
 assert.match(css, /\.btn:has\(\.btn-arrow\)\{position:relative;padding-right:48px\}/, "Arrow buttons should reserve text space and establish their own positioning context");
 assert.match(css, /right:14px;top:50%;transform:translateY\(-50%\)/, "Arrow should sit at the right edge and be vertically centered");
-assert.match(css, /width:21px;height:15px/, "All button arrows should use the same compact size");
+assert.match(css, /width:22px;height:15px/, "All button arrows should use the same compact size");
 
 assert.ok(css.includes(".btn .btn-arrow::after") && css.includes("border-top:1.6px solid currentColor") && css.includes("border-right:1.6px solid currentColor"), "Arrow head should be a thin connected chevron");
