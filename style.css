@@ -117,9 +117,9 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 .btn:has(.btn-arrow){position:relative;padding-right:48px}
 .btn .btn-arrow{
   position:absolute;right:14px;top:50%;transform:translateY(-50%);
-  display:block;width:22px;height:15px;overflow:visible;
-  pointer-events:none;color:#bd788c;
-  filter:drop-shadow(0 0 2px rgba(174,78,105,.48)) drop-shadow(0 0 5px rgba(112,65,111,.32));
+  display:block;width:34px;height:22px;overflow:visible;
+  pointer-events:none;color:#c17b91;
+  filter:drop-shadow(0 0 2px rgba(174,68,99,.52)) drop-shadow(0 0 6px rgba(119,66,112,.38));
 }
 .btn .btn-arrow path{
   fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;
