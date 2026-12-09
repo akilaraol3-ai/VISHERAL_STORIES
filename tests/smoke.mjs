@@ -102,3 +102,9 @@ assert.ok(css.includes("right:15px;top:50%;transform:translateY(-58%)"), "Arrow 
 assert.match(css, /width:14px;height:22px/, "All button arrows should use the same compact size");
 
 assert.ok(css.includes("font-size:30px") && css.includes("width:14px;height:22px") && css.includes("color:#aa829f"), "Shared button arrows should use the simple muted-color chevron");
+
+assert.ok(js.includes("class=\"user-telegram-link\""),"Telegram data panel itself must be clickable");
+assert.ok(js.includes("class=\"user-card-actions\""),"User card should contain the two management actions");
+assert.ok(js.includes("p.is_blocked?\"Разблокировать\":\"Заблокировать\""),"Block action should toggle to unblock");
+assert.ok(js.includes("p.role===\"admin\"?\"user\":\"admin\""),"Role action should toggle administrator status");
+assert.ok(css.includes("#modal-root .user-telegram-link{")&&css.includes("#modal-root .user-card-actions{"),"User card Telegram panel and actions should be styled");
