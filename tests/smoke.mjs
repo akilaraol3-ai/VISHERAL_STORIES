@@ -36,7 +36,7 @@ for(const genre of ["Детектив","Драма","Мистика","Роман
 for(const genre of ["Комедия","Приключения","Триллер","Фантастика"]) assert.ok(js.includes("hiddenGenres") && js.includes(genre), "Hidden genre exclusion missing: "+genre);
 assert.match(js, /avatar-image/);
 assert.doesNotMatch(js, /(?<!\\$)\\$\\([^()\\n]*\\)\\.forEach/, "Collections must use querySelectorAll, not querySelector");
-assert.ok(js.includes('const show=n=>{$(".page").forEach'), "Page navigation must query all pages");
+assert.ok(js.includes('const show=n=>{$$(".page").forEach'), "Page navigation must query all pages");
 assert.match(css, /profile-head \\.avatar\\{[^}]*box-shadow:0 0 12px/, "Profile photo should have neon glow without a visible frame");
 assert.match(css, /profile-head \.profile-avatar-image/);
 assert.match(js, /Архив историй за неделю/);
