@@ -29,16 +29,22 @@ function enter(){
  loadStories();show("home");if(!S.upcomingTimer)S.upcomingTimer=setInterval(()=>{if($("#page-home")?.classList.contains("active"))loadUpcoming()},15000)
 }
 async function loadUpcoming(){
- const staffView=staff(),cutoff=new Date(Date.now()-3*3600000).toISOString();
- let query=db.from("bookings").select("id,user_id,stories(title,cover_url),story_episodes!bookings_episode_id_fkey(episode_number,title),schedule_slots(start_at)").eq("status","confirmed").gte("schedule_slots.start_at",cutoff).order("created_at",{ascending:false}).limit(30);
+ const staffView=staff(),now=Date.now();
+ let query=db.from("bookings").select("id,user_id,stories(title,cover_url),story_episodes!bookings_episode_id_fkey(episode_number,title),schedule_slots(start_at)").eq("status","confirmed").order("created_at",{ascending:false}).limit(30);
  if(!staffView)query=query.eq("user_id",S.user.id);
  const r=await query,host=$("#upcoming-content");
- const candidates=(r.data||[]).filter(x=>{const rel=x.schedule_slots;const slot=Array.isArray(rel)?rel[0]:rel;return slot?.start_at}).sort((a,b)=>{const aa=a.schedule_slots?.start_at||a.schedule_slots?.[0]?.start_at,bb=b.schedule_slots?.start_at||b.schedule_slots?.[0]?.start_at;return new Date(aa)-new Date(bb)});
- const b=candidates[0];
- if(r.error||!b){if(S.countdownTimer){cancelAnimationFrame(S.countdownTimer);S.countdownTimer=null}host.innerHTML='<p class="muted">Выбери историю из каталога и найди своё время для прохождения.</p><button class="btn outline" data-page="catalog">Выбрать историю <span class="btn-arrow">›</span></button>';host.querySelector("button").onclick=()=>show("catalog");return}
- const when=Array.isArray(b.schedule_slots)?b.schedule_slots[0]?.start_at:b.schedule_slots?.start_at;
- const sessionResult=await db.from("story_sessions").select("id,status,state").eq("booking_id",b.id).maybeSingle();
- const session=sessionResult.data;
+ if(r.error){host.innerHTML='<p class="muted">Не удалось загрузить ближайшую историю.</p>';return}
+ const candidates=(r.data||[]).map(x=>{const rel=x.schedule_slots;const slot=Array.isArray(rel)?rel[0]:rel;return {...x,_start:slot?.start_at||null}}).filter(x=>x._start).sort((a,b)=>new Date(a._start)-new Date(b._start));
+ let b=null,session=null;
+ for(const candidate of candidates){
+  const sr=await db.from("story_sessions").select("id,status,state").eq("booking_id",candidate.id).maybeSingle();
+  const candidateSession=sr.data;
+  const future=new Date(candidate._start).getTime()>=now;
+  const active=!!candidateSession&&candidateSession.status==="active"&&candidateSession.state?.owner_started===true;
+  if(future||active){b=candidate;session=candidateSession;break}
+ }
+ if(!b){if(S.countdownTimer){cancelAnimationFrame(S.countdownTimer);S.countdownTimer=null}host.innerHTML='<p class="muted">Выбери историю из каталога и найди своё время для прохождения.</p><button class="btn outline" data-page="catalog">Выбрать историю <span class="btn-arrow">›</span></button>';host.querySelector("button").onclick=()=>show("catalog");return}
+ const when=b._start;
  const started=!!session?.state?.owner_started,ready=!!session?.state?.preload_ready;
  const title=b.stories?.title||"История";
  let action="";
@@ -48,7 +54,7 @@ async function loadUpcoming(){
  }else action='<p class="muted">Подготавливаем игровой чат.</p>';
  host.innerHTML=(b.stories?.cover_url?'<img src="'+esc(b.stories.cover_url)+'" style="width:100%;height:135px;object-fit:cover;border-radius:15px;margin:8px 0">':"")+'<h2>'+esc(title)+'</h2><p class="muted">'+esc(b.story_episodes?(b.story_episodes.episode_number+". "+b.story_episodes.title):"История")+' · '+(when?new Date(when).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short",timeZone:S.profile.timezone||zone()}):"Время уточняется")+'</p><p id="countdown" class="eyebrow"></p>'+action;
  if(session&&ready&&((staffView&&!started)||(!staffView&&started)))$("#open-story-chat").onclick=()=>openStoryChat(session.id,title,staffView?"owner":"player");
- if(when){if(S.countdownTimer)cancelAnimationFrame(S.countdownTimer);let lastSecond=-1;const tick=()=>{const el=$("#countdown");if(!el){S.countdownTimer=null;return}const remaining=new Date(when).getTime()-Date.now();if(remaining<=0){el.textContent="ВРЕМЯ НАСТАЛО";S.countdownTimer=null;return}const totalSeconds=Math.ceil(remaining/1000);if(totalSeconds!==lastSecond){lastSecond=totalSeconds;const days=Math.floor(totalSeconds/86400),h=Math.floor(totalSeconds%86400/3600),m=Math.floor(totalSeconds%3600/60),s=totalSeconds%60;const value=totalSeconds<60?s+" сек":(days?days+" д ":"")+h+" ч "+m+" мин "+s+" сек";el.textContent="ДО НАЧАЛА: "+value}S.countdownTimer=requestAnimationFrame(tick)};tick()}
+ if(when&&new Date(when).getTime()>now){if(S.countdownTimer)cancelAnimationFrame(S.countdownTimer);let lastSecond=-1;const tick=()=>{const el=$("#countdown");if(!el){S.countdownTimer=null;return}const remaining=new Date(when).getTime()-Date.now();if(remaining<=0){el.textContent=started?"ИСТОРИЯ НАЧАЛАСЬ":"ВРЕМЯ НАСТАЛО";S.countdownTimer=null;return}const totalSeconds=Math.ceil(remaining/1000);if(totalSeconds!==lastSecond){lastSecond=totalSeconds;const days=Math.floor(totalSeconds/86400),h=Math.floor(totalSeconds%86400/3600),m=Math.floor(totalSeconds%3600/60),s=totalSeconds%60;const value=totalSeconds<60?s+" сек":(days?days+" д ":"")+h+" ч "+m+" мин "+s+" сек";el.textContent="ДО НАЧАЛА: "+value}S.countdownTimer=requestAnimationFrame(tick)};tick()}else if(S.countdownTimer){cancelAnimationFrame(S.countdownTimer);S.countdownTimer=null}
 }
 async function openStoryChat(sessionId,title,viewer="player"){
  S.chatSessionId=sessionId;S.chatViewer=viewer;
