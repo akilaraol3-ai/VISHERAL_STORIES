@@ -1,24 +1,62 @@
 name: Notify owner when VISHERAL STORIES update is ready
 
 on:
-  workflow_run:
-    workflows:
-      - "pages build and deployment"
-    types:
-      - completed
+  push:
     branches:
       - main
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   verify-and-notify-owner:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - name: Wait for the published app and verify its assets
+      - name: Wait for this commit to finish GitHub Pages deployment
+        id: deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          result="waiting"
+          for attempt in $(seq 1 90); do
+            runs="$(curl --fail --silent --show-error \
+              --header "Authorization: Bearer ${GH_TOKEN}" \
+              --header "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${REPOSITORY}/actions/runs?head_sha=${COMMIT_SHA}&per_page=100")"
+            pages="$(echo "$runs" | jq -c '[.workflow_runs[] | select(.name == "pages build and deployment")] | first // empty')"
+            if [ -n "$pages" ]; then
+              status="$(echo "$pages" | jq -r '.status')"
+              conclusion="$(echo "$pages" | jq -r '.conclusion // empty')"
+              if [ "$status" = "completed" ]; then
+                if [ "$conclusion" = "success" ]; then
+                  result="success"
+                  break
+                fi
+                if [ "$conclusion" = "cancelled" ]; then
+                  echo "This commit was superseded before publication; a later commit will notify after its own deployment."
+                  result="superseded"
+                  break
+                fi
+                echo "GitHub Pages deployment ended with: $conclusion"
+                exit 1
+              fi
+            fi
+            echo "Waiting for this commit's Pages deployment (attempt $attempt/90)."
+            sleep 10
+          done
+          if [ "$result" = "waiting" ]; then
+            echo "Timed out waiting for this commit's GitHub Pages deployment."
+            exit 1
+          fi
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+
+      - name: Verify the published app assets
+        if: steps.deployment.outputs.result == 'success'
         env:
           SITE_URL: https://akilaraol3-ai.github.io/VISHERAL_STORIES/
         run: |
@@ -38,11 +76,11 @@ jobs:
               fi
             fi
             rm -f "$html"
-            echo "Pages is not ready yet (attempt $attempt/30)."
-            sleep 20
+            echo "Published assets are not ready yet (attempt $attempt/30)."
+            sleep 10
           done
           if [ "$ready" -ne 1 ]; then
-            echo "GitHub Pages did not pass the readiness check."
+            echo "GitHub Pages assets did not pass the readiness check."
             exit 1
           fi
           script_file="$(mktemp --suffix=.js)"
@@ -51,7 +89,8 @@ jobs:
           rm -f "$script_file"
           echo "Published JavaScript syntax check passed."
 
-      - name: Notify owner after every successful app deployment
+      - name: Notify owner after successful publication
+        if: steps.deployment.outputs.result == 'success'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           SUPABASE_URL: https://dmrdicmbqkymxlmyztau.supabase.co
