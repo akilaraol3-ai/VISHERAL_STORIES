@@ -33,3 +33,7 @@ button:active{transform:translateY(1px) scale(.975);filter:brightness(1.18)}
 .inline-field:not(:disabled){border-bottom-color:var(--berry);background:#ffffff08;outline:none}
 body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-card::before{content:"";position:absolute;top:0;left:12px;right:12px;height:5px;border-radius:0 0 9px 9px;background:linear-gradient(90deg,transparent,#e9f5ff 18%,#fff 50%,#c7def4 82%,transparent);opacity:.65;pointer-events:none}
 body[data-season="winter"] .btn.primary{border:1px solid rgba(223,241,255,.32);background:linear-gradient(145deg,#9dbbd6,#647eaa 58%,#485b80);box-shadow:0 8px 24px rgba(93,140,186,.28),inset 0 1px 0 #ffffff8a}
+
+.brand-v{position:relative;display:inline-block}
+.brand-v::after{content:"";position:absolute;top:1px;right:-3px;width:8px;height:8px;border-radius:50%;background:linear-gradient(145deg,#f0a0b5,#a62c58);box-shadow:-7px -3px 0 -1px #d66d8d;filter:drop-shadow(0 0 5px #b84770)}
+.brand-v::before{content:"";position:absolute;top:-3px;right:0;width:10px;height:10px;border-top:1.5px solid #b9a16e;border-radius:80% 0 0 0;transform:rotate(-25deg)}
