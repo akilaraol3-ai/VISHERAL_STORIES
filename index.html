@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261209-5">
+<link rel="stylesheet" href="style.css?v=20261209-6">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -17,28 +17,28 @@
 <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div><div class="snow-layer" id="season-effects" aria-hidden="true"></div>
 <div id="app">
   <section id="gate" class="gate">
-    <div class="gate-mark">V<span>✦</span></div>
+    <div class="gate-mark"><svg class="cherry-mark" viewBox="0 0 72 72" aria-hidden="true"><path d="M35 34C35 18 42 12 54 8M36 34C29 19 19 17 12 14" fill="none" stroke="#d99ab0" stroke-width="3.2" stroke-linecap="round"/><path d="M42 12C51 3 62 7 61 17C53 20 46 18 42 12Z" fill="#8eaa79"/><ellipse cx="23" cy="45" rx="14" ry="16" fill="#b83d67"/><ellipse cx="48" cy="46" rx="14" ry="16" fill="#9f315b"/><ellipse cx="18" cy="39" rx="4" ry="6" fill="#f5b5c9" opacity=".7"/><ellipse cx="43" cy="40" rx="4" ry="6" fill="#f5b5c9" opacity=".65"/></svg></div>
     <p class="eyebrow">VISHERAL STORIES</p>
     <h1 id="gate-title">Твоя история<br><em>начинается здесь</em></h1>
-    <p id="gate-copy" class="muted">Подключаем твой аккаунт Telegram…</p>
+    <p id="gate-copy" class="muted">Подключаем твой аккаунт Telegram…</p><div class="gate-loader" aria-hidden="true"></div>
     <form id="nickname-form" class="glass form-card" hidden>
       <label for="nickname-input">Как к тебе обращаться?</label>
       <input id="nickname-input" maxlength="24" minlength="2" autocomplete="nickname" placeholder="Твой псевдоним">
       <p class="hint">2–24 символа. Без оскорблений и ненормативной лексики.</p>
-      <button class="btn primary" type="submit">Войти в приложение <span>↗</span></button>
+      <button class="btn primary snow-cta" type="submit">Войти в приложение <span>↗</span></button>
       <p id="nickname-error" class="error" role="alert"></p>
     </form>
   </section>
 
   <div id="maintenance-screen" class="gate" hidden>
-    <div class="gate-mark">V<span>✦</span></div><p class="eyebrow">VISHERAL STORIES</p>
+    <div class="gate-mark"><svg class="cherry-mark" viewBox="0 0 72 72" aria-hidden="true"><path d="M35 34C35 18 42 12 54 8M36 34C29 19 19 17 12 14" fill="none" stroke="#d99ab0" stroke-width="3.2" stroke-linecap="round"/><path d="M42 12C51 3 62 7 61 17C53 20 46 18 42 12Z" fill="#8eaa79"/><ellipse cx="23" cy="45" rx="14" ry="16" fill="#b83d67"/><ellipse cx="48" cy="46" rx="14" ry="16" fill="#9f315b"/><ellipse cx="18" cy="39" rx="4" ry="6" fill="#f5b5c9" opacity=".7"/><ellipse cx="43" cy="40" rx="4" ry="6" fill="#f5b5c9" opacity=".65"/></svg></div><p class="eyebrow">VISHERAL STORIES</p>
     <h1>Ведутся<br><em>профилактические работы</em></h1>
     <p class="muted">Мы работаем над тем, чтобы сделать приложение ещё лучше. Совсем скоро вернёмся.</p>
   </div>
 
   <div id="shell" hidden>
     <header class="topbar">
-      <button class="brand" data-page="home" aria-label="На главную"><span class="brand-v">V</span><span>VISHERAL<small>STORIES</small></span></button>
+      <button class="brand" data-page="home" aria-label="На главную"><span class="brand-v"><svg class="cherry-mark" viewBox="0 0 72 72" aria-hidden="true"><path d="M35 34C35 18 42 12 54 8M36 34C29 19 19 17 12 14" fill="none" stroke="#d99ab0" stroke-width="3.2" stroke-linecap="round"/><path d="M42 12C51 3 62 7 61 17C53 20 46 18 42 12Z" fill="#8eaa79"/><ellipse cx="23" cy="45" rx="14" ry="16" fill="#b83d67"/><ellipse cx="48" cy="46" rx="14" ry="16" fill="#9f315b"/><ellipse cx="18" cy="39" rx="4" ry="6" fill="#f5b5c9" opacity=".7"/><ellipse cx="43" cy="40" rx="4" ry="6" fill="#f5b5c9" opacity=".65"/></svg></span><span>VISHERAL<small>STORIES</small></span></button>
       <button class="profile-shortcut" data-page="profile" aria-label="Профиль"><span id="header-avatar" class="avatar tiny">V</span></button>
     </header>
     <nav id="home-links" class="info-nav">
@@ -115,6 +115,6 @@
 
 <div id="modal-root"></div>
 <div id="toast" class="toast" role="status"></div>
-<script src="script.js?v=20261209-9"></script>
+<script src="script.js?v=20261209-10"></script>
 </body>
 </html>
