@@ -10,6 +10,7 @@ on:
       - "style.css"
       - ".github/workflows/notify-deployment.yml"
       - ".github/workflows/booking-reminders.yml"
+      - ".github/workflows/setup-bot-webhook.yml"
       - "supabase/functions/**"
       - "supabase/migrations/**"
   workflow_dispatch:
