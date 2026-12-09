@@ -30,14 +30,15 @@ function enter(){
 }
 async function loadUpcoming(){
  const staffView=staff(),cutoff=new Date(Date.now()-3*3600000).toISOString();
- let query=db.from("bookings").select("id,user_id,stories(title,cover_url),story_episodes!bookings_episode_id_fkey(episode_number,title),schedule_slots(start_at),story_sessions(id,status,state)"+(staffView?",profiles(pseudonym,telegram_id)":"")).eq("status","confirmed").gte("schedule_slots.start_at",cutoff).order("created_at",{ascending:false}).limit(30);
+ let query=db.from("bookings").select("id,user_id,stories(title,cover_url),story_episodes!bookings_episode_id_fkey(episode_number,title),schedule_slots(start_at)"+(staffView?",profiles(pseudonym,telegram_id),story_sessions(id,status,state)":"")).eq("status","confirmed").gte("schedule_slots.start_at",cutoff).order("created_at",{ascending:false}).limit(30);
  if(!staffView)query=query.eq("user_id",S.user.id);
  const r=await query,host=$("#upcoming-content");
  const candidates=(r.data||[]).filter(x=>{const rel=x.schedule_slots;const slot=Array.isArray(rel)?rel[0]:rel;return slot?.start_at}).sort((a,b)=>{const aa=a.schedule_slots?.start_at||a.schedule_slots?.[0]?.start_at,bb=b.schedule_slots?.start_at||b.schedule_slots?.[0]?.start_at;return new Date(aa)-new Date(bb)});
  const b=candidates[0];
  if(r.error||!b){if(S.countdownTimer){cancelAnimationFrame(S.countdownTimer);S.countdownTimer=null}host.innerHTML='<p class="muted">Выбери историю из каталога и найди своё время для прохождения.</p><button class="btn outline" data-page="catalog">Выбрать историю <span class="btn-arrow">›</span></button>';host.querySelector("button").onclick=()=>show("catalog");return}
  const when=Array.isArray(b.schedule_slots)?b.schedule_slots[0]?.start_at:b.schedule_slots?.start_at;
- const session=Array.isArray(b.story_sessions)?b.story_sessions[0]:b.story_sessions;
+ const embeddedSession=Array.isArray(b.story_sessions)?b.story_sessions[0]:b.story_sessions;
+ const session=staffView?embeddedSession:(await db.from("story_sessions").select("id,status,state").eq("booking_id",b.id).maybeSingle()).data;
  const started=!!session?.state?.owner_started,ready=!!session?.state?.preload_ready;
  const title=b.stories?.title||"История";
  let action="";
