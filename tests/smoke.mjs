@@ -71,7 +71,7 @@ assert.match(css, /\.gate-bot-link\[hidden\]\{display:none\}/);
 
 assert.match(js, /avatar-upload-trigger/);
 assert.match(js, /profile-avatar-wrap/);
-assert.match(js, /const path=S\.user\.id\+"\\/avatar"/);
+assert.ok(js.includes('const path=S.user.id+"/avatar"'));
 assert.match(js, /bucket\.remove\(\[oldPath\]\)/);
 assert.match(css, /\.avatar-add-button/);
 assert.match(css, /\.admin-menu button::before,\.admin-menu button::after\{content:none!important/);
