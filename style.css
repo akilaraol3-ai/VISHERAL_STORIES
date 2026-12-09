@@ -54,3 +54,42 @@ body[data-season="winter"] .btn.primary{border:1px solid rgba(223,241,255,.32);b
 .cherry-mark-svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 7px rgba(118,36,111,.28)) drop-shadow(0 0 9px rgba(125,64,154,.13))}
 .gate-mark .cherry-mark-svg{width:104px;height:108px;margin:0 auto 12px}
 .brand-v .cherry-mark-svg{width:40px;height:40px}
+
+/* Интерфейс: более лёгкая отрисовка и единая ягодно-фиолетовая палитра */
+:root{--berry:#9d315b;--red:#d05b70;--violet:#79618f}
+*{-webkit-tap-highlight-color:transparent}
+button:active,.btn:active,.chip:active,.bottom-nav button:active{filter:none;transform:translateY(1px) scale(.985)}
+button:focus:not(:focus-visible){outline:none}
+body[data-season="winter"]{--berry:#9d315b;--red:#d05b70;--violet:#79618f}
+body[data-season="winter"] .btn.primary{background:linear-gradient(110deg,#9f355e,#653c75);box-shadow:0 10px 28px #802b5144;border-color:transparent}
+body[data-season="winter"] .eyebrow,body[data-season="winter"] .text-link{color:#d58aa6}
+body[data-season="winter"] .brand-letter{color:#e5a4ba;text-shadow:0 2px 16px rgba(184,71,112,.3)}
+body[data-season="winter"] .glass,body[data-season="winter"] .story-card,body[data-season="winter"] .day-card{border-color:var(--line);box-shadow:0 12px 38px rgba(0,0,0,.24)}
+body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-card::before{content:none!important;display:none!important}
+.ambient{filter:blur(58px);opacity:.17}
+.glass{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 14px 42px rgba(0,0,0,.25)}
+.brand-letter{display:inline-grid;place-items:center;width:40px;height:40px;font:600 42px/.9 "Playfair Display",serif;color:#e5a4ba;letter-spacing:-.1em;text-shadow:0 2px 16px rgba(184,71,112,.3);transform:translateX(-2px)}
+.gate-mark .brand-letter{width:100px;height:100px;font-size:104px;letter-spacing:-.12em;color:#e5a4ba;text-shadow:0 4px 28px rgba(184,71,112,.3)}
+.profile-shortcut{display:flex;align-items:center;gap:9px;padding:6px 12px 6px 6px;border:1px solid rgba(226,160,183,.2);border-radius:999px;background:linear-gradient(120deg,rgba(71,42,66,.58),rgba(27,20,34,.72));}
+.profile-shortcut-label{font-size:12px;font-weight:600;letter-spacing:.02em;color:#f1dce5}
+.header-avatar-img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.hero h1{max-width:650px;line-height:1.12}
+.hero h1 em{display:inline-block;margin-top:3px}
+.gate.gate-loading h1{font-family:"Playfair Display",serif;font-size:clamp(23px,6vw,29px);font-weight:500;letter-spacing:-.02em;line-height:1.15;margin:0 0 8px}
+.gate.gate-loading>.muted{font-size:14px;letter-spacing:.02em;color:#cdbbc9}
+.schedule-table{display:grid;gap:0;margin:16px 0 22px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:rgba(255,255,255,.025)}
+.schedule-table-row{display:grid;grid-template-columns:minmax(112px,34%) minmax(0,1fr);gap:12px;align-items:center;padding:14px 13px;border-bottom:1px solid var(--line);min-height:67px}
+.schedule-table-row:last-child{border-bottom:0}
+.schedule-date{display:flex;flex-direction:column;gap:3px}
+.schedule-date b{font:600 13px "DM Sans",sans-serif;color:#f3e4eb}
+.schedule-date span{font-size:11px;color:var(--muted);text-transform:capitalize}
+.schedule-times{display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0}
+.schedule-publish-note{font-size:11px;line-height:1.45;color:#cba6b9}
+.schedule-empty{display:block;min-height:20px;min-width:12px}
+.schedule-table .slot{background:linear-gradient(135deg,#285b49,#326d55);border:1px solid #65aa8a55;color:#e7fff2;padding:9px 12px;border-radius:10px;font-size:12px}
+.schedule-table .slot.busy{background:#45414a;color:#aaa1ad}
+.home-schedule-block .schedule-table{margin-top:14px}
+.owner-week-archive{width:100%;justify-content:center}
+#home-stories{display:none}
+@media(max-width:420px){.schedule-table-row{grid-template-columns:105px minmax(0,1fr);gap:8px;padding:12px 10px}.schedule-date b{font-size:12px}.schedule-publish-note{font-size:10px}.profile-shortcut{gap:7px;padding-right:10px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
