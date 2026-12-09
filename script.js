@@ -112,11 +112,11 @@ async function refreshCompletedCount(){
  if($("#completed-count"))$("#completed-count").textContent=String(count);
 }
 async function games(){
- if(staff()){$("#my-games-list").innerHTML='<button class="btn outline" id="chat-archive">Архив чатов игр ↗</button>';$("#chat-archive").onclick=()=>notify("Архив чатов игр подключим на следующем этапе.");return}
  let r=await db.from("bookings").select("id,status,story_id,created_at,stories(id,title,description,genre,duration_minutes,cover_url,completion_status)").eq("user_id",S.user.id).in("status",["pending","confirmed","completed"]).order("created_at",{ascending:false});
  if(r.error){$("#my-games-list").innerHTML='<p class="muted">Не удалось загрузить истории.</p>';return}
- const groups=new Map();for(const b of r.data||[]){if(!b.stories)continue;if(!groups.has(b.story_id))groups.set(b.story_id,{story:b.stories,bookings:[]});groups.get(b.story_id).bookings.push(b)}
- const cards=[];
+ const groups=new Map();
+ for(const booking of r.data||[]){if(!booking.stories)continue;if(!groups.has(booking.story_id))groups.set(booking.story_id,{story:booking.stories,bookings:[]});groups.get(booking.story_id).bookings.push(booking)}
+ const cards=[];let promptReview=null;
  for(const [storyId,item] of groups){
   const [eps,prog,review]=await Promise.all([
    db.from("story_episodes").select("id").eq("story_id",storyId).eq("status","published"),
@@ -125,31 +125,17 @@ async function games(){
   ]);
   const all=eps.data||[],done=new Set((prog.data||[]).map(x=>x.episode_id));
   const completed=item.story.completion_status==="completed"&&all.length>0&&all.every(ep=>done.has(ep.id));
+  const last=item.bookings.find(x=>x.status==="completed");
+  if(completed&&!review.data&&last&&!promptReview)promptReview={id:last.id,title:item.story.title};
   if((S.tab==="completed")!==completed)continue;
   let extra=completed?'<span class="good">Пройдена ✓</span>':'<span class="muted">В процессе</span>';
-  if(completed&&!review.data){const last=item.bookings.find(x=>x.status==="completed");if(last)extra+='<button class="btn primary" data-review="'+last.id+'" data-title="'+esc(item.story.title)+'">Оставить отзыв</button>'}
+  if(completed&&!review.data&&last)extra+='<button class="btn primary" data-review="'+last.id+'" data-title="'+esc(item.story.title)+'">Оставить отзыв</button>';
   if(review.data)extra+='<span class="good">Отзыв отправлен ✓</span>';
   cards.push(card(item.story)+'<div class="episode-row">'+extra+'</div>');
  }
  $("#my-games-list").innerHTML=cards.join("")||'<p class="muted">Здесь пока пусто.</p>';
  bindStories();$$("[data-review]").forEach(b=>b.onclick=()=>openReview(b.dataset.review,b.dataset.title));
-}
-async function checkPendingReview(){
- if(staff())return;
- const q=await db.from("bookings").select("id,story_id").eq("user_id",S.user.id).eq("status","completed").order("created_at",{ascending:false});
- if(q.error||!q.data?.length)return;
- for(const b of q.data){
-  const [rev,story,eps,done]=await Promise.all([
-   db.from("reviews").select("id").eq("user_id",S.user.id).eq("story_id",b.story_id).maybeSingle(),
-   db.from("stories").select("completion_status,title").eq("id",b.story_id).maybeSingle(),
-   db.from("story_episodes").select("id").eq("story_id",b.story_id).eq("status","published"),
-   db.from("story_progress").select("episode_id").eq("user_id",S.user.id).eq("story_id",b.story_id).eq("status","completed")
-  ]);
-  const all=eps.data||[],finished=new Set((done.data||[]).map(x=>x.episode_id));
-  if(!rev.data&&story.data?.completion_status==="completed"&&all.length&&all.every(x=>finished.has(x.id))){
-   openReview(b.id,story.data.title);return;
-  }
- }
+ if(promptReview)openReview(promptReview.id,promptReview.title);
 }
 function openReview(bookingId,storyTitle){
  let rating=5;
