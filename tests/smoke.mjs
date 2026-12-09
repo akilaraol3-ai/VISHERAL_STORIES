@@ -64,7 +64,7 @@ assert.match(css, /\.btn \.btn-arrow::after/);
 assert.ok(css.includes("border-radius:99px;background:currentColor"), "Arrow shaft should have rounded ends");
 assert.ok(css.includes("border-top:2.5px solid currentColor;border-right:2.5px solid currentColor"), "Arrow head should use rounded line strokes");
 assert.ok(css.includes("drop-shadow(0 0 5px rgba(178,105,255,.72))"), "Arrow should have a neon glow");
-assert.match(html, /style\.css\?v=20261209-30/);
+assert.match(html, /style\.css\?v=20261209-32/);
 
 assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);
 assert.match(js, /Перейди в бота VISHERAL STORIES и нажми «Запустить»/);
