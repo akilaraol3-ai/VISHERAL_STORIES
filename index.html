@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261209-11">
+<link rel="stylesheet" href="style.css?v=20261209-12">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -18,17 +18,12 @@
 <div id="app">
   <section id="gate" class="gate">
     <div class="gate-mark"><svg class="cherry-mark-svg" viewBox="0 0 100 100" role="img" aria-label="Перевёрнутая вишня" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="cherryFruit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0a1b9"/><stop offset=".48" stop-color="#c34c79"/><stop offset="1" stop-color="#76264f"/></linearGradient>
-    <linearGradient id="cherryStem" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9b58a"/><stop offset="1" stop-color="#9d795f"/></linearGradient>
-  </defs>
-  <path d="M29 34 C33 49 39 63 50 79 C60 64 68 49 72 33" fill="none" stroke="url(#cherryStem)" stroke-width="4.2" stroke-linecap="round"/>
-  <path d="M49 78 C40 70 30 70 23 78 C33 84 42 84 49 78Z" fill="#8e7893" stroke="#c4a0b0" stroke-width="1.4"/>
-  <path d="M51 78 C60 70 70 70 77 78 C67 84 58 84 51 78Z" fill="#8e7893" stroke="#c4a0b0" stroke-width="1.4"/>
-  <path d="M30 9 C18 9 10 19 12 31 C14 43 25 51 36 47 C43 44 47 36 46 27 C45 16 39 9 30 9Z" fill="url(#cherryFruit)" stroke="#f1b1c4" stroke-width="1.5"/>
-  <path d="M70 9 C82 9 90 19 88 31 C86 43 75 51 64 47 C57 44 53 36 54 27 C55 16 61 9 70 9Z" fill="url(#cherryFruit)" stroke="#f1b1c4" stroke-width="1.5"/>
-  <path d="M22 19 C25 15 30 14 34 17" fill="none" stroke="#ffdbe5" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
-  <path d="M66 17 C70 14 75 15 78 19" fill="none" stroke="#ffdbe5" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+<defs><linearGradient id="cherryFruit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f2a8bf"/><stop offset=".48" stop-color="#c34c79"/><stop offset="1" stop-color="#76264f"/></linearGradient><linearGradient id="cherryLeaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b4a0b5"/><stop offset="1" stop-color="#685779"/></linearGradient></defs>
+<path d="M12 25 C12 12 22 6 31 10 C37 13 40 13 45 9 C49 20 44 36 35 44 C24 52 13 43 12 25Z" fill="url(#cherryFruit)" stroke="#f3b8ca" stroke-width="1.6"/>
+<path d="M55 9 C60 13 63 13 69 10 C78 6 88 12 88 25 C87 43 76 52 65 44 C56 36 51 20 55 9Z" fill="url(#cherryFruit)" stroke="#f3b8ca" stroke-width="1.6"/>
+<path d="M20 20 C24 15 29 14 33 17 M67 17 C71 14 76 15 80 20" fill="none" stroke="#ffdfeb" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>
+<path d="M47 73 C40 65 30 67 26 75 C34 81 42 80 47 73Z" fill="url(#cherryLeaf)" stroke="#c5aabd" stroke-width="1.3"/>
+<path d="M30 74 Q38 73 45 74" fill="none" stroke="#ead5e5" stroke-width="1.1" stroke-linecap="round"/>
 </svg></div>
     <p class="eyebrow">VISHERAL STORIES</p>
     <h1 id="gate-title">Твоя история<br><em>начинается здесь</em></h1>
@@ -37,13 +32,20 @@
       <label for="nickname-input">Как к тебе обращаться?</label>
       <input id="nickname-input" maxlength="24" minlength="2" autocomplete="nickname" placeholder="Твой псевдоним">
       <p class="hint">2–24 символа. Без оскорблений и ненормативной лексики.</p>
-      <button class="btn primary snow-cta" type="submit">Войти в приложение <span>↗</span></button>
+      <button class="btn primary snow-cta" type="submit">Войти в приложение <span>→</span></button>
       <p id="nickname-error" class="error" role="alert"></p>
     </form>
   </section>
 
   <div id="maintenance-screen" class="gate" hidden>
-    <div class="gate-mark"><svg class="cherry-mark-svg" viewBox="0 0 100 100" role="img" aria-label="Перевёрнутая вишня" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="cherryFruit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0a1b9"/><stop offset=".48" stop-color="#c34c79"/><stop offset="1" stop-color="#76264f"/></linearGradient><linearGradient id="cherryStem" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9b58a"/><stop offset="1" stop-color="#9d795f"/></linearGradient></defs><path d="M29 34 C33 49 39 63 50 79 C60 64 68 49 72 33" fill="none" stroke="url(#cherryStem)" stroke-width="4.2" stroke-linecap="round"/><path d="M49 78 C40 70 30 70 23 78 C33 84 42 84 49 78Z" fill="#8e7893" stroke="#c4a0b0" stroke-width="1.4"/><path d="M51 78 C60 70 70 70 77 78 C67 84 58 84 51 78Z" fill="#8e7893" stroke="#c4a0b0" stroke-width="1.4"/><path d="M30 9 C18 9 10 19 12 31 C14 43 25 51 36 47 C43 44 47 36 46 27 C45 16 39 9 30 9Z" fill="url(#cherryFruit)" stroke="#f1b1c4" stroke-width="1.5"/><path d="M70 9 C82 9 90 19 88 31 C86 43 75 51 64 47 C57 44 53 36 54 27 C55 16 61 9 70 9Z" fill="url(#cherryFruit)" stroke="#f1b1c4" stroke-width="1.5"/><path d="M22 19 C25 15 30 14 34 17 M66 17 C70 14 75 15 78 19" fill="none" stroke="#ffdbe5" stroke-width="2.5" stroke-linecap="round" opacity=".8"/></svg></div><p class="eyebrow">VISHERAL STORIES</p>
+    <div class="gate-mark"><svg class="cherry-mark-svg" viewBox="0 0 100 100" role="img" aria-label="Перевёрнутая вишня" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="cherryFruit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f2a8bf"/><stop offset=".48" stop-color="#c34c79"/><stop offset="1" stop-color="#76264f"/></linearGradient><linearGradient id="cherryLeaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b4a0b5"/><stop offset="1" stop-color="#685779"/></linearGradient></defs>
+<path d="M12 25 C12 12 22 6 31 10 C37 13 40 13 45 9 C49 20 44 36 35 44 C24 52 13 43 12 25Z" fill="url(#cherryFruit)" stroke="#f3b8ca" stroke-width="1.6"/>
+<path d="M55 9 C60 13 63 13 69 10 C78 6 88 12 88 25 C87 43 76 52 65 44 C56 36 51 20 55 9Z" fill="url(#cherryFruit)" stroke="#f3b8ca" stroke-width="1.6"/>
+<path d="M20 20 C24 15 29 14 33 17 M67 17 C71 14 76 15 80 20" fill="none" stroke="#ffdfeb" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>
+<path d="M47 73 C40 65 30 67 26 75 C34 81 42 80 47 73Z" fill="url(#cherryLeaf)" stroke="#c5aabd" stroke-width="1.3"/>
+<path d="M30 74 Q38 73 45 74" fill="none" stroke="#ead5e5" stroke-width="1.1" stroke-linecap="round"/>
+</svg></div><p class="eyebrow">VISHERAL STORIES</p>
     <h1>Ведутся<br><em>профилактические работы</em></h1>
     <p class="muted">Мы работаем над тем, чтобы сделать приложение ещё лучше. Совсем скоро вернёмся.</p>
   </div>
@@ -51,17 +53,12 @@
   <div id="shell" hidden>
     <header class="topbar">
       <button class="brand" data-page="home" aria-label="На главную"><span class="brand-v"><svg class="cherry-mark-svg" viewBox="0 0 100 100" role="img" aria-label="Перевёрнутая вишня" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="cherryFruit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0a1b9"/><stop offset=".48" stop-color="#c34c79"/><stop offset="1" stop-color="#76264f"/></linearGradient>
-    <linearGradient id="cherryStem" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d9b58a"/><stop offset="1" stop-color="#9d795f"/></linearGradient>
-  </defs>
-  <path d="M29 34 C33 49 39 63 50 79 C60 64 68 49 72 33" fill="none" stroke="url(#cherryStem)" stroke-width="4.2" stroke-linecap="round"/>
-  <path d="M49 78 C40 70 30 70 23 78 C33 84 42 84 49 78Z" fill="#8e7893" stroke="#c4a0b0" stroke-width="1.4"/>
-  <path d="M51 78 C60 70 70 70 77 78 C67 84 58 84 51 78Z" fill="#8e7893" stroke="#c4a0b0" stroke-width="1.4"/>
-  <path d="M30 9 C18 9 10 19 12 31 C14 43 25 51 36 47 C43 44 47 36 46 27 C45 16 39 9 30 9Z" fill="url(#cherryFruit)" stroke="#f1b1c4" stroke-width="1.5"/>
-  <path d="M70 9 C82 9 90 19 88 31 C86 43 75 51 64 47 C57 44 53 36 54 27 C55 16 61 9 70 9Z" fill="url(#cherryFruit)" stroke="#f1b1c4" stroke-width="1.5"/>
-  <path d="M22 19 C25 15 30 14 34 17" fill="none" stroke="#ffdbe5" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
-  <path d="M66 17 C70 14 75 15 78 19" fill="none" stroke="#ffdbe5" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+<defs><linearGradient id="cherryFruit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f2a8bf"/><stop offset=".48" stop-color="#c34c79"/><stop offset="1" stop-color="#76264f"/></linearGradient><linearGradient id="cherryLeaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b4a0b5"/><stop offset="1" stop-color="#685779"/></linearGradient></defs>
+<path d="M12 25 C12 12 22 6 31 10 C37 13 40 13 45 9 C49 20 44 36 35 44 C24 52 13 43 12 25Z" fill="url(#cherryFruit)" stroke="#f3b8ca" stroke-width="1.6"/>
+<path d="M55 9 C60 13 63 13 69 10 C78 6 88 12 88 25 C87 43 76 52 65 44 C56 36 51 20 55 9Z" fill="url(#cherryFruit)" stroke="#f3b8ca" stroke-width="1.6"/>
+<path d="M20 20 C24 15 29 14 33 17 M67 17 C71 14 76 15 80 20" fill="none" stroke="#ffdfeb" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>
+<path d="M47 73 C40 65 30 67 26 75 C34 81 42 80 47 73Z" fill="url(#cherryLeaf)" stroke="#c5aabd" stroke-width="1.3"/>
+<path d="M30 74 Q38 73 45 74" fill="none" stroke="#ead5e5" stroke-width="1.1" stroke-linecap="round"/>
 </svg></span><span>VISHERAL<small>STORIES</small></span></button>
       <button class="profile-shortcut" data-page="profile" aria-label="Профиль"><span id="header-avatar" class="avatar tiny">V</span><span class="profile-shortcut-label">Профиль</span></button>
     </header>
@@ -75,11 +72,11 @@
           <p class="eyebrow">ТВОЙ ВЫБОР МЕНЯЕТ ВСЁ</p>
           <h1>Истории, в которых ты<br><em>главный герой</em></h1>
           <p class="hero-copy">Выбирай свой мир. Принимай решения.<br>Узнавай, что ждёт тебя дальше.</p>
-          <div class="hero-orbit">V</div>
+          
         </div>
         <section id="upcoming-card" class="upcoming glass">
           <p class="eyebrow">ТВОЯ ИСТОРИЯ СКОРО НАЧНЁТСЯ</p>
-          <div id="upcoming-content"><p class="muted">Выбери историю из каталога и найди своё время для прохождения.</p><button class="btn outline" data-page="catalog">Выбрать историю <span>↗</span></button></div>
+          <div id="upcoming-content"><p class="muted">Выбери историю из каталога и найди своё время для прохождения.</p><button class="btn outline" data-page="catalog">Выбрать историю <span>→</span></button></div>
         </section>
         <section class="section-block home-schedule-block">
           <div class="section-heading"><div><p class="eyebrow">СВОБОДНЫЕ ОКНА</p><h2>Расписание недели</h2></div><span class="muted">Обновляется по понедельникам</span></div>
