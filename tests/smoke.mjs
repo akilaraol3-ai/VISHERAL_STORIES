@@ -87,3 +87,8 @@ assert.ok(js.includes("schedule(S.story.id)"), "Timezone changes should refresh 
 assert.ok(css.includes("border-radius:99px;background:currentColor"), "Arrow shaft should have rounded ends");
 assert.ok(css.includes("border-top:2.5px solid currentColor;border-right:2.5px solid currentColor"), "Arrow head should be formed from thin rounded strokes");
 assert.ok(css.includes("drop-shadow(0 0 5px rgba(178,105,255,.72))"), "Arrow should have a neon glow");
+
+assert.match(css, /\.btn:has\(\.btn-arrow\)\{position:relative;padding-right:48px\}/, "Arrow buttons should reserve text space and establish their own positioning context");
+assert.match(css, /right:14px;top:50%;transform:translateY\(-50%\)/, "Arrow should sit at the right edge and be vertically centered");
+assert.match(css, /width:20px;height:14px/, "Arrow should use the compact short size");
+assert.match(css, /width:11px;height:2\.5px;border-radius:99px/, "Compact arrow shaft should remain rounded");
