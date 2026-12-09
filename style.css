@@ -171,3 +171,8 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
   background:linear-gradient(135deg,#a83b62,#4e3b72);
   border:1px solid #e6a3ba77;
 }
+
+
+/* Заголовок главной: три ровные строки без случайного переноса. */
+.hero h1 .hero-title-line,.hero h1 em{display:block}
+.hero h1 em{margin-top:0}
