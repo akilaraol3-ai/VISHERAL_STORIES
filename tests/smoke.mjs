@@ -60,13 +60,9 @@ assert.ok(js.includes('const time="15:00"'), "Schedule editor should save the fi
 assert.ok(js.includes('(times||(i===0?"":\'<span class="schedule-empty">Записи нет</span>\'))'), "Monday publication row must not show an empty-state label");
 assert.ok(css.includes('.schedule-empty{display:block;width:100%;text-align:center'), "Empty schedule labels should be centered");
 
-assert.match(css, /\.btn \.btn-arrow::after/);
-assert.ok(css.includes("border-radius:99px;background:currentColor"), "Arrow shaft should have rounded ends");
-assert.ok(css.includes("border-top:2.5px solid currentColor;border-right:2.5px solid currentColor"), "Arrow head should use rounded line strokes");
-assert.ok(css.includes("drop-shadow(0 0 5px rgba(178,105,255,.72))"), "Arrow should have a neon glow");
-assert.match(html, /style\.css\?v=20261209-32/);
+assert.match(html, /style\\.css\\?v=20261209-33/);
 
-assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);
+assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);\nassert.match(html, /Войти в приложение <span class="btn-arrow">→<\\/span>/, "Player login button must use the shared arrow style");
 assert.match(js, /Перейди в бота VISHERAL STORIES и нажми «Запустить»/);
 assert.match(js, /\$\("#gate-bot-link"\)\.hidden=false/);
 assert.match(css, /\.gate-bot-link\[hidden\]\{display:none\}/);
@@ -84,12 +80,9 @@ assert.ok(js.includes("S.profile.timezone=z;close();profile();"), "Timezone shou
 assert.ok(js.includes("S.homeScheduleAt=0;"), "Timezone changes should refresh the home schedule immediately");
 assert.ok(js.includes("schedule(S.story.id)"), "Timezone changes should refresh the story schedule immediately");
 
-assert.ok(css.includes("border-radius:99px;background:currentColor"), "Arrow shaft should have rounded ends");
-assert.ok(css.includes("border-top:2.5px solid currentColor;border-right:2.5px solid currentColor"), "Arrow head should be formed from thin rounded strokes");
-assert.ok(css.includes("drop-shadow(0 0 5px rgba(178,105,255,.72))"), "Arrow should have a neon glow");
 
 assert.match(css, /\.btn:has\(\.btn-arrow\)\{position:relative;padding-right:48px\}/, "Arrow buttons should reserve text space and establish their own positioning context");
 assert.match(css, /right:14px;top:50%;transform:translateY\(-50%\)/, "Arrow should sit at the right edge and be vertically centered");
-assert.match(css, /width:20px;height:14px/, "Arrow should use the compact short size");
+assert.match(css, /width:21px;height:15px/, "All button arrows should use the same compact size");
 assert.match(css, /clip-path:polygon\(0 39%, 63% 39%, 63% 0, 100% 50%, 63% 100%, 63% 61%, 0 61%\)/, "Arrow should be one connected silhouette");
 assert.match(css, /\.btn \.btn-arrow::after\{content:none\}/, "Separate arrowhead must be disabled");
