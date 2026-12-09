@@ -187,3 +187,10 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 .admin-view .back-link{display:inline-flex;margin:0 0 18px}
 .admin-view-heading{margin:0 0 16px;font:500 29px/1.1 "Cormorant Garamond",serif;color:#f2dce8}
 #admin-content{width:100%;min-width:0}
+
+
+/* Карточка пользователя: длинное действие не выходит за границы модального окна. */
+#modal-root .modal-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;width:100%;min-width:0}
+#modal-root .modal-actions .btn{box-sizing:border-box;min-width:0;max-width:100%;width:100%;white-space:normal;overflow-wrap:anywhere}
+#modal-root #role{grid-column:1/-1}
+#modal-root .modal-actions>a{min-width:0;max-width:100%;overflow-wrap:anywhere}
