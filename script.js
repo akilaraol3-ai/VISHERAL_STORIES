@@ -48,12 +48,25 @@ function renderScheduleTable(days,groups,tz,buttonAttr){
 async function loadHomeSchedule(){
  const host=$("#home-schedule");if(!host)return;
  if(Date.now()-S.homeScheduleAt<20000&&host.dataset.loaded==="1")return;
- const r=await db.rpc("get_public_schedule");if(r.error){host.innerHTML='<p class="muted">Расписание пока недоступно.</p>';return}
- const tz=S.profile.timezone||zone(),groups={};
- (r.data||[]).forEach(x=>{let k=new Date(x.start_at).toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:tz});(groups[k]??=[]).push(x)});
- host.innerHTML=renderScheduleTable(weekDates(tz),groups,tz,"data-home-slot");
- host.dataset.loaded="1";S.homeScheduleAt=Date.now();
- $$("[data-home-slot]").forEach(b=>b.onclick=()=>{modal('<h2>Сначала выбери историю</h2><p class="muted">Выбери историю, и после этого сможешь выбрать свободное время.</p><div class="modal-actions"><button class="btn outline" id="home-slot-cancel">Отмена</button><button class="btn primary" id="home-slot-catalog">К историям →</button></div>');$("#home-slot-cancel").onclick=close;$("#home-slot-catalog").onclick=()=>{close();show("catalog")}});
+ const tz=S.profile.timezone||zone(),days=weekDates(tz),emptyGroups={};
+ host.innerHTML=renderScheduleTable(days,emptyGroups,tz,"data-home-slot");
+ host.dataset.loaded="0";
+ try{
+  const r=await db.rpc("get_public_schedule");
+  if(r.error){
+   host.insertAdjacentHTML("beforeend",'<p class="muted schedule-note">Пока нет опубликованных свободных окон.</p>');
+   console.warn("get_public_schedule:",r.error);
+   return;
+  }
+  const groups={};
+  (r.data||[]).forEach(x=>{let k=new Date(x.start_at).toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:tz});(groups[k]??=[]).push(x)});
+  host.innerHTML=renderScheduleTable(days,groups,tz,"data-home-slot");
+  host.dataset.loaded="1";S.homeScheduleAt=Date.now();
+  $$("#home-schedule [data-home-slot]").forEach(b=>b.onclick=()=>{modal('<h2>Сначала выбери историю</h2><p class="muted">Выбери историю, и после этого сможешь выбрать свободное время.</p><div class="modal-actions"><button class="btn outline" id="home-slot-cancel">Отмена</button><button class="btn primary" id="home-slot-catalog">К историям →</button></div>');$("#home-slot-cancel").onclick=close;$("#home-slot-catalog").onclick=()=>{close();show("catalog")}});
+ }catch(e){
+  host.insertAdjacentHTML("beforeend",'<p class="muted schedule-note">Пока нет опубликованных свободных окон.</p>');
+  console.warn("loadHomeSchedule:",e);
+ }
 }
 async function loadStories(){let r=await db.from("stories").select("id,title,description,genre,duration_minutes,cover_url,status,completion_status,price_amount,price_currency").in("status",["published","archived"]).order("sort_order");if(r.error){notify(r.error.message);return}S.stories=r.data||[];let rv=await db.from("reviews").select("story_id,rating");S.ratings={};(rv.data||[]).forEach(x=>{let v=S.ratings[x.story_id]||(S.ratings[x.story_id]={sum:0,count:0});v.sum+=Number(x.rating);v.count++});const standardGenres=["Детектив","Драма","Мистика","Романтика","Фэнтези","Хоррор"];const hiddenGenres=["Комедия","Приключения","Триллер","Фантастика"];const storedGenres=[...new Set(S.stories.flatMap(x=>x.genre||[]))];const gs=[...standardGenres,...storedGenres.filter(g=>!hiddenGenres.some(x=>x.toLowerCase()===String(g).toLowerCase())&&!standardGenres.some(x=>x.toLowerCase()===String(g).toLowerCase()))];$("#genre-filters").innerHTML='<button class="chip selected" data-g="all">Все</button>'+gs.map(g=>'<button class="chip" data-g="'+esc(g)+'">'+esc(g)+'</button>').join("");$$("[data-g]").forEach(b=>b.onclick=()=>{S.genre=b.dataset.g;$$("[data-g]").forEach(x=>x.classList.toggle("selected",x===b));catalog()});$("#story-search").oninput=catalog;catalog()}
 function card(s){
