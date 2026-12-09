@@ -1,4 +1,5 @@
 name: Send VISHERAL STORIES game reminders
+# Reminder handler validates booking relations in the edge function
 
 on:
   push:
