@@ -131,3 +131,5 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 .upcoming .btn{padding-right:52px}
 .upcoming .btn .btn-arrow{right:16px}
 .schedule-publish-note{flex-basis:100%;margin-bottom:4px}
+
+.schedule-empty{display:block;width:100%;text-align:center;align-self:center;margin:auto;padding:10px 8px}
