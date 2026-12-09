@@ -91,4 +91,5 @@ assert.ok(css.includes("drop-shadow(0 0 5px rgba(178,105,255,.72))"), "Arrow sho
 assert.match(css, /\.btn:has\(\.btn-arrow\)\{position:relative;padding-right:48px\}/, "Arrow buttons should reserve text space and establish their own positioning context");
 assert.match(css, /right:14px;top:50%;transform:translateY\(-50%\)/, "Arrow should sit at the right edge and be vertically centered");
 assert.match(css, /width:20px;height:14px/, "Arrow should use the compact short size");
-assert.match(css, /width:11px;height:2\.5px;border-radius:99px/, "Compact arrow shaft should remain rounded");
+assert.match(css, /clip-path:polygon\(0 39%, 63% 39%, 63% 0, 100% 50%, 63% 100%, 63% 61%, 0 61%\)/, "Arrow should be one connected silhouette");
+assert.match(css, /\.btn \.btn-arrow::after\{content:none\}/, "Separate arrowhead must be disabled");
