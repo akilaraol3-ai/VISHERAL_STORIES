@@ -145,7 +145,7 @@ assert.ok(js.includes("age_rating") && js.includes("completion_status"), "Story 
 assert.ok(html.includes("script.js?v=20261209-57") && html.includes("style.css?v=20261209-57"), "Creator changes should refresh cached assets");
 
 assert.ok(js.includes('db.functions.invoke("story-engine"'), "Player chat must invoke the scripted story engine");
-assert.ok(js.includes("function openStoryChat(sessionId,title)"), "Confirmed booking must open a story chat");
+assert.ok(js.includes('async function openStoryChat(sessionId,title,viewer="player")'), "Confirmed booking must open a story chat");
 assert.ok(html.includes('id="page-chat"') && html.includes('id="chat-input"'), "A minimal temporary chat page must exist");
 assert.ok(css.includes(".chat-narration") && css.includes(".chat-character") && css.includes(".chat-player"), "Chat must visually separate narrator, characters and player");
 
