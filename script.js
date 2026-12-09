@@ -41,7 +41,7 @@ function renderScheduleTable(days,groups,tz,buttonAttr){
   const weekday=d.toLocaleDateString("ru-RU",{weekday:"long",timeZone:"UTC"});
   const slots=groups[key]||[];
   const times=slots.map(x=>'<button class="slot '+(["full","closed"].includes(x.status)?"busy":"")+'" '+buttonAttr+'="'+x.id+'" '+(["full","closed"].includes(x.status)?"disabled":"")+'>'+new Date(x.start_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit",timeZone:tz})+'</button>').join("");
-  return '<div class="schedule-table-row"><div class="schedule-date"><b>'+esc(date)+'</b><span>'+esc(weekday)+'</span></div><div class="schedule-times">'+(i===0?'<span class="schedule-publish-note">В этот день график публикуется в 15:00</span>':"")+(times||'<span class="schedule-empty">Записи нет</span>')+'</div></div>';
+  return '<div class="schedule-table-row"><div class="schedule-date"><b>'+esc(date)+'</b><span>'+esc(weekday)+'</span></div><div class="schedule-times">'+(i===0?'<span class="schedule-publish-note">В этот день график публикуется в 15:00</span>':"")+(times||(i===0?"":'<span class="schedule-empty">Записи нет</span>'))+'</div></div>';
  }).join("");
  return '<div class="schedule-table" role="table" aria-label="Расписание недели">'+rows+'</div>';
 }
