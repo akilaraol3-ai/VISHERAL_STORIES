@@ -27,10 +27,10 @@ jobs:
           for attempt in $(seq 1 30); do
             html="$(mktemp)"
             if curl --fail --silent --show-error --location "$SITE_URL" -o "$html"; then
-              css_path="$(grep -oE 'style\\.css\\?v=[^" ]+' "$html" | head -n1 || true)"
-              js_path="$(grep -oE 'script\\.js\\?v=[^" ]+' "$html" | head -n1 || true)"
-              if [ -n "$css_path" ] && [ -n "$js_path" ] && \\
-                 curl --fail --silent --output /dev/null "$SITE_URL$css_path" && \\
+              css_path="$(grep -oE 'style\.css\?v=[^" ]+' "$html" | head -n1 || true)"
+              js_path="$(grep -oE 'script\.js\?v=[^" ]+' "$html" | head -n1 || true)"
+              if [ -n "$css_path" ] && [ -n "$js_path" ] && \
+                 curl --fail --silent --output /dev/null "$SITE_URL$css_path" && \
                  curl --fail --silent --output /dev/null "$SITE_URL$js_path"; then
                 ready=1
                 rm -f "$html"
@@ -57,11 +57,11 @@ jobs:
           SUPABASE_URL: https://dmrdicmbqkymxlmyztau.supabase.co
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error \\
-            --request POST \\
-            --header "Authorization: Bearer ${TELEGRAM_BOT_TOKEN}" \\
-            --header "Content-Type: application/json" \\
-            --data '{"action":"deployment_complete"}' \\
+          response="$(curl --fail --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer ${TELEGRAM_BOT_TOKEN}" \
+            --header "Content-Type: application/json" \
+            --data '{"action":"deployment_complete"}' \
             "${SUPABASE_URL}/functions/v1/deployment-status")"
           echo "$response"
           echo "$response" | grep -q '"ok":true'
