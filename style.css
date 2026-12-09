@@ -213,3 +213,61 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 .user-tab{min-width:0;padding:12px 9px;border:1px solid rgba(207,145,186,.22);border-radius:13px;background:rgba(255,255,255,.035);color:var(--muted);font:600 13px/1.25 Manrope,sans-serif;transition:background .18s,border-color .18s,color .18s}
 .user-tab.active{border-color:rgba(221,160,204,.48);background:linear-gradient(135deg,rgba(119,75,120,.36),rgba(62,53,91,.42));color:#f2dce8;box-shadow:0 0 15px rgba(168,91,158,.12)}
 .user-tab:active{transform:scale(.985)}
+
+
+/* Креатор историй: список, карточки и рабочие разделы редактора */
+.stories-dashboard,.story-editor{display:flex;flex-direction:column;gap:16px;min-width:0}
+.story-counter-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.story-counter{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:17px;border:1px solid rgba(207,145,186,.2);border-radius:17px;background:linear-gradient(145deg,rgba(107,73,112,.25),rgba(40,39,65,.4));color:var(--text);text-align:left}
+.story-counter span{font-size:13px;color:var(--muted)}
+.story-counter strong{font:600 32px/1 "Cormorant Garamond",serif;color:#f1d9e6}
+.story-create-actions{display:grid;grid-template-columns:1fr;gap:9px}
+.story-list-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.story-list-tools .field,.story-editor .field{box-sizing:border-box;width:100%;min-width:0}
+.story-admin-list{display:flex;flex-direction:column;gap:10px}
+.story-admin-card{display:flex;align-items:center;gap:12px;width:100%;min-width:0;padding:12px;border:1px solid rgba(207,145,186,.18);border-radius:16px;background:rgba(255,255,255,.035);color:var(--text);text-align:left}
+.story-admin-cover{width:62px;height:76px;flex:0 0 62px;object-fit:cover;border-radius:10px;background:#302a3b}
+.story-cover-empty{display:grid;place-items:center;color:#d4a9c2;font-size:26px}
+.story-admin-card-copy{display:flex;flex:1;flex-direction:column;gap:5px;min-width:0}
+.story-admin-card-copy b{font-size:14px;overflow-wrap:anywhere}
+.story-admin-card-copy small{font-size:11px;color:var(--muted);line-height:1.35}
+.story-status{flex:0 0 auto;padding:5px 8px;border-radius:999px;font-size:10px;background:rgba(255,255,255,.06);color:#c8b7c8}
+.story-status.is-published{background:rgba(95,150,119,.14);color:#9ed2b0}
+.story-status.is-draft{background:rgba(180,147,190,.13);color:#d8b8dc}
+.story-admin-pages{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.story-admin-pages span{font-size:12px;color:var(--muted)}
+.story-admin-pages .btn{min-height:38px;padding:8px 13px}
+.story-empty{padding:18px;text-align:center}
+.story-editor-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.story-editor-top h2{margin:0 0 5px;font:600 30px/1.05 "Cormorant Garamond",serif;color:#f1dce8}
+.story-editor-section{display:flex;flex-direction:column;gap:12px;padding:17px;border:1px solid rgba(207,145,186,.17);border-radius:18px;background:rgba(255,255,255,.035)}
+.story-editor-section h3{margin:0;font:600 22px/1.1 "Cormorant Garamond",serif;color:#eed8e6}
+.story-editor-section label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:12px;color:#d8c8d7}
+.story-editor-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.story-editor .field{margin:0}
+.story-upload-label{padding:10px;border:1px dashed rgba(207,145,186,.3);border-radius:12px}
+.story-url-row{display:flex;align-items:center;gap:10px}
+.story-url-row .field{flex:1}
+.story-url-row img{width:58px;height:58px;object-fit:cover;border-radius:10px}
+.story-character-list,.story-scene-list{display:flex;flex-direction:column;gap:9px}
+.story-character-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border-radius:13px;background:rgba(255,255,255,.035)}
+.story-character-row div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.story-character-row small{color:var(--muted);font-size:11px}
+.story-character-row .btn{flex:0 0 auto;padding:8px 10px;min-height:36px;font-size:11px}
+.story-scene-card{padding:12px;border:1px solid rgba(207,145,186,.16);border-radius:14px;background:rgba(0,0,0,.1)}
+.story-scene-card summary{cursor:pointer;color:#f0dce8;font-weight:650;font-size:13px;line-height:1.5}
+.story-scene-card summary small{color:var(--muted);font-weight:400}
+.story-scene-card[open] summary{margin-bottom:13px}
+.story-scene-card label{margin:10px 0}
+.story-scene-media{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+.story-source-text{min-height:340px;font:13px/1.6 Manrope,sans-serif;white-space:pre-wrap}
+.story-branch-card{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px;background:rgba(255,255,255,.04)}
+.story-branch-card span{font-size:12px;color:var(--muted)}
+.story-editor-footer{display:flex;flex-direction:column;gap:10px;padding:6px 0 16px}
+#admin-content .story-editor .back-link{margin:0}
+@media(min-width:560px){
+ .story-create-actions{grid-template-columns:1fr 1fr}
+ .story-list-tools{grid-template-columns:minmax(150px,.7fr) minmax(0,1.3fr)}
+ .story-editor-grid{grid-template-columns:1fr 1fr}
+ .story-editor-footer{flex-direction:row;align-items:center;justify-content:space-between}
+}
