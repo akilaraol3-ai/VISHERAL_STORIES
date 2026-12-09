@@ -20,11 +20,15 @@ assert.doesNotMatch(html,/actor-panel|chats-nav-button|chat-rooms-list/i,"Legacy
 
 assert.match(html, /profile-shortcut-label[^>]*>Профиль</);
 assert.match(html, /<h1>Истории, в которых ты<br><em>главный герой<\/em><\/h1>/);
+assert.doesNotMatch(html, /hero-orbit/);
 assert.doesNotMatch(html, /Истории для тебя|home-stories/);
 assert.match(html, /cherry-mark-svg/);
 assert.match(html, /Перевёрнутая вишня/);
 assert.doesNotMatch(html, /brand-letter/);
 assert.match(js, /function renderScheduleTable/);
+for(const genre of ["Детектив","Драма","Комедия","Мистика","Приключения","Романтика","Триллер","Фантастика","Фэнтези","Хоррор"]) assert.ok(js.includes(genre), "Missing genre filter: "+genre);
+assert.match(js, /avatar-image/);
+assert.match(css, /profile-head \.profile-avatar-image/);
 assert.match(js, /Архив историй за неделю/);
 assert.match(js, /schedule-table-row/);
 assert.match(css, /schedule-table-row/);
