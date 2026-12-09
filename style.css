@@ -158,3 +158,12 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
   font-size:21px;font-weight:400;line-height:1;
 }
 .avatar-add-button:active{transform:scale(.94)}
+
+/* Буква псевдонима в пустом круге аватара игрока. */
+.profile-head .profile-avatar-placeholder{
+  display:grid;place-items:center;
+  font-family:"Playfair Display",serif;font-size:34px;font-weight:600;
+  line-height:1;color:#fff;text-transform:uppercase;
+  background:linear-gradient(135deg,#a83b62,#4e3b72);
+  border:1px solid #e6a3ba77;
+}
