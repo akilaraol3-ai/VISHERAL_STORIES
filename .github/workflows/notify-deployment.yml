@@ -8,7 +8,6 @@ on:
       - "index.html"
       - "script.js"
       - "style.css"
-      - "reference.css"
       - ".github/workflows/notify-deployment.yml"
   workflow_dispatch:
 
@@ -47,8 +46,9 @@ jobs:
             if curl --fail --silent --show-error --location "$SITE_URL" -o "$html"; then
               css_path="$(grep -oE 'style\.css\?v=[^" ]+' "$html" | head -n1 || true)"
               js_path="$(grep -oE 'script\.js\?v=[^" ]+' "$html" | head -n1 || true)"
+              if [ -n "$css_path" ] && [ -n "$js_path" ] && \
                  curl --fail --silent --output /dev/null "$SITE_URL$css_path" && \
-                 curl --fail --silent --output /dev/null "$SITE_URL$js_path" && \
+                 curl --fail --silent --output /dev/null "$SITE_URL$js_path"; then
                 ready=1
                 rm -f "$html"
                 break
@@ -71,15 +71,15 @@ jobs:
       - name: Notify only the owner that the update is ready
         if: steps.latest.outputs.current == 'true'
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_BOT_TOKEN: \${{ secrets.TELEGRAM_BOT_TOKEN }}
           SUPABASE_URL: https://dmrdicmbqkymxlmyztau.supabase.co
         run: |
           set -euo pipefail
           response="$(curl --fail --silent --show-error \
             --request POST \
-            --header "Authorization: Bearer ${TELEGRAM_BOT_TOKEN}" \
+            --header "Authorization: Bearer \${TELEGRAM_BOT_TOKEN}" \
             --header "Content-Type: application/json" \
             --data '{"action":"deployment_complete"}' \
-            "${SUPABASE_URL}/functions/v1/deployment-status")"
+            "\${SUPABASE_URL}/functions/v1/deployment-status")"
           echo "$response"
           echo "$response" | grep -q '"ok":true'
