@@ -81,7 +81,7 @@ assert.ok(css.includes(".schedule-empty{display:inline-flex;align-items:center;j
 assert.ok(css.includes('"Cormorant Garamond"') && css.includes('"Manrope"') && html.includes("family=Cormorant+Garamond") && html.includes("family=Manrope"), "Agreed Cormorant Garamond and Manrope typography should be loaded and used");
 assert.ok(css.includes(".home-schedule-heading{display:block;text-align:left"), "Home weekly schedule heading should stay stacked and left aligned");
 
-assert.ok(html.includes("style.css?v=20261209-60") && html.includes("script.js?v=20261209-60"), "Stylesheet and script cache versions should be refreshed");
+assert.ok(html.includes("style.css?v=20261209-60-rt") && html.includes("script.js?v=20261209-60-rt"), "Stylesheet and script cache versions should be refreshed");
 
 assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);
 assert.ok(html.includes('Войти в приложение <span class="btn-arrow" aria-hidden="true">›</span>'), "Player login button must use the shared simple chevron");
@@ -127,7 +127,7 @@ assert.ok(js.includes('data-user-tab="active">Активные ('), "Users view 
 assert.ok(js.includes('data-user-tab="blocked">Заблокированные ('), "Users view should have a separate Blocked tab");
 assert.ok(js.includes('adminSection(next?"blocked":"users")'), "Blocking should open the Blocked tab and unblocking should return to Active users");
 assert.ok(css.includes(".user-tabs{display:grid;grid-template-columns:1fr 1fr") && css.includes(".user-tab.active{"), "User tabs should have a clear selected state");
-assert.ok(html.includes("style.css?v=20261209-60") && html.includes("script.js?v=20261209-60"), "Users tabs change should refresh cached assets");
+assert.ok(html.includes("style.css?v=20261209-60-rt") && html.includes("script.js?v=20261209-60-rt"), "Users tabs change should refresh cached assets");
 
 assert.ok(js.includes('const canManage=(S.role==="owner"||S.role==="admin")&&p.role!=="owner"'), "Owner and admin must see management controls on non-owner user cards");
 assert.ok(!js.includes('user-telegram-arrow'), "Telegram card must not show a decorative arrow");
@@ -143,7 +143,7 @@ assert.ok(js.includes("ed-save-source") && js.includes("Исходный сце�
 assert.ok(js.includes("background_changes") && js.includes("media_message"), "Story editor should store authored background triggers and media messages");
 assert.ok(js.includes("player_gender=male") && js.includes("player_gender=female"), "Character editor should support gender-specific character branches");
 assert.ok(js.includes("age_rating") && js.includes("completion_status"), "Story editor should save age rating and completion status");
-assert.ok(html.includes("script.js?v=20261209-60") && html.includes("style.css?v=20261209-60"), "Creator changes should refresh cached assets");
+assert.ok(html.includes("script.js?v=20261209-60-rt") && html.includes("style.css?v=20261209-60-rt"), "Creator changes should refresh cached assets");
 
 assert.ok(js.includes('db.functions.invoke("story-engine"'), "Player chat must invoke the scripted story engine");
 assert.ok(js.includes('async function openStoryChat(sessionId,title,viewer="player")'), "Confirmed booking must open a story chat");
