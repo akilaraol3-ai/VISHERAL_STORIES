@@ -17,5 +17,16 @@ assert.match(css,/\.glass/);
 assert.match(css,/\.bottom-nav button\.active/);
 assert.match(css,/\.snow-layer\.winter/);
 assert.doesNotMatch(html,/actor-panel|chats-nav-button|chat-rooms-list/i,"Legacy actor or work-chat UI remains");
+
+assert.match(html, /profile-shortcut-label[^>]*>Профиль</);
+assert.match(html, /<h1>Истории, в которых ты<br><em>главный герой<\/em><\/h1>/);
+assert.doesNotMatch(html, /Истории для тебя|home-stories/);
+assert.match(html, /brand-letter/);
+assert.match(js, /function renderScheduleTable/);
+assert.match(js, /Архив историй за неделю/);
+assert.match(js, /schedule-table-row/);
+assert.match(css, /schedule-table-row/);
+assert.match(css, /-webkit-tap-highlight-color:transparent/);
+
 console.log("VISHERAL STORIES new-structure smoke checks passed");
 console.log("Checked JS syntax, "+ids.length+" unique HTML IDs, Telegram gate, pseudonym, navigation, schedule, profile, reviews, staff controls, and seasonal design.");
