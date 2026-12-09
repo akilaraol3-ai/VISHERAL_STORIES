@@ -61,7 +61,9 @@ assert.ok(js.includes('(times||(i===0?"":\'<span class="schedule-empty">Запи
 assert.ok(css.includes('.schedule-empty{display:block;width:100%;text-align:center'), "Empty schedule labels should be centered");
 
 assert.match(css, /\.btn \.btn-arrow::after/);
-assert.match(css, /clip-path:polygon\(0 42%,66% 42%,66% 0,100% 50%,66% 100%,66% 58%,0 58%\)/);
+assert.ok(css.includes("border-radius:99px;background:currentColor"), "Arrow shaft should have rounded ends");
+assert.ok(css.includes("border-top:2.5px solid currentColor;border-right:2.5px solid currentColor"), "Arrow head should use rounded line strokes");
+assert.ok(css.includes("drop-shadow(0 0 5px rgba(178,105,255,.72))"), "Arrow should have a neon glow");
 assert.match(html, /style\.css\?v=20261209-29/);
 
 assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);
