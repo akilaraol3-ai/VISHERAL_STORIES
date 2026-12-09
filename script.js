@@ -48,17 +48,23 @@ function homeStories(){$("#home-stories").innerHTML=S.stories.slice(0,4).map(car
 function catalog(){let q=$("#story-search").value.toLowerCase();let a=S.stories.filter(x=>(S.genre==="all"||(x.genre||[]).includes(S.genre))&&x.title.toLowerCase().includes(q));$("#catalog-stories").innerHTML=a.map(card).join("");$("#catalog-empty").hidden=!!a.length;bindStories()}
 async function openStory(id){
  S.story=S.stories.find(x=>x.id===id);if(!S.story)return;
+ let s=S.story;
  let [er,pr,rr,br]=await Promise.all([
   db.from("story_episodes").select("id,episode_number,title,status").eq("story_id",id).eq("status","published").order("episode_number"),
   db.from("story_progress").select("episode_id,status").eq("user_id",S.user.id).eq("story_id",id),
-  db.from("reviews").select("rating,comment,created_at,profiles(pseudonym)").eq("story_id",id).order("created_at",{ascending:false})
+  db.from("reviews").select("rating,comment,created_at,profiles(pseudonym)").eq("story_id",id).order("created_at",{ascending:false}),
+  db.from("bookings").select("id,status").eq("user_id",S.user.id).eq("story_id",id).in("status",["pending","confirmed"]).limit(1)
  ]);
- S.episodes=er.data||[];S.progress=pr.data||[];
+ S.episodes=er.data||[];S.progress=pr.data||[];S.storyHasBooking=!!br.data?.length;
  const done=new Set(S.progress.filter(x=>x.status==="completed").map(x=>x.episode_id));
- S.episode=S.episodes.find(x=>!done.has(x.id))||S.episodes[0]||null;const allDone=S.episodes.length>0&&S.episodes.every(x=>done.has(x.id));const actionLabel=s.completion_status==="completed"&&allDone?"Перепройти":(S.progress.length||S.storyHasBooking)?"Продолжить прохождение":"Записаться на прохождение";
- const ratings=(rr.data||[]).map(x=>Number(x.rating)).filter(Number.isFinite),avg=ratings.length?(ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(1):"—";
- let s=S.story,cover=s.cover_url?'style="background-image:url(&quot;'+esc(s.cover_url)+'&quot;)"':"";
- $("#story-detail").innerHTML='<div class="detail-cover" '+cover+'><b class="story-title">'+esc(s.title)+'</b></div><h1>'+esc(s.title)+'</h1><div class="detail-meta"><span>'+esc((s.genre||[]).join(" · "))+'</span><span>'+(s.duration_minutes||60)+' мин / серия</span><span>'+(Number(s.price_amount)>0?Number(s.price_amount)+" "+esc(s.price_currency||"₽"):"Бесплатно") +'</span><span>'+(s.completion_status==="completed"?"Завершена":"Не завершена")+'</span><span>'+S.episodes.length+' серий</span></div><button class="btn primary" id="book-story">'+actionLabel+' ↗</button><p class="detail-description">'+esc(s.description||"Описание скоро появится.")+'</p><h2>Серии</h2><div class="episode-list">'+(S.episodes.map(e=>'<div class="episode-row"><span>'+e.episode_number+'. '+esc(e.title)+'</span><span class="'+(done.has(e.id)?"good":"muted")+'">'+(done.has(e.id)?"Пройдена":S.progress.some(x=>x.episode_id===e.id)?"В процессе":"Не начата")+'</span></div>').join("")||'<p class="muted">Серии скоро появятся.</p>')+'</div><h2>Отзывы · '+ratings.length+'</h2><div class="detail-meta"><span>★ '+avg+' / 5</span></div>'+(rr.data||[]).map(x=>'<div class="episode-row"><span><b>'+esc(x.profiles?.pseudonym||"Игрок")+'</b><br>'+esc(x.comment||"")+'</span><b>'+Number(x.rating)+' ★</b></div>').join("")||'<p class="muted">Отзывы появятся после прохождения историй.</p>';
+ S.episode=S.episodes.find(x=>!done.has(x.id))||S.episodes[0]||null;
+ const allDone=S.episodes.length>0&&S.episodes.every(x=>done.has(x.id));
+ const actionLabel=s.completion_status==="completed"&&allDone?"Перепройти":(S.progress.length||S.storyHasBooking)?"Продолжить прохождение":"Записаться на прохождение";
+ const ratings=(rr.data||[]).map(x=>Number(x.rating)).filter(Number.isFinite);
+ const avg=ratings.length?(ratings.reduce((x,y)=>x+y,0)/ratings.length).toFixed(1):"—";
+ const cover=s.cover_url?'style="background-image:url(&quot;'+esc(s.cover_url)+'&quot;)"':"";
+ const price=Number(s.price_amount)>0?Number(s.price_amount)+" "+esc(s.price_currency||"₽"):"Бесплатно";
+ $("#story-detail").innerHTML='<div class="detail-cover" '+cover+'><b class="story-title">'+esc(s.title)+'</b></div><h1>'+esc(s.title)+'</h1><div class="detail-meta"><span>'+esc((s.genre||[]).join(" · "))+'</span><span>'+(s.duration_minutes||60)+' мин / серия</span><span>'+(s.completion_status==="completed"?"Завершена":"Не завершена")+'</span><span>'+S.episodes.length+' серий</span><span>'+price+'</span></div><button class="btn primary" id="book-story">'+actionLabel+' ↗</button><p class="detail-description">'+esc(s.description||"Описание скоро появится.")+'</p><details class="episode-details"><summary>Серии · '+S.episodes.length+'</summary><div class="episode-list">'+(S.episodes.map(e=>'<div class="episode-row"><span>'+e.episode_number+'. '+esc(e.title)+'</span><span class="'+(done.has(e.id)?"good":"muted")+'">'+(done.has(e.id)?"Пройдена":S.progress.some(x=>x.episode_id===e.id)?"В процессе":"Не начата")+'</span></div>').join("")||'<p class="muted">Серии скоро появятся.</p>')+'</div></details><h2>Отзывы · '+ratings.length+'</h2><div class="detail-meta"><span>★ '+avg+' / 5</span></div>'+(rr.data||[]).map(x=>'<div class="episode-row"><span><b>'+esc(x.profiles?.pseudonym||"Игрок")+'</b><br>'+esc(x.comment||"")+'</span><b>'+Number(x.rating)+' ★</b></div>').join("");
  $("#book-story").onclick=()=>schedule(id);show("detail");
 }
 async function schedule(id){
