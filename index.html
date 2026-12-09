@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261209-22">
+<link rel="stylesheet" href="style.css?v=20261209-24">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -18,14 +18,14 @@
 <div id="app">
   <section id="gate" class="gate">
     <div class="gate-mark"><svg class="cherry-mark-svg" viewBox="0 0 100 100" role="img" aria-label="Две вишни" xmlns="http://www.w3.org/2000/svg">
-  <path d="M34 48 C37 34 43 22 51 15" fill="none" stroke="#66865d" stroke-width="3.2" stroke-linecap="round"/>
-  <path d="M68 48 C65 34 58 22 51 15" fill="none" stroke="#66865d" stroke-width="3.2" stroke-linecap="round"/>
-  <path d="M51 17 C57 7 70 6 78 11 C74 22 63 27 52 23Z" fill="#718b72" stroke="#b9cf9b" stroke-width="1.2" stroke-linejoin="round"/>
-  <path d="M55 19 Q65 15 74 12" fill="none" stroke="#dce8bd" stroke-width="1.2" stroke-linecap="round"/>
-  <path d="M34 43 C22 41 13 49 12 62 C10 76 19 88 32 90 C44 92 53 82 54 69 C55 55 47 44 34 43Z" fill="#c83258" stroke="#f5b2c3" stroke-width="1.8"/>
-  <path d="M67 43 C55 43 47 53 48 67 C49 81 58 91 70 89 C83 87 91 75 88 62 C86 49 78 41 67 43Z" fill="#c83258" stroke="#f5b2c3" stroke-width="1.8"/>
-  <path d="M30 48 C24 49 20 55 20 62" fill="none" stroke="#ffd8e0" stroke-width="3" stroke-linecap="round" opacity=".85"/>
-  <path d="M64 48 C58 50 55 56 55 62" fill="none" stroke="#ffd8e0" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+  <path d="M32 47 C35 34 43 21 51 14" fill="none" stroke="#718b62" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M68 47 C65 34 58 21 51 14" fill="none" stroke="#718b62" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M51 16 C58 7 70 7 78 12 C73 22 63 27 52 22Z" fill="#78936e" stroke="#a9bf91" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M55 19 Q65 14 74 13" fill="none" stroke="#d7e4bd" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M32 43 C24 40 16 47 13 58 C9 73 18 88 31 90 C44 92 53 82 53 68 C53 56 47 47 39 44 C36 43 34 45 32 49 C31 46 31 44 32 43Z" fill="#c9365c" stroke="#ef9db3" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M68 43 C76 40 84 47 87 58 C91 73 82 88 69 90 C56 92 47 82 47 68 C47 56 53 47 61 44 C64 43 66 45 68 49 C69 46 69 44 68 43Z" fill="#c9365c" stroke="#ef9db3" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M29 51 C22 54 19 61 20 68" fill="none" stroke="#ffd4df" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>
+  <path d="M71 51 C78 54 81 61 80 68" fill="none" stroke="#ffd4df" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>
 </svg></div>
     <p class="eyebrow">VISHERAL STORIES</p>
     <h1 id="gate-title">Твоя история<br><em>начинается здесь</em></h1>
@@ -41,14 +41,14 @@
 
   <div id="maintenance-screen" class="gate" hidden>
     <div class="gate-mark"><svg class="cherry-mark-svg" viewBox="0 0 100 100" role="img" aria-label="Две вишни" xmlns="http://www.w3.org/2000/svg">
-  <path d="M34 48 C37 34 43 22 51 15" fill="none" stroke="#66865d" stroke-width="3.2" stroke-linecap="round"/>
-  <path d="M68 48 C65 34 58 22 51 15" fill="none" stroke="#66865d" stroke-width="3.2" stroke-linecap="round"/>
-  <path d="M51 17 C57 7 70 6 78 11 C74 22 63 27 52 23Z" fill="#718b72" stroke="#b9cf9b" stroke-width="1.2" stroke-linejoin="round"/>
-  <path d="M55 19 Q65 15 74 12" fill="none" stroke="#dce8bd" stroke-width="1.2" stroke-linecap="round"/>
-  <path d="M34 43 C22 41 13 49 12 62 C10 76 19 88 32 90 C44 92 53 82 54 69 C55 55 47 44 34 43Z" fill="#c83258" stroke="#f5b2c3" stroke-width="1.8"/>
-  <path d="M67 43 C55 43 47 53 48 67 C49 81 58 91 70 89 C83 87 91 75 88 62 C86 49 78 41 67 43Z" fill="#c83258" stroke="#f5b2c3" stroke-width="1.8"/>
-  <path d="M30 48 C24 49 20 55 20 62" fill="none" stroke="#ffd8e0" stroke-width="3" stroke-linecap="round" opacity=".85"/>
-  <path d="M64 48 C58 50 55 56 55 62" fill="none" stroke="#ffd8e0" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+  <path d="M32 47 C35 34 43 21 51 14" fill="none" stroke="#718b62" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M68 47 C65 34 58 21 51 14" fill="none" stroke="#718b62" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M51 16 C58 7 70 7 78 12 C73 22 63 27 52 22Z" fill="#78936e" stroke="#a9bf91" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M55 19 Q65 14 74 13" fill="none" stroke="#d7e4bd" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M32 43 C24 40 16 47 13 58 C9 73 18 88 31 90 C44 92 53 82 53 68 C53 56 47 47 39 44 C36 43 34 45 32 49 C31 46 31 44 32 43Z" fill="#c9365c" stroke="#ef9db3" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M68 43 C76 40 84 47 87 58 C91 73 82 88 69 90 C56 92 47 82 47 68 C47 56 53 47 61 44 C64 43 66 45 68 49 C69 46 69 44 68 43Z" fill="#c9365c" stroke="#ef9db3" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M29 51 C22 54 19 61 20 68" fill="none" stroke="#ffd4df" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>
+  <path d="M71 51 C78 54 81 61 80 68" fill="none" stroke="#ffd4df" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>
 </svg></div><p class="eyebrow">VISHERAL STORIES</p>
     <h1>Ведутся<br><em>профилактические работы</em></h1>
     <p class="muted">Мы работаем над тем, чтобы сделать приложение ещё лучше. Совсем скоро вернёмся.</p>
@@ -57,14 +57,14 @@
   <div id="shell" hidden>
     <header class="topbar">
       <button class="brand" data-page="home" aria-label="На главную"><span class="brand-v"><svg class="cherry-mark-svg" viewBox="0 0 100 100" role="img" aria-label="Две вишни" xmlns="http://www.w3.org/2000/svg">
-  <path d="M34 48 C37 34 43 22 51 15" fill="none" stroke="#66865d" stroke-width="3.2" stroke-linecap="round"/>
-  <path d="M68 48 C65 34 58 22 51 15" fill="none" stroke="#66865d" stroke-width="3.2" stroke-linecap="round"/>
-  <path d="M51 17 C57 7 70 6 78 11 C74 22 63 27 52 23Z" fill="#718b72" stroke="#b9cf9b" stroke-width="1.2" stroke-linejoin="round"/>
-  <path d="M55 19 Q65 15 74 12" fill="none" stroke="#dce8bd" stroke-width="1.2" stroke-linecap="round"/>
-  <path d="M34 43 C22 41 13 49 12 62 C10 76 19 88 32 90 C44 92 53 82 54 69 C55 55 47 44 34 43Z" fill="#c83258" stroke="#f5b2c3" stroke-width="1.8"/>
-  <path d="M67 43 C55 43 47 53 48 67 C49 81 58 91 70 89 C83 87 91 75 88 62 C86 49 78 41 67 43Z" fill="#c83258" stroke="#f5b2c3" stroke-width="1.8"/>
-  <path d="M30 48 C24 49 20 55 20 62" fill="none" stroke="#ffd8e0" stroke-width="3" stroke-linecap="round" opacity=".85"/>
-  <path d="M64 48 C58 50 55 56 55 62" fill="none" stroke="#ffd8e0" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+  <path d="M32 47 C35 34 43 21 51 14" fill="none" stroke="#718b62" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M68 47 C65 34 58 21 51 14" fill="none" stroke="#718b62" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M51 16 C58 7 70 7 78 12 C73 22 63 27 52 22Z" fill="#78936e" stroke="#a9bf91" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M55 19 Q65 14 74 13" fill="none" stroke="#d7e4bd" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M32 43 C24 40 16 47 13 58 C9 73 18 88 31 90 C44 92 53 82 53 68 C53 56 47 47 39 44 C36 43 34 45 32 49 C31 46 31 44 32 43Z" fill="#c9365c" stroke="#ef9db3" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M68 43 C76 40 84 47 87 58 C91 73 82 88 69 90 C56 92 47 82 47 68 C47 56 53 47 61 44 C64 43 66 45 68 49 C69 46 69 44 68 43Z" fill="#c9365c" stroke="#ef9db3" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M29 51 C22 54 19 61 20 68" fill="none" stroke="#ffd4df" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>
+  <path d="M71 51 C78 54 81 61 80 68" fill="none" stroke="#ffd4df" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>
 </svg></span><span>VISHERAL<small>STORIES</small></span></button>
       <button class="profile-shortcut" data-page="profile" aria-label="Профиль"><span id="header-avatar" class="avatar tiny">V</span><span class="profile-shortcut-label">Профиль</span></button>
     </header>
