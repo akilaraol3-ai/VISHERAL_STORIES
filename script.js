@@ -4,7 +4,7 @@ const URL="https://dmrdicmbqkymxlmyztau.supabase.co",KEY="sb_publishable_DYp1cVF
 const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}}),tg=window.Telegram?.WebApp;
 tg?.ready();tg?.expand();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const S={user:null,profile:null,role:"user",stories:[],story:null,slots:[],genre:"all",tab:"active",ratings:{}};
+const S={user:null,profile:null,role:"user",stories:[],story:null,slots:[],genre:"all",tab:"active",ratings:{},countdownTimer:null};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const notify=m=>{let e=$("#toast");e.textContent=m;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2800)};
 const close=()=>$("#modal-root").innerHTML="";
@@ -31,7 +31,7 @@ async function loadUpcoming(){
  if(r.error||!b){host.innerHTML='<p class="muted">Выбери историю из каталога и найди своё время для прохождения.</p><button class="btn outline" data-page="catalog">Выбрать историю ↗</button>';host.querySelector("button").onclick=()=>show("catalog");return}
  const when=b.schedule_slots?.start_at;
  host.innerHTML=(b.stories?.cover_url?'<img src="'+esc(b.stories.cover_url)+'" style="width:100%;height:135px;object-fit:cover;border-radius:15px;margin:8px 0">':"")+'<h2>'+esc(b.stories?.title)+'</h2><p class="muted">'+esc(b.story_episodes?.title||"История")+' · '+(when?new Date(when).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short",timeZone:S.profile.timezone||zone()}):"Время уточняется")+'</p><p id="countdown" class="eyebrow"></p>';
- if(when){const tick=()=>{const el=$("#countdown");if(!el)return;let d=new Date(when)-new Date();if(d<=0){el.textContent="ВРЕМЯ НАСТАЛО";return}let days=Math.floor(d/86400000),h=Math.floor(d%86400000/3600000),m=Math.floor(d%3600000/60000),s=Math.floor(d%60000/1000);el.textContent="ДО НАЧАЛА: "+(days?days+" д ":"")+h+" ч "+m+" мин "+s+" сек"};tick();setInterval(tick,1000)}
+ if(when){if(S.countdownTimer)clearInterval(S.countdownTimer);const tick=()=>{const el=$("#countdown");if(!el)return;let d=new Date(when)-new Date();if(d<=0){el.textContent="ВРЕМЯ НАСТАЛО";return}let days=Math.floor(d/86400000),h=Math.floor(d%86400000/3600000),m=Math.floor(d%3600000/60000),s=Math.floor(d%60000/1000);el.textContent="ДО НАЧАЛА: "+(days?days+" д ":"")+h+" ч "+m+" мин "+s+" сек"};tick();S.countdownTimer=setInterval(tick,1000)}
 }
 async function loadHomeSchedule(){
  const host=$("#home-schedule");if(!host)return;
