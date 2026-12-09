@@ -23,10 +23,10 @@ assert.match(html, /<h1>Истории, в которых ты<br><em>главн
 assert.doesNotMatch(html, /hero-orbit/);
 assert.doesNotMatch(html, /Истории для тебя|home-stories/);
 assert.match(html, /cherry-mark-svg/);
-assert.match(html, /aria-label="Вишня"/);
-assert.match(html, /M49 42 C48 31 53 20 64 13/);
-assert.match(html, /M49 39 C45 44 42 47 38 48/);
-assert.match(html, /M58 23 C64 9 79 7/);
+assert.match(html, /aria-label="Две вишни"/);
+assert.match(html, /M34 48 C37 34 43 22 51 15/);
+assert.match(html, /M34 43 C22 41 13 49 12 62/);
+assert.match(html, /M51 17 C57 7 70 6 78 11/);
 assert.doesNotMatch(html, /brand-letter/);
 assert.match(js, /function renderScheduleTable/);
 assert.ok(js.includes('host.innerHTML=renderScheduleTable(days,emptyGroups,tz,"data-home-slot")'));
@@ -48,8 +48,11 @@ console.log("VISHERAL STORIES new-structure smoke checks passed");
 console.log("Checked JS syntax, "+ids.length+" unique HTML IDs, Telegram gate, pseudonym, navigation, schedule, profile, reviews, staff controls, and seasonal design.");
 
 assert.ok(js.includes('Записи нет'), "Empty schedule cells should say there are no bookings");
-assert.ok(js.includes('автоматически в понедельник в 15:00'), "Schedule should explain its automatic Monday 15:00 publication");
-assert.ok(js.includes('x.title.toLowerCase().includes(q)&&(S.genre==="all"'), "Search should match titles across all genres");
-assert.match(html, /<h2>Расписание<br>недели<\/h2>/);
-assert.doesNotMatch(html, /Обновляется по понедельникам/);
+assert.ok(js.includes('В этот день график публикуется в 15:00'), "Schedule should show publication time inside the Monday row");
+assert.ok(js.includes('x.title.toLowerCase().includes(q)&&(q||S.genre==="all"'), "Search query should ignore the active genre filter");
+assert.match(html, /<h2><span>Расписание<\/span><span>недели<\/span><\/h2>/);
+assert.doesNotMatch(js, /График опубликуется автоматически в понедельник в 15:00/);
 assert.match(css, /\.btn:has\(\.btn-arrow\)\{padding-right:48px\}/);
+
+assert.ok(js.includes('publish_time:"15:00:00"'), "Schedule publication time should be fixed at 15:00");
+assert.ok(js.includes('const time="15:00"'), "Schedule editor should save the fixed 15:00 publication time");
