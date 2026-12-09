@@ -55,7 +55,7 @@ assert.ok(js.includes('В этот день график публикуется 
 assert.ok(js.includes('x.title.toLowerCase().includes(q)&&(q||S.genre==="all"'), "Search query should ignore the active genre filter");
 assert.match(html, /<h2><span>Расписание<\/span><span>недели<\/span><\/h2>/);
 assert.doesNotMatch(js, /График опубликуется автоматически в понедельник в 15:00/);
-assert.match(css, /\.btn:has\(\.btn-arrow\)\{padding-right:48px\}/);
+assert.match(css, /\.btn:has\(\.btn-arrow\)\{position:relative;padding-right:48px\}/);
 
 assert.ok(js.includes('publish_time:"15:00:00"'), "Schedule publication time should be fixed at 15:00");
 assert.ok(js.includes('const time="15:00"'), "Schedule editor should save the fixed 15:00 publication time");
