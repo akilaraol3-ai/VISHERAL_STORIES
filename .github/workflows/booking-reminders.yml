@@ -1,6 +1,9 @@
 name: Send VISHERAL STORIES game reminders
 
 on:
+  push:
+    paths:
+      - ".github/workflows/booking-reminders.yml"
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
