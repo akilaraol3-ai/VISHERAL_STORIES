@@ -56,3 +56,6 @@ assert.match(css, /\.btn:has\(\.btn-arrow\)\{padding-right:48px\}/);
 
 assert.ok(js.includes('publish_time:"15:00:00"'), "Schedule publication time should be fixed at 15:00");
 assert.ok(js.includes('const time="15:00"'), "Schedule editor should save the fixed 15:00 publication time");
+
+assert.ok(js.includes('(times||(i===0?"":\'<span class="schedule-empty">Записи нет</span>\'))'), "Monday publication row must not show an empty-state label");
+assert.ok(css.includes('.schedule-empty{display:block;width:100%;text-align:center'), "Empty schedule labels should be centered");
