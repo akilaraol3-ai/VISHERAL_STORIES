@@ -65,7 +65,7 @@ assert.ok(css.includes(".schedule-empty{display:inline-flex;align-items:center;j
 assert.ok(css.includes('"Cormorant Garamond"') && css.includes('"Manrope"') && html.includes("family=Cormorant+Garamond") && html.includes("family=Manrope"), "Agreed Cormorant Garamond and Manrope typography should be loaded and used");
 assert.ok(css.includes(".home-schedule-heading{display:block;text-align:left"), "Home weekly schedule heading should stay stacked and left aligned");
 
-assert.ok(html.includes("style.css?v=20261209-39"), "Stylesheet cache version should be refreshed");
+assert.ok(html.includes("style.css?v=20261209-40"), "Stylesheet cache version should be refreshed");
 
 assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);
 assert.ok(html.includes('Войти в приложение <svg class="btn-arrow" viewBox="0 0 50 32" aria-hidden="true"><path d="M5 16 H43 L31 4 M43 16 L31 28"/></svg>'), "Player login button must use the shared connected SVG arrow");
@@ -88,6 +88,6 @@ assert.ok(js.includes("schedule(S.story.id)"), "Timezone changes should refresh 
 
 assert.match(css, /\.btn:has\(\.btn-arrow\)\{position:relative;padding-right:48px\}/, "Arrow buttons should reserve text space and establish their own positioning context");
 assert.match(css, /right:14px;top:50%;transform:translateY\(-50%\)/, "Arrow should sit at the right edge and be vertically centered");
-assert.match(css, /width:22px;height:15px/, "All button arrows should use the same compact size");
+assert.match(css, /width:34px;height:22px/, "All button arrows should use the same compact size");
 
 assert.ok(css.includes(".btn .btn-arrow path") && css.includes("stroke-linecap:round") && css.includes("stroke-linejoin:round") && html.includes('<path d="M5 16 H43 L31 4 M43 16 L31 28"/>'), "Arrow should be a single continuous SVG path with rounded connected strokes");
