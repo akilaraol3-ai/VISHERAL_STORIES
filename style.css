@@ -118,10 +118,10 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 .btn .btn-arrow{
   position:absolute;right:15px;top:50%;transform:translateY(-58%);
   display:block;width:14px;height:22px;overflow:visible;
-  pointer-events:none;color:#bd788c;
+  pointer-events:none;color:#aa829f;
   font-family:Arial,sans-serif;font-size:30px;font-weight:400;line-height:20px;
   text-align:center;
-  filter:drop-shadow(0 0 2px rgba(174,68,99,.42)) drop-shadow(0 0 4px rgba(119,66,112,.28));
+  filter:drop-shadow(0 0 2px rgba(151,91,126,.30)) drop-shadow(0 0 4px rgba(119,78,137,.24));
 }
 .upcoming .btn{padding-right:42px}
 .upcoming .btn .btn-arrow{right:15px}
@@ -154,12 +154,13 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 .avatar-add-button{
   position:absolute;right:-4px;bottom:-3px;z-index:2;
   display:grid;place-items:center;width:27px;height:27px;
-  padding:2px 0 0;border-radius:50%;
+  padding:0;border-radius:50%;
   color:#fff;background:linear-gradient(145deg,#a75a91,#704a91);
   border:2px solid #211629;
   box-shadow:0 0 0 1px rgba(232,163,210,.42),0 0 12px rgba(188,103,180,.42);
   font-size:21px;font-weight:400;line-height:1;
 }
+.avatar-add-symbol{display:block;transform:translateY(-1px)}
 .avatar-add-button:active{transform:scale(.94)}
 
 /* Буква псевдонима в пустом круге аватара игрока. */
