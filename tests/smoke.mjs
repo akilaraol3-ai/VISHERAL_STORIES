@@ -61,7 +61,7 @@ assert.ok(js.includes('publish_time:"15:00:00"'), "Schedule publication time sho
 assert.ok(js.includes('const time="15:00"'), "Schedule editor should save the fixed 15:00 publication time");
 
 assert.ok(js.includes('(times||(i===0?"":\'<span class="schedule-empty">Записи нет</span>\'))'), "Monday publication row must not show an empty-state label");
-assert.ok(css.includes('.schedule-empty{display:block;width:100%;text-align:center'), "Empty schedule labels should be centered");
+assert.ok(css.includes(".schedule-empty{display:block;min-height:20px;min-width:12px}"), "Empty schedule cells should retain their compact layout");
 
 assert.ok(html.includes("style.css?v=20261209-35"), "Stylesheet cache version should be refreshed");
 
