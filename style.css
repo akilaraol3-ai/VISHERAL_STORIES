@@ -208,3 +208,8 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 #modal-root .user-telegram-arrow{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:22px;color:#c6a7d9}
 #modal-root .user-card-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;width:100%;margin-top:16px}
 #modal-root .user-card-actions .btn{box-sizing:border-box;min-width:0;width:100%;white-space:normal;overflow-wrap:anywhere}
+
+.user-tabs{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 15px}
+.user-tab{min-width:0;padding:12px 9px;border:1px solid rgba(207,145,186,.22);border-radius:13px;background:rgba(255,255,255,.035);color:var(--muted);font:600 13px/1.25 Manrope,sans-serif;transition:background .18s,border-color .18s,color .18s}
+.user-tab.active{border-color:rgba(221,160,204,.48);background:linear-gradient(135deg,rgba(119,75,120,.36),rgba(62,53,91,.42));color:#f2dce8;box-shadow:0 0 15px rgba(168,91,158,.12)}
+.user-tab:active{transform:scale(.985)}
