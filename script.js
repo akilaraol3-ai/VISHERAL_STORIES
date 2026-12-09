@@ -477,9 +477,9 @@ async function adminBookings(o){
   const actions=b.status==="pending"?'<div class="modal-actions"><button class="btn primary" data-yes="'+b.id+'">Подтвердить</button><button class="btn outline" data-no="'+b.id+'">Отклонить</button></div>':(session&&session.status!=="cancelled"?(session.state?.preload_ready?'<p class="muted">'+(session.state?.owner_started?"Чат уже запущен. Повторное открытие не сбросит переписку.":"Чат подготовлен. Можно запускать историю.")+'</p><button class="btn primary" data-owner-open="'+session.id+'" data-story-title="'+esc(b.stories?.title||"История")+'">Открыть чат <span class="btn-arrow">›</span></button>':'<p class="muted">Чат и сценарий подготовятся автоматически за 5 минут до начала.</p>'):'<p class="muted">Игровая сессия ещё создаётся.</p>');
   return '<article class="glass" style="padding:16px;margin:10px 0"><p class="eyebrow">'+(b.status==="pending"?"ЗАЯВКА НА ПРОХОЖДЕНИЕ":"ПОДТВЕРЖДЁННАЯ БРОНЬ")+'</p><b>'+esc(b.stories?.title)+'</b><p>Серия: '+esc(b.story_episodes?.episode_number||"—")+' · '+esc(b.story_episodes?.title||"")+'</p><p>'+esc(b.profiles?.pseudonym)+' · '+(b.schedule_slots?.start_at?new Date(b.schedule_slots.start_at).toLocaleString("ru-RU",{timeZone:S.profile.timezone||zone()}):"")+'</p><a class="btn outline" href="'+tg+'">'+(b.profiles?.telegram_username?"@"+esc(b.profiles.telegram_username):"Telegram")+" · ID: "+esc(b.profiles?.telegram_id||"—")+' ›</a>'+actions+'</article>'
  }).join("")||'<p class="muted">Заявок и подтверждённых броней пока нет.</p>';
- $("[data-yes]").forEach(b=>b.onclick=()=>decision(b.dataset.yes,"confirmed"));
- $("[data-no]").forEach(b=>b.onclick=()=>reject(b.dataset.no));
- $("[data-owner-open]").forEach(b=>b.onclick=()=>openStoryChat(b.dataset.ownerOpen,b.dataset.storyTitle,"owner"));
+ $$("[data-yes]").forEach(b=>b.onclick=()=>decision(b.dataset.yes,"confirmed"));
+ $$("[data-no]").forEach(b=>b.onclick=()=>reject(b.dataset.no));
+ $$("[data-owner-open]").forEach(b=>b.onclick=()=>openStoryChat(b.dataset.ownerOpen,b.dataset.storyTitle,"owner"));
 }
 function activityLabel(v){if(!v)return"давно не заходил";let d=(Date.now()-new Date(v).getTime())/86400000;return d<1?"был сегодня":d<2?"был вчера":d<7?"на этой неделе":d<30?"в этом месяце":"давно не заходил"}
 function userCard(p){
