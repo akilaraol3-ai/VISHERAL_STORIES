@@ -101,14 +101,18 @@ async function openStory(id){
 }
 async function schedule(id){
  if(!S.story)S.story=S.stories.find(x=>x.id===id);
- let r=await db.rpc("get_public_schedule");
- if(r.error){notify(r.error.message);return}
- S.slots=r.data||[];
- const tz=S.profile.timezone||zone(),groups={};
- S.slots.forEach(x=>{let d=new Date(x.start_at).toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:tz});(groups[d]??=[]).push(x)});
- $("#schedule-list").innerHTML=renderScheduleTable(weekDates(tz),groups,tz,"data-slot");
- $$("[data-slot]").forEach(btn=>btn.onclick=()=>book(btn.dataset.slot));
+ const tz=S.profile.timezone||zone(),days=weekDates(tz);
+ $("#schedule-list").innerHTML=renderScheduleTable(days,{},tz,"data-slot");
  show("schedule");
+ try{
+  const r=await db.rpc("get_public_schedule");
+  if(r.error){notify("Пока нет опубликованных свободных окон.");console.warn("get_public_schedule:",r.error);return}
+  S.slots=r.data||[];
+  const groups={};
+  S.slots.forEach(x=>{let d=new Date(x.start_at).toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:tz});(groups[d]??=[]).push(x)});
+  $("#schedule-list").innerHTML=renderScheduleTable(days,groups,tz,"data-slot");
+  $$("#schedule-list [data-slot]").forEach(btn=>btn.onclick=()=>book(btn.dataset.slot));
+ }catch(e){notify("Пока нет опубликованных свободных окон.");console.warn("schedule:",e)}
 }
 async function book(id){
  let slot=S.slots.find(x=>x.id===id);if(!slot)return;
