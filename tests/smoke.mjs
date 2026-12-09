@@ -65,7 +65,8 @@ assert.ok(css.includes('.schedule-empty{display:block;width:100%;text-align:cent
 
 assert.match(html, /style\\.css\\?v=20261209-35/);
 
-assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);\nassert.match(html, /Войти в приложение <span class="btn-arrow">→<\\/span>/, "Player login button must use the shared arrow style");
+assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);
+assert.match(html, /Войти в приложение <span class="btn-arrow">→<\\/span>/, "Player login button must use the shared arrow style");
 assert.match(js, /Перейди в бота VISHERAL STORIES и нажми «Запустить»/);
 assert.match(js, /\$\("#gate-bot-link"\)\.hidden=false/);
 assert.match(css, /\.gate-bot-link\[hidden\]\{display:none\}/);
@@ -78,6 +79,8 @@ assert.match(css, /\.avatar-add-button/);
 assert.match(css, /\.admin-menu button::before,\.admin-menu button::after\{content:none!important/);
 
 assert.match(js, /function syncProfileIdentity\(\)/);
+assert.match(js, /saveInlineNickname/);
+assert.match(js, /addEventListener\("keydown",e=>\{if\(\(e\.key==="Enter"\|\|e\.keyCode===13\)/, "Keyboard Enter should save the edited nickname");
 assert.ok(js.includes("syncProfileIdentity()}"), "Pseudonym changes should update visible profile identity immediately");
 assert.ok(js.includes("S.profile.timezone=z;close();profile();"), "Timezone should update local profile state immediately");
 assert.ok(js.includes("S.homeScheduleAt=0;"), "Timezone changes should refresh the home schedule immediately");
