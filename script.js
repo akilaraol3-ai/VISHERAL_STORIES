@@ -30,7 +30,7 @@ function enter(){
 }
 async function loadUpcoming(){
  const staffView=staff(),now=Date.now();
- let query=db.from("bookings").select("id,user_id,stories(title,cover_url),story_episodes!bookings_episode_id_fkey(episode_number,title),schedule_slots(start_at)").eq("status","confirmed").order("created_at",{ascending:false}).limit(30);
+ let query=db.from("bookings").select("id,user_id,stories(title,cover_url),story_episodes!bookings_episode_id_fkey(episode_number,title),schedule_slots!bookings_slot_id_fkey(start_at)").eq("status","confirmed").order("created_at",{ascending:false}).limit(30);
  if(!staffView)query=query.eq("user_id",S.user.id);
  const r=await query,host=$("#upcoming-content");
  if(r.error){host.innerHTML='<p class="muted">Не удалось загрузить ближайшую историю.</p>';return}
