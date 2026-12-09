@@ -176,3 +176,14 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 /* Заголовок главной: три ровные строки без случайного переноса. */
 .hero h1 .hero-title-line,.hero h1 em{display:block}
 .hero h1 em{margin-top:0}
+
+
+/* Панель владельца: полноширинные разделы и отдельный экран содержимого. */
+.admin-menu{display:flex;flex-direction:column;gap:10px;width:100%;margin:18px 0}
+.admin-menu button{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:64px;padding:18px 19px;border-radius:16px;text-align:left;font-size:15px}
+.admin-menu button::after{content:"›";flex:0 0 auto;color:#c59ab7;font:400 28px/1 Arial,sans-serif}
+.admin-menu[hidden],.admin-view[hidden]{display:none!important}
+.admin-view{width:100%;margin-top:8px}
+.admin-view .back-link{display:inline-flex;margin:0 0 18px}
+.admin-view-heading{margin:0 0 16px;font:500 29px/1.1 "Cormorant Garamond",serif;color:#f2dce8}
+#admin-content{width:100%;min-width:0}
