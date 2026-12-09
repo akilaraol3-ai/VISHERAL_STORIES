@@ -10,7 +10,7 @@ const notify=m=>{let e=$("#toast");e.textContent=m;e.classList.add("show");setTi
 const close=()=>$("#modal-root").innerHTML="";
 const modal=h=>{$("#modal-root").innerHTML='<div class="modal-backdrop"><div class="modal">'+h+'</div></div>';$("#modal-root").firstElementChild.onclick=e=>{if(e.target.classList.contains("modal-backdrop"))close()}};
 const staff=()=>["owner","admin"].includes(S.role),zone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||"Europe/Moscow";
-const show=n=>{$$(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+n));$$(".bottom-nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===n||(n==="detail"&&x.dataset.page==="catalog")||(n==="schedule"&&x.dataset.page==="catalog")));$("#home-links").hidden=n!=="home";window.scrollTo(0,0);if(n==="profile")profile();if(n==="games")games();if(n==="admin")adminMenu()};
+const show=n=>{$$(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+n));$$(".bottom-nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===n||(n==="detail"&&x.dataset.page==="catalog")||(n==="schedule"&&x.dataset.page==="catalog")));$("#home-links").hidden=n!=="home";window.scrollTo(0,0);if(n==="home"){loadUpcoming();loadHomeSchedule()}if(n==="profile")profile();if(n==="games")games();if(n==="admin")adminMenu()};
 const gate=(h,p)=>{$("#gate-title").innerHTML=h;$("#gate-copy").textContent=p};
 function badName(v){let n=v.toLowerCase().replace(/ё/g,"е").replace(/[^a-zа-я0-9]+/g," ");let blocked=["\\u0445\\u0443\\u0439","\\u043f\\u0438\\u0437\\u0434","\\u0435\\u0431","\\u0431\\u043b\\u044f","\\u0441\\u0443\\u043a","\\u043c\\u0443\\u0434","\\u0433\\u0430\\u043d\\u0434","\\u0448\\u043b\\u044e","\\u0437\\u0430\\u043b\\u0443\\u043f","\\u0434\\u043e\\u043b\\u0431","\\u0443\\u0435\\u0431","\\u043f\\u0438\\u0434\\u043e\\u0440"];return blocked.some(x=>n.includes(JSON.parse('"'+x+'"')))}
 async function profileLoad(hint){let r=await db.from("profiles").select("*").eq("id",S.user.id).single();if(r.error)throw r.error;S.profile=r.data;let roles=await db.from("user_roles").select("role").eq("user_id",S.user.id);let rs=new Set((roles.data||[]).map(x=>x.role));S.role=rs.has("owner")?"owner":rs.has("admin")?"admin":S.profile.role==="owner"?"owner":S.profile.role==="admin"?"admin":hint==="owner"?"owner":"user";if(!S.profile.timezone){let z=zone();let saved=await db.from("profiles").update({timezone:z}).eq("id",S.user.id);if(!saved.error)S.profile.timezone=z}}
@@ -23,7 +23,7 @@ function enter(){
  $("#gate").hidden=true;$("#shell").hidden=false;
  $("#header-avatar").textContent=(S.profile.pseudonym||"V")[0].toUpperCase();
  if(S.profile.avatar_url)$("#header-avatar").innerHTML='<img class="avatar tiny" src="'+esc(S.profile.avatar_url)+'">';
- loadStories();loadUpcoming();loadHomeSchedule();show("home")
+ loadStories();show("home")
 }
 async function loadUpcoming(){
  const r=await db.from("bookings").select("id,stories(title,cover_url),story_episodes(title),schedule_slots(start_at)").eq("user_id",S.user.id).eq("status","confirmed").order("created_at",{ascending:false}).limit(1);
