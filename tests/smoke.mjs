@@ -125,3 +125,7 @@ assert.ok(html.includes("style.css?v=20261209-49") && html.includes("script.js?v
 assert.ok(js.includes('const canManage=(S.role==="owner"||S.role==="admin")&&p.role!=="owner"'), "Owner and admin must see management controls on non-owner user cards");
 assert.ok(!js.includes('user-telegram-arrow'), "Telegram card must not show a decorative arrow");
 assert.ok(css.includes("#modal-root .user-card-actions{display:grid!important;grid-template-columns:minmax(0,1fr)!important") && css.includes("white-space:nowrap!important") && css.includes("font-size:13px!important"), "User management buttons should be full-width with single-line labels");
+
+assert.ok(js.includes('if(n==="admin"&&!staff())'), "Ordinary players must be blocked from opening the admin page");
+assert.ok(js.includes('async function adminMenu(){if(!staff())'), "Admin menu must independently verify staff role");
+assert.ok(js.includes('async function adminSection(s){if(!staff())'), "Admin sections must independently verify staff role");
