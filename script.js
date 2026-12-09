@@ -26,11 +26,11 @@ function enter(){
  loadStories();show("home")
 }
 async function loadUpcoming(){
- const r=await db.from("bookings").select("id,stories(title,cover_url),story_episodes(title),schedule_slots(start_at)").eq("user_id",S.user.id).eq("status","confirmed").order("created_at",{ascending:false}).limit(1);
+ const r=await db.from("bookings").select("id,stories(title,cover_url),story_episodes(episode_number,title),schedule_slots(start_at)").eq("user_id",S.user.id).eq("status","confirmed").order("created_at",{ascending:false}).limit(1);
  const host=$("#upcoming-content"),b=r.data?.[0];
  if(r.error||!b){host.innerHTML='<p class="muted">Выбери историю из каталога и найди своё время для прохождения.</p><button class="btn outline" data-page="catalog">Выбрать историю ↗</button>';host.querySelector("button").onclick=()=>show("catalog");return}
  const when=b.schedule_slots?.start_at;
- host.innerHTML=(b.stories?.cover_url?'<img src="'+esc(b.stories.cover_url)+'" style="width:100%;height:135px;object-fit:cover;border-radius:15px;margin:8px 0">':"")+'<h2>'+esc(b.stories?.title)+'</h2><p class="muted">'+esc(b.story_episodes?.title||"История")+' · '+(when?new Date(when).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short",timeZone:S.profile.timezone||zone()}):"Время уточняется")+'</p><p id="countdown" class="eyebrow"></p>';
+ host.innerHTML=(b.stories?.cover_url?'<img src="'+esc(b.stories.cover_url)+'" style="width:100%;height:135px;object-fit:cover;border-radius:15px;margin:8px 0">':"")+'<h2>'+esc(b.stories?.title)+'</h2><p class="muted">'+esc(b.story_episodes?(b.story_episodes.episode_number+". "+b.story_episodes.title):"История")+' · '+(when?new Date(when).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short",timeZone:S.profile.timezone||zone()}):"Время уточняется")+'</p><p id="countdown" class="eyebrow"></p>';
  if(when){if(S.countdownTimer)clearInterval(S.countdownTimer);const tick=()=>{const el=$("#countdown");if(!el)return;let d=new Date(when)-new Date();if(d<=0){el.textContent="ВРЕМЯ НАСТАЛО";return}let days=Math.floor(d/86400000),h=Math.floor(d%86400000/3600000),m=Math.floor(d%3600000/60000),s=Math.floor(d%60000/1000);el.textContent="ДО НАЧАЛА: "+(days?days+" д ":"")+h+" ч "+m+" мин "+s+" сек"};tick();S.countdownTimer=setInterval(tick,1000)}
 }
 async function loadHomeSchedule(){
