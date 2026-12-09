@@ -1,46 +1,24 @@
 name: Notify owner when VISHERAL STORIES update is ready
 
 on:
-  push:
+  workflow_run:
+    workflows:
+      - "pages build and deployment"
+    types:
+      - completed
     branches:
       - main
-    paths:
-      - "index.html"
-      - "script.js"
-      - "style.css"
-      - "tests/**"
-      - ".github/workflows/notify-deployment.yml"
-      - ".github/workflows/booking-reminders.yml"
-      - ".github/workflows/setup-bot-webhook.yml"
-      - "supabase/functions/**"
-      - "supabase/migrations/**"
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: visheral-pages-deployment
-  cancel-in-progress: true
-
 jobs:
   verify-and-notify-owner:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - name: Wait briefly and skip superseded commits
-        id: latest
-        run: |
-          sleep 20
-          latest="$(git ls-remote https://github.com/akilaraol3-ai/VISHERAL_STORIES.git refs/heads/main | cut -f1)"
-          if [ "$latest" = "$GITHUB_SHA" ]; then
-            echo "current=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "current=false" >> "$GITHUB_OUTPUT"
-            echo "A newer app update exists; skipping this run."
-          fi
-
-      - name: Wait for GitHub Pages and verify app assets
-        if: steps.latest.outputs.current == 'true'
+      - name: Wait for the published app and verify its assets
         env:
           SITE_URL: https://akilaraol3-ai.github.io/VISHERAL_STORIES/
         run: |
@@ -49,10 +27,10 @@ jobs:
           for attempt in $(seq 1 30); do
             html="$(mktemp)"
             if curl --fail --silent --show-error --location "$SITE_URL" -o "$html"; then
-              css_path="$(grep -oE 'style\.css\?v=[^" ]+' "$html" | head -n1 || true)"
-              js_path="$(grep -oE 'script\.js\?v=[^" ]+' "$html" | head -n1 || true)"
-              if [ -n "$css_path" ] && [ -n "$js_path" ] && \
-                 curl --fail --silent --output /dev/null "$SITE_URL$css_path" && \
+              css_path="$(grep -oE 'style\\.css\\?v=[^" ]+' "$html" | head -n1 || true)"
+              js_path="$(grep -oE 'script\\.js\\?v=[^" ]+' "$html" | head -n1 || true)"
+              if [ -n "$css_path" ] && [ -n "$js_path" ] && \\
+                 curl --fail --silent --output /dev/null "$SITE_URL$css_path" && \\
                  curl --fail --silent --output /dev/null "$SITE_URL$js_path"; then
                 ready=1
                 rm -f "$html"
@@ -73,18 +51,17 @@ jobs:
           rm -f "$script_file"
           echo "Published JavaScript syntax check passed."
 
-      - name: Notify only the owner that the update is ready
-        if: steps.latest.outputs.current == 'true'
+      - name: Notify owner after every successful app deployment
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           SUPABASE_URL: https://dmrdicmbqkymxlmyztau.supabase.co
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error \
-            --request POST \
-            --header "Authorization: Bearer ${TELEGRAM_BOT_TOKEN}" \
-            --header "Content-Type: application/json" \
-            --data '{"action":"deployment_complete"}' \
+          response="$(curl --fail --silent --show-error \\
+            --request POST \\
+            --header "Authorization: Bearer ${TELEGRAM_BOT_TOKEN}" \\
+            --header "Content-Type: application/json" \\
+            --data '{"action":"deployment_complete"}' \\
             "${SUPABASE_URL}/functions/v1/deployment-status")"
           echo "$response"
           echo "$response" | grep -q '"ok":true'
