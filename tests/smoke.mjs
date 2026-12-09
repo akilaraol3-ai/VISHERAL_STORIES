@@ -38,7 +38,7 @@ assert.match(html, /M32 43 C24 40 16 47 13 58/);
 assert.match(html, /M51 16 C58 7 70 7 78 12/);
 assert.doesNotMatch(html, /brand-letter/);
 assert.match(js, /function renderScheduleTable/);
-assert.ok(js.includes('host.innerHTML=renderScheduleTable(days,emptyGroups,tz,"data-home-slot")'));
+assert.ok(js.includes('host.innerHTML=renderScheduleTable(days,{},tz,"data-home-slot")'), "Home weekly schedule should render even without available slots");
 assert.ok(js.includes('async function schedule(id){') && js.includes('$("#schedule-list").innerHTML=renderScheduleTable(days,{},tz,"data-slot")'));
 assert.match(js, /schedule-note/);
 for(const genre of ["Детектив","Драма","Мистика","Романтика","Фэнтези","Хоррор"]) assert.ok(js.includes(genre), "Missing genre filter: "+genre);
