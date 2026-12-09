@@ -23,7 +23,7 @@ function enter(){
  $("#gate").hidden=true;$("#shell").hidden=false;
  $("#header-avatar").textContent=(S.profile.pseudonym||"V")[0].toUpperCase();
  if(S.profile.avatar_url)$("#header-avatar").innerHTML='<img class="avatar tiny" src="'+esc(S.profile.avatar_url)+'">';
- loadStories();show("home")
+ loadStories();show("home");checkPendingReview()
 }
 async function loadUpcoming(){
  const r=await db.from("bookings").select("id,stories(title,cover_url),story_episodes(episode_number,title),schedule_slots(start_at)").eq("user_id",S.user.id).eq("status","confirmed").order("created_at",{ascending:false}).limit(1);
@@ -112,6 +112,7 @@ async function refreshCompletedCount(){
  if($("#completed-count"))$("#completed-count").textContent=String(count);
 }
 async function games(){
+ if(staff()){$("#my-games-list").innerHTML='<button class="btn outline" id="chat-archive">Архив чатов игр ↗</button>';$("#chat-archive").onclick=()=>notify("Архив чатов игр подключим на следующем этапе.");return}
  let r=await db.from("bookings").select("id,status,story_id,created_at,stories(id,title,description,genre,duration_minutes,cover_url,completion_status)").eq("user_id",S.user.id).in("status",["pending","confirmed","completed"]).order("created_at",{ascending:false});
  if(r.error){$("#my-games-list").innerHTML='<p class="muted">Не удалось загрузить истории.</p>';return}
  const groups=new Map();for(const b of r.data||[]){if(!b.stories)continue;if(!groups.has(b.story_id))groups.set(b.story_id,{story:b.stories,bookings:[]});groups.get(b.story_id).bookings.push(b)}
@@ -133,9 +134,26 @@ async function games(){
  $("#my-games-list").innerHTML=cards.join("")||'<p class="muted">Здесь пока пусто.</p>';
  bindStories();$$("[data-review]").forEach(b=>b.onclick=()=>openReview(b.dataset.review));
 }
-function openReview(bookingId){
+async function checkPendingReview(){
+ if(staff())return;
+ const q=await db.from("bookings").select("id,story_id").eq("user_id",S.user.id).eq("status","completed").order("created_at",{ascending:false});
+ if(q.error||!q.data?.length)return;
+ for(const b of q.data){
+  const [rev,story,eps,done]=await Promise.all([
+   db.from("reviews").select("id").eq("user_id",S.user.id).eq("story_id",b.story_id).maybeSingle(),
+   db.from("stories").select("completion_status,title").eq("id",b.story_id).maybeSingle(),
+   db.from("story_episodes").select("id").eq("story_id",b.story_id).eq("status","published"),
+   db.from("story_progress").select("episode_id").eq("user_id",S.user.id).eq("story_id",b.story_id).eq("status","completed")
+  ]);
+  const all=eps.data||[],finished=new Set((done.data||[]).map(x=>x.episode_id));
+  if(!rev.data&&story.data?.completion_status==="completed"&&all.length&&all.every(x=>finished.has(x.id))){
+   openReview(b.id,story.data.title);return;
+  }
+ }
+}
+function openReview(bookingId,storyTitle){
  let rating=5;
- modal('<h2>Оцени историю</h2><p class="muted">Твой отзыв появится в карточке истории после отправки.</p><div class="stars" id="rating-stars">'+[1,2,3,4,5].map(n=>'<button type="button" data-star="'+n+'" class="on">★</button>').join("")+'</div><textarea class="field" id="review-comment" rows="4" placeholder="Поделись впечатлениями…"></textarea><div class="modal-actions"><button class="btn outline" id="review-cancel">Отмена</button><button class="btn primary" id="review-send">Отправить</button></div>');
+ modal('<h2>Оцени историю</h2><p class="muted">'+esc(storyTitle||"")+' · `Твой отзыв появится в карточке истории после отправки.</p><div class="stars" id="rating-stars">'+[1,2,3,4,5].map(n=>'<button type="button" data-star="'+n+'" class="on">★</button>').join("")+'</div><textarea class="field" id="review-comment" rows="4" placeholder="Поделись впечатлениями…"></textarea><div class="modal-actions"><button class="btn outline" id="review-cancel">Отмена</button><button class="btn primary" id="review-send">Отправить</button></div>');
  $$("[data-star]").forEach(b=>b.onclick=()=>{rating=Number(b.dataset.star);$$("[data-star]").forEach(x=>x.classList.toggle("on",Number(x.dataset.star)<=rating))});
  $("#review-cancel").onclick=close;
  $("#review-send").onclick=async()=>{let comment=$("#review-comment").value.trim();if(!comment){notify("Напиши отзыв перед отправкой.");return}let r=await db.rpc("submit_story_review",{p_booking_id:bookingId,p_rating:rating,p_comment:comment});if(r.error){notify(r.error.message);return}close();modal('<h2>Спасибо за обратную связь!</h2><p class="muted">Ты помогаешь нам становиться лучше.</p><button class="btn primary" id="thanks">Хорошо</button>');$("#thanks").onclick=()=>{close();games()}};
@@ -143,10 +161,10 @@ function openReview(bookingId){
 $$("[data-game-tab]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.gameTab;$$("[data-game-tab]").forEach(x=>x.classList.toggle("selected",x===b));games()});
 const info={about:["О нас","VISHERAL STORIES — пространство интерактивных историй, в которых ты не наблюдатель, а главный герой. Твои решения влияют на события, а каждая история открывает новый мир."],booking:["Как записаться","Выбери историю в каталоге, открой описание, нажми «Записаться на прохождение», выбери свободное время и отправь заявку. После подтверждения бот пришлёт уведомление."],rules:["Правила","Уважай других участников, используй корректный псевдоним и соблюдай правила выбранной истории. Не передавай доступ к своему аккаунту."],contacts:["Контакты","По вопросам работы VISHERAL STORIES напиши владельцу проекта в Telegram."]};
 $$("[data-info]").forEach(b=>b.onclick=()=>{$("#info-content").innerHTML='<p class="eyebrow">VISHERAL STORIES</p><h1>'+info[b.dataset.info][0]+'</h1><p>'+info[b.dataset.info][1]+'</p>';show("info")});
-async function adminMenu(){ $("#admin-heading").textContent=S.role==="owner"?"Панель владельца":"Панель администратора";let items=[["users","Пользователи"],["blocked","Заблокированные"],["schedule","Расписание"],["bookings","Записи"],["reviews","Отзывы"],["stories","Истории"]];if(S.role==="owner")items.push(["stats","Статистика"],["settings","Настройки приложения"]);let c=await db.from("profiles").select("id",{count:"exact",head:true}).eq("is_active",true).eq("is_blocked",false);$("#admin-menu").innerHTML=items.map(x=>'<button data-admin="'+x[0]+'">'+x[1]+(x[0]==="users"?" ("+(c.count||0)+")":"")+'</button>').join("");$$("[data-admin]").forEach(b=>b.onclick=()=>adminSection(b.dataset.admin))}
+async function adminMenu(){ $("#admin-heading").textContent=S.role==="owner"?"Панель владельца":"Панель администратора";let items=[["users","Пользователи"],["schedule","Расписание"],["bookings","Записи"],["reviews","Отзывы"],["stories","Истории"]];if(S.role==="owner")items.push(["stats","Статистика"],["settings","Настройки приложения"]);let c=await db.from("profiles").select("id",{count:"exact",head:true}).eq("is_active",true).eq("is_blocked",false);$("#admin-menu").innerHTML=items.map(x=>'<button data-admin="'+x[0]+'">'+x[1]+(x[0]==="users"?" ("+(c.count||0)+")":"")+'</button>').join("");$$("[data-admin]").forEach(b=>b.onclick=()=>adminSection(b.dataset.admin))}
 async function adminSection(s){let o=$("#admin-content");o.innerHTML="Загружаем…";if(s==="users"){let r=await db.from("profiles").select("id,pseudonym,telegram_username,telegram_id,avatar_url,role,last_seen_at").eq("is_active",true).eq("is_blocked",false).order("last_seen_at",{ascending:false});o.innerHTML='<div class="admin-list">'+(r.data||[]).map(p=>'<button class="admin-row" data-user="'+p.id+'">'+(p.avatar_url?'<img class="avatar tiny" src="'+esc(p.avatar_url)+'">':'<span class="avatar tiny">'+esc((p.pseudonym||"V").slice(0,1))+'</span>')+'<span><b>'+esc(p.pseudonym||"Без псевдонима")+'</b><small>'+({owner:"Владелец",admin:"Администратор",user:"Игрок"}[p.role]||"Игрок")+' · '+activityLabel(p.last_seen_at)+'</small></span><span>↗</span></button>').join("")+'</div>';$$("[data-user]").forEach(b=>b.onclick=()=>userCard(r.data.find(x=>x.id===b.dataset.user)));return}
 if(s==="blocked"){let r=await db.from("profiles").select("id,pseudonym,role,telegram_username,telegram_id").eq("is_blocked",true).order("created_at",{ascending:false});o.innerHTML='<div class="admin-list">'+(r.data||[]).map(p=>'<div class="admin-row"><span><b>'+esc(p.pseudonym||"Без псевдонима")+'</b><small>'+esc(p.role)+'</small></span><button class="btn outline" data-unblock="'+p.id+'">Разблокировать</button></div>').join("")+'</div>'||'<p class="muted">Заблокированных пользователей нет.</p>';$$("[data-unblock]").forEach(b=>b.onclick=async()=>{let x=await db.functions.invoke("manage-user-access",{body:{userId:b.dataset.unblock,blocked:false}});if(x.error||x.data?.error){notify(x.data?.error||x.error.message);return}adminSection("blocked");notify("Доступ восстановлен.")});return}if(s==="bookings"){await adminBookings(o);return}
-if(s==="reviews"){let r=await db.from("reviews").select("rating,comment,profiles(pseudonym,telegram_username),bookings(stories(title))").order("created_at",{ascending:false});o.innerHTML=(r.data||[]).map(x=>'<article class="glass" style="padding:15px;margin:9px 0"><b>'+esc(x.profiles?.pseudonym)+'</b> · '+x.rating+' ★<p class="muted">'+esc(x.stories?.title)+'</p><a class="text-link" href="'+(x.profiles?.telegram_username?"https://t.me/"+encodeURIComponent(x.profiles.telegram_username):"tg://user?id="+encodeURIComponent(x.profiles?.telegram_id||""))+'">'+(x.profiles?.telegram_username?"@"+esc(x.profiles.telegram_username):"Telegram ID: "+esc(x.profiles?.telegram_id||"—"))+' ↗</a><p>'+esc(x.comment)+'</p></article>').join("")||'<p class="muted">Отзывов пока нет.</p>';return}
+if(s==="reviews"){let r=await db.from("reviews").select("rating,comment,profiles(pseudonym,telegram_username,telegram_id),stories(title)").order("created_at",{ascending:false});o.innerHTML=(r.data||[]).map(x=>'<article class="glass" style="padding:15px;margin:9px 0"><b>'+esc(x.profiles?.pseudonym)+'</b> · '+x.rating+' ★<p class="muted">'+esc(x.stories?.title)+'</p><a class="text-link" href="'+(x.profiles?.telegram_username?"https://t.me/"+encodeURIComponent(x.profiles.telegram_username):"tg://user?id="+encodeURIComponent(x.profiles?.telegram_id||""))+'">'+(x.profiles?.telegram_username?"@"+esc(x.profiles.telegram_username):"Telegram ID: "+esc(x.profiles?.telegram_id||"—"))+' ↗</a><p>'+esc(x.comment)+'</p></article>').join("")||'<p class="muted">Отзывов пока нет.</p>';return}
 if(s==="settings"){
  let [runtime,appearance,bot]=await Promise.all([db.from("app_runtime_status").select("maintenance_mode").eq("id",1).single(),db.from("app_appearance_settings").select("season").eq("id",1).single(),db.from("bot_settings").select("welcome_image").eq("id",1).single()]);
  let on=runtime.data?.maintenance_mode===true,season=appearance.data?.season||"winter";
