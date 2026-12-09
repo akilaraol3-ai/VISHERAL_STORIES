@@ -15,15 +15,15 @@ jobs:
     steps:
       - name: Point Telegram bot to the current welcome handler
         env:
-          TELEGRAM_BOT_TOKEN: \${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           SUPABASE_URL: https://dmrdicmbqkymxlmyztau.supabase.co
         run: |
           set -euo pipefail
           response="$(curl --fail --silent --show-error \
             --request POST \
-            --header "Authorization: Bearer \${TELEGRAM_BOT_TOKEN}" \
+            --header "Authorization: Bearer ${TELEGRAM_BOT_TOKEN}" \
             --header "Content-Type: application/json" \
             --data '{}' \
-            "\${SUPABASE_URL}/functions/v1/telegram-webhook-setup")"
+            "${SUPABASE_URL}/functions/v1/telegram-webhook-setup")"
           echo "$response"
           echo "$response" | grep -q '"ok":true'
