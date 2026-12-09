@@ -55,7 +55,7 @@ assert.ok(js.includes('В этот день график публикуется 
 assert.ok(js.includes('x.title.toLowerCase().includes(q)&&(q||S.genre==="all"'), "Search query should ignore the active genre filter");
 assert.match(html, /<h2><span>Расписание<\/span><span>недели<\/span><\/h2>/);
 assert.doesNotMatch(js, /График опубликуется автоматически в понедельник в 15:00/);
-assert.match(css, /\.btn:has\(\.btn-arrow\)\{position:relative;padding-right:48px\}/);
+assert.match(css, /\.btn:has\(\.btn-arrow\)\{position:relative;padding-right:42px\}/);
 
 assert.ok(js.includes('publish_time:"15:00:00"'), "Schedule publication time should be fixed at 15:00");
 assert.ok(js.includes('const time="15:00"'), "Schedule editor should save the fixed 15:00 publication time");
@@ -65,7 +65,7 @@ assert.ok(css.includes(".schedule-empty{display:inline-flex;align-items:center;j
 assert.ok(css.includes('"Cormorant Garamond"') && css.includes('"Manrope"') && html.includes("family=Cormorant+Garamond") && html.includes("family=Manrope"), "Agreed Cormorant Garamond and Manrope typography should be loaded and used");
 assert.ok(css.includes(".home-schedule-heading{display:block;text-align:left"), "Home weekly schedule heading should stay stacked and left aligned");
 
-assert.ok(html.includes("style.css?v=20261209-41"), "Stylesheet cache version should be refreshed");
+assert.ok(html.includes("style.css?v=20261209-42"), "Stylesheet cache version should be refreshed");
 
 assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);
 assert.ok(html.includes('Войти в приложение <span class="btn-arrow" aria-hidden="true">›</span>'), "Player login button must use the shared simple chevron");
@@ -76,6 +76,8 @@ assert.match(js, /profile-avatar-wrap/);
 assert.ok(js.includes('path=S.user.id+"/avatar"'));
 assert.match(js, /bucket\.remove\(\[oldPath\]\)/);
 assert.match(css, /\.avatar-add-button/);
+assert.ok(js.includes('<span class="avatar-add-symbol">＋</span>'), "Avatar plus should use a separately centered glyph");
+assert.ok(css.includes(".avatar-add-symbol{display:block;transform:translateY(-1px)}"), "Avatar plus glyph should sit slightly above center");
 
 assert.match(js, /function syncProfileIdentity\(\)/);
 assert.match(js, /saveInlineNickname/);
@@ -86,8 +88,8 @@ assert.ok(js.includes("S.homeScheduleAt=0;"), "Timezone changes should refresh t
 assert.ok(js.includes("schedule(S.story.id)"), "Timezone changes should refresh the story schedule immediately");
 
 
-assert.match(css, /\.btn:has\(\.btn-arrow\)\{position:relative;padding-right:48px\}/, "Arrow buttons should reserve text space and establish their own positioning context");
+assert.match(css, /\.btn:has\(\.btn-arrow\)\{position:relative;padding-right:42px\}/, "Arrow buttons should reserve text space and establish their own positioning context");
 assert.match(css, /right:14px;top:50%;transform:translateY\(-50%\)/, "Arrow should sit at the right edge and be vertically centered");
 assert.match(css, /width:14px;height:22px/, "All button arrows should use the same compact size");
 
-assert.ok(css.includes("font-size:30px") && css.includes("width:14px;height:22px") && css.includes("color:#bd788c"), "Shared button arrows should use the simple muted-color chevron");
+assert.ok(css.includes("font-size:30px") && css.includes("width:14px;height:22px") && css.includes("color:#aa829f"), "Shared button arrows should use the simple muted-color chevron");
