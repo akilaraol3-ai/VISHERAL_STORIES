@@ -118,6 +118,6 @@ assert.ok(js.includes('items=[["users","Пользователи"],["stories"'),
 assert.ok(js.includes('Пользователи ("+activeTotal+")'), "Users section heading should show the active-user count");
 assert.ok(js.includes('data-user-tab="active">Активные ('), "Users view should have an Active tab with the active count");
 assert.ok(js.includes('data-user-tab="blocked">Заблокированные ('), "Users view should have a separate Blocked tab");
-assert.ok(js.includes('adminSection("users")'), "Unblocking should return to the combined Users section");
+assert.ok(js.includes('adminSection(next?"blocked":"users")'), "Blocking should open the Blocked tab and unblocking should return to Active users");
 assert.ok(css.includes(".user-tabs{display:grid;grid-template-columns:1fr 1fr") && css.includes(".user-tab.active{"), "User tabs should have a clear selected state");
 assert.ok(html.includes("style.css?v=20261209-47") && html.includes("script.js?v=20261209-47"), "Users tabs change should refresh cached assets");
