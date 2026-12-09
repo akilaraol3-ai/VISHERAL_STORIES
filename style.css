@@ -148,9 +148,26 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 
 /* Компактная цельная стрелка на кнопках. */
 .btn:has(.btn-arrow){padding-right:52px}
-.btn .btn-arrow{position:absolute;right:16px;top:50%;transform:translateY(-50%);display:block;width:25px;height:14px;font-size:0;line-height:0;pointer-events:none}
-.btn .btn-arrow::before{content:none}
-.btn .btn-arrow::after{content:"";position:absolute;inset:0;background:currentColor;clip-path:polygon(0 42%,66% 42%,66% 0,100% 50%,66% 100%,66% 58%,0 58%);transform:none;border:0;border-radius:0}
+.btn .btn-arrow{
+  position:absolute;right:16px;top:50%;transform:translateY(-50%);
+  display:block;width:28px;height:16px;font-size:0;line-height:0;
+  pointer-events:none;color:#e4b8ff;
+  filter:drop-shadow(0 0 2px rgba(218,160,255,.95)) drop-shadow(0 0 5px rgba(178,105,255,.72)) drop-shadow(0 0 9px rgba(133,91,255,.42));
+  transition:filter .18s ease;
+}
+.btn .btn-arrow::before{
+  content:"";position:absolute;left:1px;top:6.75px;
+  width:18px;height:2.5px;border-radius:99px;background:currentColor;
+}
+.btn .btn-arrow::after{
+  content:"";position:absolute;left:15px;top:3.5px;
+  width:8px;height:8px;
+  border-top:2.5px solid currentColor;border-right:2.5px solid currentColor;
+  border-radius:1.5px 2px 0 0;transform:rotate(45deg);
+}
+.btn:hover .btn-arrow,.btn:focus-visible .btn-arrow{
+  filter:drop-shadow(0 0 3px rgba(232,190,255,1)) drop-shadow(0 0 7px rgba(190,126,255,.9)) drop-shadow(0 0 13px rgba(145,101,255,.62));
+}
 .upcoming .btn{padding-right:52px}
 .upcoming .btn .btn-arrow{right:16px}
 
