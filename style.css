@@ -19,3 +19,10 @@ button:active{transform:translateY(1px) scale(.975);filter:brightness(1.18)}
 .home-schedule-block .day-card{padding:13px 15px}
 .home-schedule-block .slot{min-width:60px}
 .story-side .muted{font-size:11px;text-align:right}
+
+.review-details{margin:18px 0;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08)}
+.review-details summary{cursor:pointer;font-weight:700;list-style:none}
+.review-details summary::-webkit-details-marker{display:none}
+.review-details summary::after{content:"＋";float:right;color:var(--berry)}
+.review-details[open] summary::after{content:"−"}
+.review-list{padding-top:10px}
