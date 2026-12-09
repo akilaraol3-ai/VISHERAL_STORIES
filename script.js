@@ -112,6 +112,7 @@ async function refreshCompletedCount(){
  if($("#completed-count"))$("#completed-count").textContent=String(count);
 }
 async function games(){
+ if(staff()){$("#my-games-list").innerHTML='<button class="btn outline" id="chat-archive">Архив чатов игр ↗</button>';$("#chat-archive").onclick=()=>notify("Архив чатов игр подключим на следующем этапе.");return}
  let r=await db.from("bookings").select("id,status,story_id,created_at,stories(id,title,description,genre,duration_minutes,cover_url,completion_status)").eq("user_id",S.user.id).in("status",["pending","confirmed","completed"]).order("created_at",{ascending:false});
  if(r.error){$("#my-games-list").innerHTML='<p class="muted">Не удалось загрузить истории.</p>';return}
  const groups=new Map();for(const b of r.data||[]){if(!b.stories)continue;if(!groups.has(b.story_id))groups.set(b.story_id,{story:b.stories,bookings:[]});groups.get(b.story_id).bookings.push(b)}
