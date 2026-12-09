@@ -26,3 +26,10 @@ button:active{transform:translateY(1px) scale(.975);filter:brightness(1.18)}
 .review-details summary::after{content:"＋";float:right;color:var(--berry)}
 .review-details[open] summary::after{content:"−"}
 .review-list{padding-top:10px}
+
+.inline-edit{display:flex;align-items:center;gap:8px;min-width:0}
+.inline-field{width:min(58vw,220px);min-width:0;padding:7px 9px;border:0;border-bottom:1px solid transparent;background:transparent;color:var(--text);font:inherit;font-weight:700;text-align:right;border-radius:7px}
+.inline-field:disabled{opacity:1}
+.inline-field:not(:disabled){border-bottom-color:var(--berry);background:#ffffff08;outline:none}
+body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-card::before{content:"";position:absolute;top:0;left:12px;right:12px;height:5px;border-radius:0 0 9px 9px;background:linear-gradient(90deg,transparent,#e9f5ff 18%,#fff 50%,#c7def4 82%,transparent);opacity:.65;pointer-events:none}
+body[data-season="winter"] .btn.primary{border:1px solid rgba(223,241,255,.32);background:linear-gradient(145deg,#9dbbd6,#647eaa 58%,#485b80);box-shadow:0 8px 24px rgba(93,140,186,.28),inset 0 1px 0 #ffffff8a}
