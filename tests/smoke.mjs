@@ -129,3 +129,11 @@ assert.ok(css.includes("#modal-root .user-card-actions{display:grid!important;gr
 assert.ok(js.includes('if(n==="admin"&&!staff())'), "Ordinary players must be blocked from opening the admin page");
 assert.ok(js.includes('async function adminMenu(){if(!staff())'), "Admin menu must independently verify staff role");
 assert.ok(js.includes('async function adminSection(s){if(!staff())'), "Admin sections must independently verify staff role");
+
+assert.ok(js.includes("async function storiesAdmin(o)"), "Stories section should open the story creator dashboard");
+assert.ok(js.includes("async function storyEditor(o,storyId,focusEpisodeId)"), "Story editor should load story, episode, character and scene data");
+assert.ok(js.includes("ed-save-source") && js.includes("Исходный сценарий"), "Story editor should preserve and save the original script separately");
+assert.ok(js.includes("background_changes") && js.includes("media_message"), "Story editor should store authored background triggers and media messages");
+assert.ok(js.includes("player_gender=male") && js.includes("player_gender=female"), "Character editor should support gender-specific character branches");
+assert.ok(js.includes("age_rating") && js.includes("completion_status"), "Story editor should save age rating and completion status");
+assert.ok(html.includes("script.js?v=20261209-52") && html.includes("style.css?v=20261209-52"), "Creator changes should refresh cached assets");
