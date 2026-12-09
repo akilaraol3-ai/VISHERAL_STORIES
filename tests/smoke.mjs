@@ -39,6 +39,9 @@ assert.doesNotMatch(js, /(?<!\\$)\\$\\([^()\\n]*\\)\\.forEach/, "Collections mus
 assert.ok(js.includes('const show=n=>{$$(".page").forEach'), "Page navigation must query all pages");
 assert.ok(css.includes(".profile-head .avatar{") && css.includes("box-shadow:0 0 12px rgba(232,125,190,.82)") && css.includes("border:0;background:transparent"), "Profile photo should have neon glow without a visible frame");
 assert.match(css, /profile-head \.profile-avatar-image/);
+assert.match(js, /profile-avatar-placeholder/);
+assert.ok(js.includes("<span>Пройдено историй</span>"), "Player profile should use the shorter completed stories label");
+assert.match(css, /profile-head \.profile-avatar-placeholder\{[\s\S]*display:grid;place-items:center/);
 assert.match(js, /Архив историй за неделю/);
 assert.match(js, /schedule-table-row/);
 assert.match(css, /schedule-table-row/);
@@ -60,7 +63,7 @@ assert.ok(js.includes('const time="15:00"'), "Schedule editor should save the fi
 assert.ok(js.includes('(times||(i===0?"":\'<span class="schedule-empty">Записи нет</span>\'))'), "Monday publication row must not show an empty-state label");
 assert.ok(css.includes('.schedule-empty{display:block;width:100%;text-align:center'), "Empty schedule labels should be centered");
 
-assert.match(html, /style\\.css\\?v=20261209-33/);
+assert.match(html, /style\\.css\\?v=20261209-34/);
 
 assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);\nassert.match(html, /Войти в приложение <span class="btn-arrow">→<\\/span>/, "Player login button must use the shared arrow style");
 assert.match(js, /Перейди в бота VISHERAL STORIES и нажми «Запустить»/);
