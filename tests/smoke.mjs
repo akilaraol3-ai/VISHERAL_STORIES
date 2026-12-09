@@ -60,10 +60,9 @@ assert.ok(js.includes('const time="15:00"'), "Schedule editor should save the fi
 assert.ok(js.includes('(times||(i===0?"":\'<span class="schedule-empty">Записи нет</span>\'))'), "Monday publication row must not show an empty-state label");
 assert.ok(css.includes('.schedule-empty{display:block;width:100%;text-align:center'), "Empty schedule labels should be centered");
 
-assert.match(css, /\.btn \.btn-arrow::before/);
 assert.match(css, /\.btn \.btn-arrow::after/);
-assert.match(css, /width:34px;height:22px;font-size:0/);
-assert.match(html, /style\.css\?v=20261209-25/);
+assert.match(css, /clip-path:polygon\(0 42%,66% 42%,66% 0,100% 50%,66% 100%,66% 58%,0 58%\)/);
+assert.match(html, /style\.css\?v=20261209-27/);
 
 assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);
 assert.match(js, /Перейди в бота VISHERAL STORIES и нажми «Запустить»/);
