@@ -64,3 +64,8 @@ assert.match(css, /\.btn \.btn-arrow::before/);
 assert.match(css, /\.btn \.btn-arrow::after/);
 assert.match(css, /width:34px;height:22px;font-size:0/);
 assert.match(html, /style\.css\?v=20261209-24/);
+
+assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);
+assert.match(js, /Перейди в бота VISHERAL STORIES и нажми «Запустить»/);
+assert.match(js, /\$\("#gate-bot-link"\)\.hidden=false/);
+assert.match(css, /\.gate-bot-link\[hidden\]\{display:none\}/);
