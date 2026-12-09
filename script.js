@@ -183,7 +183,181 @@ $$("[data-game-tab]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.gameTab;$$("[dat
 const info={about:["О нас","VISHERAL STORIES — пространство интерактивных историй, в которых ты не наблюдатель, а главный герой. Твои решения влияют на события, а каждая история открывает новый мир."],booking:["Как записаться","Выбери историю в каталоге, открой описание, нажми «Записаться на прохождение», выбери свободное время и отправь заявку. После подтверждения бот пришлёт уведомление."],rules:["Правила","Уважай других участников, используй корректный псевдоним и соблюдай правила выбранной истории. Не передавай доступ к своему аккаунту."],contacts:["Контакты","По вопросам работы VISHERAL STORIES напиши владельцу проекта в Telegram."]};
 $$("[data-info]").forEach(b=>b.onclick=()=>{$("#info-content").innerHTML='<p class="eyebrow">VISHERAL STORIES</p><h1>'+info[b.dataset.info][0]+'</h1><p>'+info[b.dataset.info][1]+'</p>';show("info")});
 async function adminMenu(){if(!staff()){notify("Панель доступна только владельцу и администраторам.");show("profile");return} $("#admin-heading").textContent=S.role==="owner"?"Панель владельца":"Панель администратора";$("#admin-menu").hidden=false;$("#admin-view").hidden=true;$("#admin-content").innerHTML="";let items=[["users","Пользователи"],["stories","Истории"],["schedule","Расписание"],["bookings","Записи"],["reviews","Отзывы"]];if(S.role==="owner")items.push(["stats","Статистика"],["settings","Настройки приложения"]);let c=await db.from("profiles").select("id",{count:"exact",head:true}).eq("is_active",true).eq("is_blocked",false);$("#admin-menu").innerHTML=items.map(x=>'<button data-admin="'+x[0]+'">'+x[1]+(x[0]==="users"?" ("+(c.count||0)+")":"")+'</button>').join("");$$("[data-admin]").forEach(b=>b.onclick=()=>adminSection(b.dataset.admin))}
-async function adminSection(s){if(!staff()){notify("Панель доступна только владельцу и администраторам.");show("profile");return}let o=$("#admin-content");const labels={users:"Пользователи",blocked:"Заблокированные",stories:"Истории",schedule:"Расписание",bookings:"Записи",reviews:"Отзывы",stats:"Статистика",settings:"Настройки приложения"};$("#admin-menu").hidden=true;$("#admin-view").hidden=false;$("#admin-view-heading").textContent=labels[s]||"Раздел панели";$("#admin-back").onclick=()=>{ $("#admin-view").hidden=true;$("#admin-menu").hidden=false;o.innerHTML="";window.scrollTo(0,0)};window.scrollTo(0,0);o.innerHTML="Загружаем…";if(s==="stories"){o.innerHTML='<div class="glass" style="padding:22px;margin-top:12px"><p class="eyebrow">VISHERAL STORIES</p><h2>Раздел находится в разработке</h2><p class="muted">Здесь появятся инструменты для создания, редактирования и публикации историй. Пока эти функции недоступны.</p></div>';return}if(s==="users"||s==="blocked"){
+
+async function storiesAdmin(o){
+ const r=await db.from("stories").select("id,title,description,genre,duration_minutes,cover_url,status,completion_status,price_amount,price_currency,created_at,updated_at,settings").order("updated_at",{ascending:false});
+ if(r.error){o.textContent=r.error.message;return}
+ const stories=r.data||[];
+ const [epRes]=await Promise.all([db.from("story_episodes").select("id,story_id,episode_number,status")]);
+ if(epRes.error){o.textContent=epRes.error.message;return}
+ const episodes=epRes.data||[];
+ const counts={draft:stories.filter(x=>x.status==="draft").length,published:stories.filter(x=>x.status==="published").length};
+ let page=1,filter="all",query="";
+ o.innerHTML='<div class="stories-dashboard">'+
+ '<div class="story-counter-grid"><button class="story-counter" data-counter="draft"><span>Черновики</span><strong>'+counts.draft+'</strong></button><button class="story-counter" data-counter="published"><span>Опубликованные</span><strong>'+counts.published+'</strong></button></div>'+
+ '<div class="story-create-actions"><button class="btn primary" id="story-create">＋ Создать новую историю</button><button class="btn outline" id="episode-create">＋ Создать новую серию</button></div>'+
+ '<div class="story-list-tools"><select class="field" id="story-filter"><option value="all">Все истории</option><option value="published">Опубликованные</option><option value="draft">Черновики</option></select><input class="field" id="story-search" placeholder="Поиск по названию"></div>'+
+ '<div id="story-admin-list" class="story-admin-list"></div><div id="story-admin-pages" class="story-admin-pages"></div></div>';
+ const host=$("#story-admin-list"),pages=$("#story-admin-pages");
+ function render(){
+  const filtered=stories.filter(s=>(filter==="all"||s.status===filter)&&s.title.toLowerCase().includes(query));
+  const size=5,total=Math.max(1,Math.ceil(filtered.length/size));page=Math.min(page,total);
+  const visible=filtered.slice((page-1)*size,page*size);
+  host.innerHTML=visible.length?visible.map(s=>{
+   const eps=episodes.filter(e=>e.story_id===s.id),pub=eps.filter(e=>e.status==="published").length,drafts=eps.filter(e=>e.status==="draft").length;
+   return '<button class="story-admin-card" data-story-open="'+s.id+'">'+
+    (s.cover_url?'<img class="story-admin-cover" src="'+esc(s.cover_url)+'" alt="">':'<span class="story-admin-cover story-cover-empty">✧</span>')+
+    '<span class="story-admin-card-copy"><b>'+esc(s.title)+'</b><small>'+esc((s.genre||[]).join(" · ")||"Жанр не указан")+' · '+(s.completion_status==="completed"?"Завершена":"В процессе")+'</small><small>'+pub+' опубликовано · '+drafts+' черновик(а)</small></span>'+
+    '<span class="story-status '+(s.status==="published"?"is-published":"is-draft")+'">'+(s.status==="published"?"Опубликована":"Черновик")+'</span></button>';
+  }).join(""):'<p class="muted story-empty">Историй пока нет. Создай первую историю.</p>';
+  pages.innerHTML=total>1?'<button class="btn outline" id="story-prev" '+(page===1?'disabled':'')+'>Назад</button><span>Страница '+page+' из '+total+'</span><button class="btn outline" id="story-next" '+(page===total?'disabled':'')+'>Далее</button>':'';
+  $("#story-prev")?.addEventListener("click",()=>{page--;render()});$("#story-next")?.addEventListener("click",()=>{page++;render()});
+  $("[data-story-open]").forEach(b=>b.onclick=()=>storyEditor(o,b.dataset.storyOpen));
+ }
+ $("#story-filter").onchange=e=>{filter=e.target.value;page=1;render()};
+ $("#story-search").oninput=e=>{query=e.target.value.trim().toLocaleLowerCase("ru");page=1;render()};
+ $("[data-counter]").forEach(b=>b.onclick=()=>{$("#story-filter").value=b.dataset.counter;filter=b.dataset.counter;page=1;render()});
+ $("#story-create").onclick=async()=>{
+  const x=await db.from("stories").insert({title:"Новая история",description:"",genre:[],status:"draft",completion_status:"in_progress",author_id:S.user.id,ai_mode:"scripted",settings:{age_rating:"",player_role:{is_player_character:true,narration_person:"second_person",neutral_until_gender_known:true}}}).select("*").single();
+  if(x.error){notify(x.error.message);return}
+  const ep=await db.from("story_episodes").insert({story_id:x.data.id,episode_number:1,title:"Серия 1",content:"",status:"draft"}).select("*").single();
+  if(ep.error){notify("История создана, но серию создать не удалось: "+ep.error.message);storiesAdmin(o);return}
+  storyEditor(o,x.data.id);
+ };
+ $("#episode-create").onclick=()=>{
+  if(!stories.length){notify("Сначала создай историю.");return}
+  modal('<h2>Новая серия</h2><p class="muted">Выбери историю, к которой добавится черновик серии.</p><select class="field" id="new-episode-story">'+stories.map(s=>'<option value="'+s.id+'">'+esc(s.title)+'</option>').join("")+'</select><div class="modal-actions"><button class="btn outline" id="new-episode-cancel">Отмена</button><button class="btn primary" id="new-episode-confirm">Создать черновик</button></div>');
+  $("#new-episode-cancel").onclick=close;
+  $("#new-episode-confirm").onclick=async()=>{
+   const storyId=$("#new-episode-story").value;const er=await db.from("story_episodes").select("episode_number").eq("story_id",storyId).order("episode_number",{ascending:false}).limit(1);
+   if(er.error){notify(er.error.message);return}
+   const n=(er.data?.[0]?.episode_number||0)+1;
+   const x=await db.from("story_episodes").insert({story_id:storyId,episode_number:n,title:"Серия "+n,content:"",status:"draft"}).select("id").single();
+   if(x.error){notify(x.error.message);return}
+   close();storyEditor(o,storyId,x.data.id);
+  };
+ };
+ render();
+}
+async function storyUpload(file,storyId,kind){
+ if(!file)return null;
+ if(!/^image\/(png|jpeg|webp|gif)|^video\/(mp4|webm|quicktime)$/.test(file.type)){throw Error("Поддерживаются изображения PNG/JPG/WEBP/GIF и видео MP4/WEBM/MOV.")}
+ const path=storyId+"/"+kind+"/"+Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+ const up=await db.storage.from("story-backgrounds").upload(path,file,{upsert:true,contentType:file.type});
+ if(up.error)throw up.error;
+ return db.storage.from("story-backgrounds").getPublicUrl(path).data.publicUrl;
+}
+async function storyEditor(o,storyId,focusEpisodeId){
+ const [sr,er,cr]=await Promise.all([
+  db.from("stories").select("*").eq("id",storyId).single(),
+  db.from("story_episodes").select("*").eq("story_id",storyId).order("episode_number"),
+  db.from("story_characters").select("*").eq("story_id",storyId).order("sort_order")
+ ]);
+ if(sr.error||er.error||cr.error){o.textContent=(sr.error||er.error||cr.error).message;return}
+ const story=sr.data,episodes=er.data||[],characters=cr.data||[];
+ if(!episodes.length){notify("У истории пока нет серий.");storiesAdmin(o);return}
+ const settings=story.settings||{};
+ const episode=episodes.find(e=>e.id===focusEpisodeId)||episodes[0];
+ const [sceneRes]=await Promise.all([db.from("story_scenes").select("*").eq("episode_id",episode.id).order("scene_order")]);
+ if(sceneRes.error){o.textContent=sceneRes.error.message;return}
+ const scenes=sceneRes.data||[];
+ $("#admin-view-heading").textContent=story.title;
+ o.innerHTML='<div class="story-editor">'+
+ '<button class="back-link" id="story-editor-back">← К списку историй</button>'+
+ '<div class="story-editor-top"><div><p class="eyebrow">КРЕАТОР ИСТОРИЙ</p><h2>'+esc(story.title)+'</h2><p class="muted">Черновик · изменения сохраняются отдельно от публикации</p></div><span class="story-status is-draft">Черновик</span></div>'+
+ '<section class="story-editor-section"><h3>1. Основная информация</h3><div class="story-editor-grid">'+
+ '<label>Название<input class="field" id="ed-title" value="'+esc(story.title)+'"></label>'+
+ '<label>Жанры<input class="field" id="ed-genre" value="'+esc((story.genre||[]).join(", "))+'" placeholder="Мистика, романтика, хоррор"></label>'+
+ '<label>Возрастное ограничение<select class="field" id="ed-age"><option value="">Не выбрано</option>'+["0+","6+","12+","16+","18+"].map(v=>'<option '+(settings.age_rating===v?'selected':'')+'>'+v+'</option>').join("")+'</select></label>'+
+ '<label>Примерная длительность, минут<input class="field" id="ed-duration" type="number" min="1" value="'+(story.duration_minutes||"")+'"></label>'+
+ '<label>Статус истории<select class="field" id="ed-completion"><option value="in_progress" '+(story.completion_status!=="completed"?"selected":"")+'>В процессе</option><option value="completed" '+(story.completion_status==="completed"?"selected":"")+'>Завершена</option></select></label>'+
+ '<label>Цена в Telegram Stars<input class="field" id="ed-price" type="number" min="0" step="1" value="'+Number(story.price_amount||0)+'"></label>'+
+ '</div><label>Описание для каталога<textarea class="field" id="ed-description" rows="3">'+esc(story.description||"")+'</textarea></label>'+
+ '<label class="story-upload-label">Обложка истории<input id="ed-cover-file" type="file" accept="image/png,image/jpeg,image/webp"><span class="muted">Загрузи изображение; ссылка сохранится в настройках истории.</span></label>'+
+ '<div class="story-url-row"><input class="field" id="ed-cover-url" value="'+esc(story.cover_url||"")+'" placeholder="Ссылка на обложку">'+(story.cover_url?'<img src="'+esc(story.cover_url)+'" alt="">':"")+'</div>'+
+ '<button class="btn primary" id="ed-save-main">Сохранить основную информацию</button></section>'+
+ '<section class="story-editor-section"><h3>2. Дизайн игрового чата</h3><p class="muted">Аватарка и фон чата принадлежат истории. Смена фона задаётся автором в конкретных точках сценария.</p>'+
+ '<label>Аватарка чата<input class="field" id="ed-chat-avatar" value="'+esc(settings.chat_avatar_url||"")+'" placeholder="Ссылка на аватарку"></label><label class="story-upload-label">Загрузить аватарку<input id="ed-chat-avatar-file" type="file" accept="image/png,image/jpeg,image/webp"></label>'+
+ '<label>Начальный фон<input class="field" id="ed-chat-background" value="'+esc(settings.initial_background_url||"")+'" placeholder="Ссылка на начальный фон"></label><label class="story-upload-label">Загрузить начальный фон<input id="ed-chat-background-file" type="file" accept="image/png,image/jpeg,image/webp"></label>'+
+ '<label>Точки смены фона (JSON)<textarea class="field" id="ed-background-triggers" rows="4" placeholder=\'[{"scene_id":"...","after_event_index":3,"background_url":"..."}]\'>'+esc(JSON.stringify(settings.background_changes||[],null,2))+'</textarea></label>'+
+ '<button class="btn outline" id="ed-save-chat">Сохранить дизайн чата</button></section>'+
+ '<section class="story-editor-section"><h3>3. Персонажи</h3><p class="muted">Мия как главная героиня не создаётся отдельным NPC. Для мужской ветки предусмотрен альтернативный персонаж Мия; для женской — Ной.</p><div id="ed-characters" class="story-character-list">'+characters.map(c=>'<article class="story-character-row"><div><b>'+esc(c.name)+'</b><small>'+esc(c.role_label||"Персонаж")+'</small></div><button class="btn outline" data-character-edit="'+c.id+'">Редактировать</button></article>').join("")+'</div><button class="btn outline" id="ed-add-character">＋ Добавить персонажа</button></section>'+
+ '<section class="story-editor-section"><h3>4. Серии и сцены</h3><label>Выбрать серию<select class="field" id="ed-episode">'+episodes.map(e=>'<option value="'+e.id+'" '+(e.id===episode.id?"selected":"")+'>Серия '+e.episode_number+' · '+esc(e.title)+' · '+(e.status==="published"?"опубликована":"черновик")+'</option>').join("")+'</select></label><div class="story-scene-list">'+
+ scenes.map(sc=>'<details class="story-scene-card"><summary>Сцена '+sc.scene_order+' · '+esc(sc.title)+' <small> · '+(sc.script_events||[]).length+' событий</small></summary><label>Название сцены<input class="field" data-scene-title="'+sc.id+'" value="'+esc(sc.title)+'"></label><label>Начало сцены<textarea class="field" rows="2" data-scene-opening="'+sc.id+'">'+esc(sc.opening_text||"")+'</textarea></label><label>Заметки для игрового движка<textarea class="field" rows="3" data-scene-notes="'+sc.id+'">'+esc(sc.director_notes||"")+'</textarea></label><button class="btn outline" data-scene-save="'+sc.id+'">Сохранить сцену</button><div class="story-scene-media"><label>Добавить фото или видео в эту сцену<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime" data-scene-media="'+sc.id+'"></label><input class="field" data-media-caption="'+sc.id+'" placeholder="Подпись (необязательно)"><input class="field" type="number" min="0" data-media-after="'+sc.id+'" placeholder="После события № (0 — в начале)"></div></details>').join("")+
+ '</div><button class="btn outline" id="ed-add-scene">＋ Добавить сцену</button></section>'+
+ '<section class="story-editor-section"><h3>5. Исходный сценарий</h3><p class="muted">Исходный текст хранится отдельно. Редактирование здесь не меняет уже выделенные сцены, пока ты отдельно их не сохранишь.</p><label>Серия<select class="field" id="ed-source-episode">'+episodes.map(e=>'<option value="'+e.id+'" '+(e.id===episode.id?"selected":"")+'>Серия '+e.episode_number+'</option>').join("")+'</select></label><textarea class="field story-source-text" id="ed-source" rows="18">'+esc(episode.content||"")+'</textarea><label class="story-upload-label">Загрузить текстовый файл<input type="file" id="ed-source-file" accept=".txt,.md,text/plain,text/markdown"></label><button class="btn primary" id="ed-save-source">Сохранить исходный текст</button></section>'+
+ '<section class="story-editor-section"><h3>6. Логика игрока и романтические ветки</h3><p class="muted">Игрок — главная роль. Псевдоним берётся из профиля, грамматический род — из подтверждённого профиля или устойчивых языковых сигналов. Пока род неизвестен, повествование использует нейтральные формулировки.</p><div class="story-branch-card"><b>Игрок женского пола</b><span>Романтическая ветка: Ной</span></div><div class="story-branch-card"><b>Игрок мужского пола</b><span>Романтическая ветка: Мия (альтернативный NPC)</span></div><p class="muted">Сами ветки и динамические формы обращения будут подключаться к игровому движку отдельно; здесь сохраняются авторские настройки и структура.</p></section>'+
+ '<div class="story-editor-footer"><span class="muted">Публикация отключена. История остаётся черновиком.</span><button class="btn outline" id="ed-back-list">Вернуться к историям</button></div></div>';
+ $("#story-editor-back").onclick=()=>storiesAdmin(o);$("#ed-back-list").onclick=()=>storiesAdmin(o);
+ $("#ed-episode").onchange=e=>storyEditor(o,storyId,e.target.value);
+ $("#ed-source-episode").onchange=e=>storyEditor(o,storyId,e.target.value);
+ async function uploadInto(inputId,targetId,kind){
+  const file=$(inputId).files?.[0];if(!file)return;
+  try{const url=await storyUpload(file,storyId,kind);$(targetId).value=url;notify("Файл загружен. Сохрани изменения.");}
+  catch(err){notify("Не удалось загрузить файл: "+err.message)}
+ }
+ $("#ed-cover-file").onchange=()=>uploadInto("#ed-cover-file","#ed-cover-url","cover");
+ $("#ed-chat-avatar-file").onchange=()=>uploadInto("#ed-chat-avatar-file","#ed-chat-avatar","chat-avatar");
+ $("#ed-chat-background-file").onchange=()=>uploadInto("#ed-chat-background-file","#ed-chat-background","backgrounds");
+ $("#ed-save-main").onclick=async()=>{
+  const title=$("#ed-title").value.trim();if(!title){notify("Укажи название истории.");return}
+  const genres=$("#ed-genre").value.split(",").map(x=>x.trim()).filter(Boolean);
+  const st={...(story.settings||{}),age_rating:$("#ed-age").value,chat_avatar_url:$("#ed-chat-avatar")?.value||settings.chat_avatar_url||"",initial_background_url:$("#ed-chat-background")?.value||settings.initial_background_url||""};
+  const up=await db.from("stories").update({title,description:$("#ed-description").value.trim(),genre:genres,duration_minutes:$("#ed-duration").value?Number($("#ed-duration").value):null,completion_status:$("#ed-completion").value,price_amount:Number($("#ed-price").value||0),price_currency:Number($("#ed-price").value||0)>0?"XTR":null,cover_url:$("#ed-cover-url").value.trim()||null,settings:st,updated_at:new Date().toISOString()}).eq("id",storyId);
+  if(up.error){notify(up.error.message);return}notify("Основная информация сохранена.");storyEditor(o,storyId,episode.id);
+ };
+ $("#ed-save-chat").onclick=async()=>{
+  let changes;try{changes=JSON.parse($("#ed-background-triggers").value||"[]");if(!Array.isArray(changes))throw Error("Нужен массив JSON");}catch(err){notify("Проверь JSON точек смены фона: "+err.message);return}
+  const st={...(story.settings||{}),chat_avatar_url:$("#ed-chat-avatar").value.trim(),initial_background_url:$("#ed-chat-background").value.trim(),background_changes:changes};
+  const up=await db.from("stories").update({settings:st,updated_at:new Date().toISOString()}).eq("id",storyId);
+  if(up.error){notify(up.error.message);return}notify("Дизайн игрового чата сохранён.");storyEditor(o,storyId,episode.id);
+ };
+ $("#ed-save-source").onclick=async()=>{
+  const eid=$("#ed-source-episode").value;const up=await db.from("story_episodes").update({content:$("#ed-source").value,updated_at:new Date().toISOString()}).eq("id",eid);
+  if(up.error){notify(up.error.message);return}notify("Исходный сценарий сохранён.");
+ };
+ $("#ed-source-file").onchange=async e=>{const f=e.target.files?.[0];if(!f)return;$("#ed-source").value=await f.text();notify("Текст загружен в редактор. Нажми «Сохранить исходный текст» после проверки.")};
+ $("[data-scene-save]").forEach(b=>b.onclick=async()=>{
+  const id=b.dataset.sceneSave;const up=await db.from("story_scenes").update({title:$('[data-scene-title="'+id+'"]').value.trim(),opening_text:$('[data-scene-opening="'+id+'"]').value,director_notes:$('[data-scene-notes="'+id+'"]').value,updated_at:new Date().toISOString()}).eq("id",id);
+  if(up.error){notify(up.error.message);return}notify("Сцена сохранена.");
+ });
+ $("#ed-add-scene").onclick=async()=>{
+  const next=(scenes.reduce((m,x)=>Math.max(m,x.scene_order||0),0))+1;
+  const up=await db.from("story_scenes").insert({story_id:storyId,episode_id:episode.id,title:"Новая сцена",scene_order:next,opening_text:"",director_notes:"",script_events:[],is_start:false}).select("id").single();
+  if(up.error){notify(up.error.message);return}storyEditor(o,storyId,episode.id);
+ };
+ $("[data-scene-media]").forEach(input=>input.onchange=async()=>{
+  const file=input.files?.[0];if(!file)return;const id=input.dataset.sceneMedia;
+  try{
+   const url=await storyUpload(file,storyId,"scene-media");
+   const row=scenes.find(x=>x.id===id);const events=[...(row.script_events||[])];
+   events.push({type:"media_message",media_type:file.type.startsWith("video/")?"video":"image",media_url:url,caption:$('[data-media-caption="'+id+'"]').value.trim(),trigger_after_sequence_index:Number($('[data-media-after="'+id+'"]').value||0),speaker:"media",pause_after:false,sequence_index:events.length});
+   const up=await db.from("story_scenes").update({script_events:events,updated_at:new Date().toISOString()}).eq("id",id);
+   if(up.error)throw up.error;notify("Медиа добавлено в структуру сцены. Игровая отправка будет подключена к движку.");
+  }catch(err){notify("Не удалось добавить медиа: "+err.message)}
+ });
+ $("#ed-add-character").onclick=()=>{
+  modal('<h2>Новый персонаж</h2><label>Имя<input class="field" id="new-char-name"></label><label>Роль в истории<input class="field" id="new-char-role"></label><label>Ветка<select class="field" id="new-char-branch"><option value="all">Все игроки</option><option value="female">Только женская ветка</option><option value="male">Только мужская ветка</option></select></label><label>Внешность<textarea class="field" id="new-char-appearance"></textarea></label><label>Характер<textarea class="field" id="new-char-personality"></textarea></label><label>Манера речи<textarea class="field" id="new-char-speech"></textarea></label><div class="modal-actions"><button class="btn outline" id="new-char-cancel">Отмена</button><button class="btn primary" id="new-char-save">Добавить</button></div>');
+  $("#new-char-cancel").onclick=close;$("#new-char-save").onclick=async()=>{
+   const name=$("#new-char-name").value.trim();if(!name){notify("Укажи имя персонажа.");return}
+   const branch=$("#new-char-branch").value;
+   const up=await db.from("story_characters").insert({story_id:storyId,name,role_label:$("#new-char-role").value.trim(),appearance:$("#new-char-appearance").value,personality:$("#new-char-personality").value,speech_style:$("#new-char-speech").value,backstory:"",goals:"",voice_profile:{branch_condition:branch==="all"?"all_players":"player_gender="+branch},sort_order:characters.length+1}).select("id").single();
+   if(up.error){notify(up.error.message);return}close();storyEditor(o,storyId,episode.id);
+  };
+ };
+ $("[data-character-edit]").forEach(b=>b.onclick=()=>{
+  const c=characters.find(x=>x.id===b.dataset.characterEdit);if(!c)return;
+  const branch=c.voice_profile?.branch_condition||"all_players";
+  modal('<h2>Персонаж · '+esc(c.name)+'</h2><label>Имя<input class="field" id="char-name" value="'+esc(c.name)+'"></label><label>Роль<input class="field" id="char-role" value="'+esc(c.role_label||"")+'"></label><label>Внешность<textarea class="field" id="char-appearance">'+esc(c.appearance||"")+'</textarea></label><label>Характер<textarea class="field" id="char-personality">'+esc(c.personality||"")+'</textarea></label><label>Манера речи<textarea class="field" id="char-speech">'+esc(c.speech_style||"")+'</textarea></label><label>Предыстория<textarea class="field" id="char-backstory">'+esc(c.backstory||"")+'</textarea></label><label>Цели<textarea class="field" id="char-goals">'+esc(c.goals||"")+'</textarea></label><label>Ветка<select class="field" id="char-branch"><option value="all_players" '+(branch==="all_players"?"selected":"")+'>Все игроки</option><option value="player_gender=female" '+(branch==="player_gender=female"?"selected":"")+'>Женская ветка</option><option value="player_gender=male" '+(branch==="player_gender=male"?"selected":"")+'>Мужская ветка</option></select></label><div class="modal-actions"><button class="btn outline" id="char-cancel">Отмена</button><button class="btn primary" id="char-save">Сохранить</button></div>');
+  $("#char-cancel").onclick=close;$("#char-save").onclick=async()=>{
+   const vp={...(c.voice_profile||{}),branch_condition:$("#char-branch").value};
+   const up=await db.from("story_characters").update({name:$("#char-name").value.trim(),role_label:$("#char-role").value.trim(),appearance:$("#char-appearance").value,personality:$("#char-personality").value,speech_style:$("#char-speech").value,backstory:$("#char-backstory").value,goals:$("#char-goals").value,voice_profile:vp,updated_at:new Date().toISOString()}).eq("id",c.id);
+   if(up.error){notify(up.error.message);return}close();storyEditor(o,storyId,episode.id);
+  };
+ });
+}
+
+async function adminSection(s){if(!staff()){notify("Панель доступна только владельцу и администраторам.");show("profile");return}let o=$("#admin-content");const labels={users:"Пользователи",blocked:"Заблокированные",stories:"Истории",schedule:"Расписание",bookings:"Записи",reviews:"Отзывы",stats:"Статистика",settings:"Настройки приложения"};$("#admin-menu").hidden=true;$("#admin-view").hidden=false;$("#admin-view-heading").textContent=labels[s]||"Раздел панели";$("#admin-back").onclick=()=>{ $("#admin-view").hidden=true;$("#admin-menu").hidden=false;o.innerHTML="";window.scrollTo(0,0)};window.scrollTo(0,0);o.innerHTML="Загружаем…";if(s==="stories"){await storiesAdmin(o);return}if(s==="users"||s==="blocked"){
  const initialTab=s==="blocked"?"blocked":"active";
  const [activeCount,blockedCount]=await Promise.all([
   db.from("profiles").select("id",{count:"exact",head:true}).eq("is_active",true).eq("is_blocked",false),
