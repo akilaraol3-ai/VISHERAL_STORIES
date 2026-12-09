@@ -110,3 +110,15 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 /* Крупные прямые стрелки у кнопок: справа и по вертикальному центру. */
 .btn{position:relative}
 .btn .btn-arrow{position:absolute;right:15px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;font-size:1.45em;font-weight:500;line-height:1;}
+
+
+/* Расписание: читаемые разделители дней и пустые ячейки. */
+.home-schedule-heading{display:block;width:100%;margin-bottom:16px}
+.home-schedule-heading h2{display:block;width:100%;line-height:1.02}
+.schedule-table-row{border-bottom:1px solid rgba(255,225,239,.2)}
+.schedule-table-row:last-child{border-bottom:0}
+.schedule-publish-note{display:block;width:100%;font-size:11px;line-height:1.45;color:#cba6b9}
+.schedule-empty{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:7px 11px;border:1px dashed rgba(255,225,239,.2);border-radius:10px;color:var(--muted);font-size:11px;white-space:nowrap}
+.btn:has(.btn-arrow){padding-right:48px}
+.btn .btn-arrow{right:15px}
+.cherry-mark-svg{width:1em;height:1em;display:block;overflow:visible}
