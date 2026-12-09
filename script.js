@@ -4,14 +4,14 @@ const URL="https://dmrdicmbqkymxlmyztau.supabase.co",KEY="sb_publishable_DYp1cVF
 const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}}),tg=window.Telegram?.WebApp;
 tg?.ready();tg?.expand();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const S={user:null,profile:null,role:"user",stories:[],story:null,slots:[],genre:"all",tab:"active",ratings:{},countdownTimer:null};
+const S={user:null,profile:null,role:"user",stories:[],story:null,slots:[],genre:"all",tab:"active",ratings:{},countdownTimer:null,homeScheduleAt:0,upcomingAt:0};
 function weekDates(tz){const p=new Intl.DateTimeFormat("en-US",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));const base=new Date(Date.UTC(Number(v.year),Number(v.month)-1,Number(v.day)));const dow=base.getUTCDay()||7;base.setUTCDate(base.getUTCDate()-dow+1);return Array.from({length:7},(_,i)=>new Date(Date.UTC(base.getUTCFullYear(),base.getUTCMonth(),base.getUTCDate()+i)))}function dayLabel(d){return d.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"})}
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const notify=m=>{let e=$("#toast");e.textContent=m;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2800)};
 const close=()=>$("#modal-root").innerHTML="";
 const modal=h=>{$("#modal-root").innerHTML='<div class="modal-backdrop"><div class="modal">'+h+'</div></div>';$("#modal-root").firstElementChild.onclick=e=>{if(e.target.classList.contains("modal-backdrop"))close()}};
 const staff=()=>["owner","admin"].includes(S.role),zone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||"Europe/Moscow",zoneLabel=z=>({"Europe/Kaliningrad":"Калининград","Europe/Moscow":"Москва","Europe/Samara":"Самара","Asia/Yekaterinburg":"Екатеринбург","Asia/Omsk":"Омск","Asia/Novosibirsk":"Новосибирск","Asia/Krasnoyarsk":"Красноярск","Asia/Irkutsk":"Иркутск","Asia/Yakutsk":"Якутск","Asia/Vladivostok":"Владивосток","Europe/Kyiv":"Киев","Europe/Minsk":"Минск","Asia/Almaty":"Алматы","Asia/Aqtau":"Актау","Asia/Aqtobe":"Актобе","Asia/Atyrau":"Атырау","Asia/Oral":"Уральск"}[z]||z);
-const show=n=>{$$(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+n));$$(".bottom-nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===n||(n==="detail"&&x.dataset.page==="catalog")||(n==="schedule"&&x.dataset.page==="catalog")));$("#home-links").hidden=n!=="home";window.scrollTo(0,0);if(n==="home"){loadUpcoming();loadHomeSchedule()}if(n==="profile")profile();if(n==="games")games();if(n==="admin")adminMenu()};
+const show=n=>{$(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+n));$$(".bottom-nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===n||(n==="detail"&&x.dataset.page==="catalog")||(n==="schedule"&&x.dataset.page==="catalog")));$("#home-links").hidden=n!=="home";window.scrollTo(0,0);if(n==="home"){loadUpcoming();loadHomeSchedule()}if(n==="profile")profile();if(n==="games")games();if(n==="admin")adminMenu()};
 const gate=(h,p)=>{$("#gate-title").innerHTML=h;$("#gate-copy").textContent=p;$("#gate").classList.remove("gate-loading")};
 function badName(v){let n=v.toLowerCase().replace(/ё/g,"е").replace(/[^a-zа-я0-9]+/g," ");let blocked=["\\u0445\\u0443\\u0439","\\u043f\\u0438\\u0437\\u0434","\\u0435\\u0431","\\u0431\\u043b\\u044f","\\u0441\\u0443\\u043a","\\u043c\\u0443\\u0434","\\u0433\\u0430\\u043d\\u0434","\\u0448\\u043b\\u044e","\\u0437\\u0430\\u043b\\u0443\\u043f","\\u0434\\u043e\\u043b\\u0431","\\u0443\\u0435\\u0431","\\u043f\\u0438\\u0434\\u043e\\u0440"];return blocked.some(x=>n.includes(JSON.parse('"'+x+'"')))}
 async function profileLoad(hint){let r=await db.from("profiles").select("*").eq("id",S.user.id).single();if(r.error)throw r.error;S.profile=r.data;let roles=await db.from("user_roles").select("role").eq("user_id",S.user.id);let rs=new Set((roles.data||[]).map(x=>x.role));S.role=rs.has("owner")?"owner":rs.has("admin")?"admin":S.profile.role==="owner"?"owner":S.profile.role==="admin"?"admin":hint==="owner"?"owner":"user";if(!S.profile.timezone){let z=zone();let saved=await db.from("profiles").update({timezone:z}).eq("id",S.user.id);if(!saved.error)S.profile.timezone=z}}
@@ -29,20 +29,33 @@ function enter(){
 async function loadUpcoming(){
  const r=await db.from("bookings").select("id,stories(title,cover_url),story_episodes(episode_number,title),schedule_slots(start_at)").eq("user_id",S.user.id).eq("status","confirmed").gt("schedule_slots.start_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(1);
  const host=$("#upcoming-content"),b=r.data?.[0];
- if(r.error||!b){host.innerHTML='<p class="muted">Выбери историю из каталога и найди своё время для прохождения.</p><button class="btn outline" data-page="catalog">Выбрать историю ↗</button>';host.querySelector("button").onclick=()=>show("catalog");return}
+ if(r.error||!b){if(S.countdownTimer){clearInterval(S.countdownTimer);S.countdownTimer=null}host.innerHTML='<p class="muted">Выбери историю из каталога и найди своё время для прохождения.</p><button class="btn outline" data-page="catalog">Выбрать историю ↗</button>';host.querySelector("button").onclick=()=>show("catalog");return}
  const when=b.schedule_slots?.start_at;
  host.innerHTML=(b.stories?.cover_url?'<img src="'+esc(b.stories.cover_url)+'" style="width:100%;height:135px;object-fit:cover;border-radius:15px;margin:8px 0">':"")+'<h2>'+esc(b.stories?.title)+'</h2><p class="muted">'+esc(b.story_episodes?(b.story_episodes.episode_number+". "+b.story_episodes.title):"История")+' · '+(when?new Date(when).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short",timeZone:S.profile.timezone||zone()}):"Время уточняется")+'</p><p id="countdown" class="eyebrow"></p>';
- if(when){if(S.countdownTimer)clearInterval(S.countdownTimer);const tick=()=>{const el=$("#countdown");if(!el)return;let d=new Date(when)-new Date();if(d<=0){el.textContent="ВРЕМЯ НАСТАЛО";return}let days=Math.floor(d/86400000),h=Math.floor(d%86400000/3600000),m=Math.floor(d%3600000/60000),s=Math.floor(d%60000/1000);el.textContent="ДО НАЧАЛА: "+(days?days+" д ":"")+h+" ч "+m+" мин "+s+" сек"};tick();S.countdownTimer=setInterval(tick,1000)}
+ if(when){if(S.countdownTimer)clearInterval(S.countdownTimer);const tick=()=>{const el=$("#countdown");if(!el)return;let d=new Date(when)-new Date();if(d<=0){el.textContent="ВРЕМЯ НАСТАЛО";return}let days=Math.floor(d/86400000),h=Math.floor(d%86400000/3600000),m=Math.floor(d%3600000/60000),s=Math.floor(d%60000/1000);el.textContent="ДО НАЧАЛА: "+(days?days+" д ":"")+h+" ч "+m+" мин "+s+" сек"};tick();S.countdownTimer=setInterval(tick,30000)}
+}
+function renderScheduleTable(days,groups,tz,buttonAttr){
+ const rows=days.map((d,i)=>{
+  const key=d.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});
+  const date=d.toLocaleDateString("ru-RU",{day:"numeric",month:"long",timeZone:"UTC"});
+  const weekday=d.toLocaleDateString("ru-RU",{weekday:"long",timeZone:"UTC"});
+  const slots=groups[key]||[];
+  const times=slots.map(x=>'<button class="slot '+(["full","closed"].includes(x.status)?"busy":"")+'" '+buttonAttr+'="'+x.id+'" '+(["full","closed"].includes(x.status)?"disabled":"")+'>'+new Date(x.start_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit",timeZone:tz})+'</button>').join("");
+  return '<div class="schedule-table-row"><div class="schedule-date"><b>'+esc(date)+'</b><span>'+esc(weekday)+'</span></div><div class="schedule-times">'+(i===0?'<span class="schedule-publish-note">В этот день публикуется график на неделю</span>':"")+(times||'<span class="schedule-empty" aria-label="Свободных окон пока нет"></span>')+'</div></div>';
+ }).join("");
+ return '<div class="schedule-table" role="table" aria-label="Расписание недели">'+rows+'</div>';
 }
 async function loadHomeSchedule(){
  const host=$("#home-schedule");if(!host)return;
+ if(Date.now()-S.homeScheduleAt<20000&&host.dataset.loaded==="1")return;
  const r=await db.rpc("get_public_schedule");if(r.error){host.innerHTML='<p class="muted">Расписание пока недоступно.</p>';return}
- const tz=S.profile.timezone||zone(),groups={};(r.data||[]).forEach(x=>{let k=new Date(x.start_at).toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:tz});(groups[k]??=[]).push(x)});
- const days=weekDates(tz);
- host.innerHTML=days.map((d,i)=>{let label=dayLabel(d);let list=groups[label]||[];return '<div class="day-card"><h3>'+esc(label)+'</h3>'+(i===0?'<p class="muted">В этот день публикуется расписание на неделю.</p>':"")+'<div class="slot-grid">'+(list.map(x=>'<button class="slot '+(x.status==="full"?"busy":"")+'" data-home-slot="'+x.id+'" '+(x.status==="full"?"disabled":"")+'>'+new Date(x.start_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit",timeZone:tz})+'</button>').join("")||'<span class="muted">Нет доступных окон</span>')+'</div></div>'}).join("");
- $$("[data-home-slot]").forEach(b=>b.onclick=()=>{modal('<h2>Сначала выбери историю</h2><p class="muted">Чтобы записаться на свободное время, сначала выбери историю в каталоге.</p><div class="modal-actions"><button class="btn outline" id="home-slot-cancel">Отмена</button><button class="btn primary" id="home-slot-catalog">Перейти в каталог ↗</button></div>');$("#home-slot-cancel").onclick=close;$("#home-slot-catalog").onclick=()=>{close();show("catalog")}});
+ const tz=S.profile.timezone||zone(),groups={};
+ (r.data||[]).forEach(x=>{let k=new Date(x.start_at).toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:tz});(groups[k]??=[]).push(x)});
+ host.innerHTML=renderScheduleTable(weekDates(tz),groups,tz,"data-home-slot");
+ host.dataset.loaded="1";S.homeScheduleAt=Date.now();
+ $$("[data-home-slot]").forEach(b=>b.onclick=()=>{modal('<h2>Сначала выбери историю</h2><p class="muted">Выбери историю, и после этого сможешь выбрать свободное время.</p><div class="modal-actions"><button class="btn outline" id="home-slot-cancel">Отмена</button><button class="btn primary" id="home-slot-catalog">К историям ↗</button></div>');$("#home-slot-cancel").onclick=close;$("#home-slot-catalog").onclick=()=>{close();show("catalog")}});
 }
-async function loadStories(){let r=await db.from("stories").select("id,title,description,genre,duration_minutes,cover_url,status,completion_status,price_amount,price_currency").in("status",["published","archived"]).order("sort_order");if(r.error){notify(r.error.message);return}S.stories=r.data||[];let rv=await db.from("reviews").select("story_id,rating");S.ratings={};(rv.data||[]).forEach(x=>{let v=S.ratings[x.story_id]||(S.ratings[x.story_id]={sum:0,count:0});v.sum+=Number(x.rating);v.count++});let gs=[...new Set(S.stories.flatMap(x=>x.genre||[]))];$("#genre-filters").innerHTML='<button class="chip selected" data-g="all">Все</button>'+gs.map(g=>'<button class="chip" data-g="'+esc(g)+'">'+esc(g)+'</button>').join("");$$("[data-g]").forEach(b=>b.onclick=()=>{S.genre=b.dataset.g;$$("[data-g]").forEach(x=>x.classList.toggle("selected",x===b));catalog()});$("#story-search").oninput=catalog;homeStories();catalog()}
+async function loadStories(){let r=await db.from("stories").select("id,title,description,genre,duration_minutes,cover_url,status,completion_status,price_amount,price_currency").in("status",["published","archived"]).order("sort_order");if(r.error){notify(r.error.message);return}S.stories=r.data||[];let rv=await db.from("reviews").select("story_id,rating");S.ratings={};(rv.data||[]).forEach(x=>{let v=S.ratings[x.story_id]||(S.ratings[x.story_id]={sum:0,count:0});v.sum+=Number(x.rating);v.count++});let gs=[...new Set(S.stories.flatMap(x=>x.genre||[]))];$("#genre-filters").innerHTML='<button class="chip selected" data-g="all">Все</button>'+gs.map(g=>'<button class="chip" data-g="'+esc(g)+'">'+esc(g)+'</button>').join("");$$("[data-g]").forEach(b=>b.onclick=()=>{S.genre=b.dataset.g;$$("[data-g]").forEach(x=>x.classList.toggle("selected",x===b));catalog()});$("#story-search").oninput=catalog;catalog()}
 function card(s){
  const cover=s.cover_url?'style="background-image:url(&quot;'+esc(s.cover_url)+'&quot;)"':"";
  if(s.status==="archived")return '<article class="story-card story-placeholder"><div class="story-art" '+cover+'><span class="story-genre">'+esc((s.genre||[]).join(" · ")||"История")+'</span><span class="story-status">Скоро</span><b class="story-title">'+esc(s.title)+'</b><span class="story-duration">Готовится</span></div><div class="story-side"><span class="muted">Сценарий пока не подключён</span><span class="muted">История скоро появится</span></div></article>';
@@ -80,9 +93,7 @@ async function schedule(id){
  S.slots=r.data||[];
  const tz=S.profile.timezone||zone(),groups={};
  S.slots.forEach(x=>{let d=new Date(x.start_at).toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:tz});(groups[d]??=[]).push(x)});
- const days=weekDates(tz);
- const content=days.map(d=>{let label=dayLabel(d);let list=groups[label]||[];let weekday=d.getUTCDay()===0?7:d.getUTCDay();return '<div class="day-card"><h3>'+esc(label)+'</h3>'+(weekday===1?'<p class="muted">В этот день публикуется расписание на неделю.</p>':"")+'<div class="slot-grid">'+(list.map(x=>'<button class="slot '+(["full","closed"].includes(x.status)?"busy":"")+'" data-slot="'+x.id+'" '+(["full","closed"].includes(x.status)?"disabled":"")+'>'+new Date(x.start_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit",timeZone:tz})+'</button>').join("")||'<span class="muted">Нет доступных окон</span>')+'</div></div>'}).join("");
- $("#schedule-list").innerHTML=content;
+ $("#schedule-list").innerHTML=renderScheduleTable(weekDates(tz),groups,tz,"data-slot");
  $$("[data-slot]").forEach(btn=>btn.onclick=()=>book(btn.dataset.slot));
  show("schedule");
 }
@@ -116,7 +127,7 @@ async function refreshCompletedCount(){
  if($("#completed-count"))$("#completed-count").textContent=String(count);
 }
 async function games(){
- if(staff()){$("#my-games-list").innerHTML='<button class="btn outline" id="chat-archive">Архив чатов игр ↗</button>';$("#chat-archive").onclick=()=>notify("Архив чатов игр подключим на следующем этапе.");return}
+ if(staff()){$(".tabs").hidden=true;$("#my-games-list").innerHTML='<button class="btn outline owner-week-archive" id="weekly-story-archive">Архив историй за неделю ↗</button><p class="muted">Здесь будут храниться истории прошедшей недели.</p>';$("#weekly-story-archive").onclick=()=>notify("Архив историй за неделю подключим на следующем этапе.");return}else{$(".tabs").hidden=false}
  let r=await db.from("bookings").select("id,status,story_id,created_at,stories(id,title,description,genre,duration_minutes,cover_url,completion_status)").eq("user_id",S.user.id).in("status",["pending","confirmed","completed"]).order("created_at",{ascending:false});
  if(r.error){$("#my-games-list").innerHTML='<p class="muted">Не удалось загрузить истории.</p>';return}
  const groups=new Map();
