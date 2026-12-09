@@ -27,7 +27,7 @@ function enter(){
  loadStories();show("home");checkPendingReview()
 }
 async function loadUpcoming(){
- const r=await db.from("bookings").select("id,stories(title,cover_url),story_episodes(episode_number,title),schedule_slots(start_at)").eq("user_id",S.user.id).eq("status","confirmed").order("created_at",{ascending:false}).limit(1);
+ const r=await db.from("bookings").select("id,stories(title,cover_url),story_episodes(episode_number,title),schedule_slots(start_at)").eq("user_id",S.user.id).eq("status","confirmed").gt("schedule_slots.start_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(1);
  const host=$("#upcoming-content"),b=r.data?.[0];
  if(r.error||!b){host.innerHTML='<p class="muted">Выбери историю из каталога и найди своё время для прохождения.</p><button class="btn outline" data-page="catalog">Выбрать историю ↗</button>';host.querySelector("button").onclick=()=>show("catalog");return}
  const when=b.schedule_slots?.start_at;
