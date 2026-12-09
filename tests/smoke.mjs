@@ -62,7 +62,7 @@ assert.ok(css.includes('.schedule-empty{display:block;width:100%;text-align:cent
 
 assert.match(css, /\.btn \.btn-arrow::after/);
 assert.match(css, /clip-path:polygon\(0 42%,66% 42%,66% 0,100% 50%,66% 100%,66% 58%,0 58%\)/);
-assert.match(html, /style\.css\?v=20261209-28/);
+assert.match(html, /style\.css\?v=20261209-29/);
 
 assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);
 assert.match(js, /Перейди в бота VISHERAL STORIES и нажми «Запустить»/);
@@ -81,3 +81,7 @@ assert.ok(js.includes("syncProfileIdentity()}"), "Pseudonym changes should updat
 assert.ok(js.includes("S.profile.timezone=z;close();profile();"), "Timezone should update local profile state immediately");
 assert.ok(js.includes("S.homeScheduleAt=0;"), "Timezone changes should refresh the home schedule immediately");
 assert.ok(js.includes("schedule(S.story.id)"), "Timezone changes should refresh the story schedule immediately");
+
+assert.ok(css.includes("border-radius:99px;background:currentColor"), "Arrow shaft should have rounded ends");
+assert.ok(css.includes("border-top:2.5px solid currentColor;border-right:2.5px solid currentColor"), "Arrow head should be formed from thin rounded strokes");
+assert.ok(css.includes("drop-shadow(0 0 5px rgba(178,105,255,.72))"), "Arrow should have a neon glow");
