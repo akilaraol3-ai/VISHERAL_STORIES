@@ -151,7 +151,7 @@ assert.ok(css.includes(".chat-narration") && css.includes(".chat-character") && 
 
 assert.match(js,/async function openStoryChat\(sessionId,title,viewer="player"\)/);
 assert.ok(js.includes('action:"owner_start"'),"Owner must explicitly launch the shared session");
-assert.ok(js.includes('Чат будет доступен после запуска владельцем'),"Player must wait for owner launch");
+assert.ok(js.includes('Чат подготовится за 5 минут до начала'),"Player must wait for owner launch");
 assert.ok(js.includes('data-owner-open'),"Owner must see open-chat control for confirmed bookings");
 assert.ok(js.includes('storyEventChannel=db.channel'),"Player and owner views must receive shared chat updates");
 assert.ok(js.includes('S.chatViewer==="owner"'),"Owner chat must be read-only");
