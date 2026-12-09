@@ -122,7 +122,7 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
   filter:drop-shadow(0 0 2px rgba(190,91,116,.72)) drop-shadow(0 0 5px rgba(151,55,82,.48));
 }
 .btn .btn-arrow::before{
-  content:"";position:absolute;left:0;top:50%;width:13px;height:1.6px;
+  content:"";position:absolute;left:0;top:50%;width:18px;height:1.6px;
   background:currentColor;transform:translateY(-50%);
 }
 .btn .btn-arrow::after{
