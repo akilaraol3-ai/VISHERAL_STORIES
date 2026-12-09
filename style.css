@@ -145,3 +145,11 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 /* Прямая ссылка на бота для входа с обычной страницы сайта. */
 .gate-bot-link{display:inline-flex;align-items:center;justify-content:center;position:relative;width:min(100%,320px);margin:18px auto 0;padding:14px 58px 14px 22px;text-decoration:none}
 .gate-bot-link[hidden]{display:none}
+
+/* Компактная цельная стрелка на кнопках. */
+.btn:has(.btn-arrow){padding-right:52px}
+.btn .btn-arrow{position:absolute;right:16px;top:50%;transform:translateY(-50%);display:block;width:25px;height:14px;font-size:0;line-height:0;pointer-events:none}
+.btn .btn-arrow::before{content:none}
+.btn .btn-arrow::after{content:"";position:absolute;inset:0;background:currentColor;clip-path:polygon(0 42%,66% 42%,66% 0,100% 50%,66% 100%,66% 58%,0 58%);transform:none;border:0;border-radius:0}
+.upcoming .btn{padding-right:52px}
+.upcoming .btn .btn-arrow{right:16px}
