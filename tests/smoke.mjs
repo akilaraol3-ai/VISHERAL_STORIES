@@ -74,7 +74,7 @@ assert.ok(css.includes(".schedule-empty{display:inline-flex;align-items:center;j
 assert.ok(css.includes('"Cormorant Garamond"') && css.includes('"Manrope"') && html.includes("family=Cormorant+Garamond") && html.includes("family=Manrope"), "Agreed Cormorant Garamond and Manrope typography should be loaded and used");
 assert.ok(css.includes(".home-schedule-heading{display:block;text-align:left"), "Home weekly schedule heading should stay stacked and left aligned");
 
-assert.ok(html.includes("style.css?v=20261209-44"), "Stylesheet cache version should be refreshed");
+assert.ok(html.includes("style.css?v=20261209-45"), "Stylesheet cache version should be refreshed");
 
 assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);
 assert.ok(html.includes('Войти в приложение <span class="btn-arrow" aria-hidden="true">›</span>'), "Player login button must use the shared simple chevron");
