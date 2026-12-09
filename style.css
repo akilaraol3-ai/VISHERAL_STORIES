@@ -206,8 +206,8 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 #modal-root .user-telegram-link b{font-size:15px;overflow-wrap:anywhere}
 #modal-root .user-telegram-id{font-size:12px;color:var(--muted,#aaa);overflow-wrap:anywhere}
 #modal-root .user-telegram-arrow{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:22px;color:#c6a7d9}
-#modal-root .user-card-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;width:100%;margin-top:16px;visibility:visible!important;opacity:1!important}
-#modal-root .user-card-actions .btn{display:flex!important;align-items:center;justify-content:center;box-sizing:border-box;min-width:0;width:100%;min-height:46px;padding:9px 4px;font-size:clamp(9px,2.65vw,11px);line-height:1.1;letter-spacing:-.035em;white-space:nowrap;overflow-wrap:normal;word-break:normal;visibility:visible!important;opacity:1!important}
+#modal-root .user-card-actions{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px;width:100%;margin-top:16px;visibility:visible!important;opacity:1!important}
+#modal-root .user-card-actions .btn{display:flex!important;align-items:center;justify-content:center;box-sizing:border-box;min-width:0;width:100%;min-height:46px;padding:11px 12px;font-size:13px!important;line-height:1.2;letter-spacing:0;white-space:nowrap!important;overflow-wrap:normal!important;word-break:keep-all!important;flex-wrap:nowrap!important;visibility:visible!important;opacity:1!important}
 
 .user-tabs{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 15px}
 .user-tab{min-width:0;padding:12px 9px;border:1px solid rgba(207,145,186,.22);border-radius:13px;background:rgba(255,255,255,.035);color:var(--muted);font:600 13px/1.25 Manrope,sans-serif;transition:background .18s,border-color .18s,color .18s}
