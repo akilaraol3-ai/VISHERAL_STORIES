@@ -194,3 +194,17 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 #modal-root .modal-actions .btn{box-sizing:border-box;min-width:0;max-width:100%;width:100%;white-space:normal;overflow-wrap:anywhere}
 #modal-root #role{grid-column:1/-1}
 #modal-root .modal-actions>a{min-width:0;max-width:100%;overflow-wrap:anywhere}
+
+
+/* Карточка пользователя: Telegram-плашка целиком открывает личный чат. */
+#modal-root .user-card-head{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:18px;text-align:center}
+#modal-root .user-card-head h2{margin:0}
+#modal-root .user-card-avatar{width:76px;height:76px;object-fit:cover;font-size:28px}
+#modal-root .user-telegram-link{position:relative;display:flex;flex-direction:column;gap:5px;width:100%;min-width:0;box-sizing:border-box;padding:15px 44px 15px 16px;border:1px solid rgba(137,167,211,.24);border-radius:16px;background:linear-gradient(120deg,rgba(70,94,145,.22),rgba(112,74,128,.18));color:inherit;text-decoration:none;transition:background .18s,border-color .18s,transform .18s}
+#modal-root .user-telegram-link:active{background:rgba(120,94,160,.32);border-color:rgba(190,151,219,.55);transform:scale(.99)}
+#modal-root .user-telegram-label{font-size:10px;letter-spacing:.16em;color:#b9a6d1}
+#modal-root .user-telegram-link b{font-size:15px;overflow-wrap:anywhere}
+#modal-root .user-telegram-id{font-size:12px;color:var(--muted,#aaa);overflow-wrap:anywhere}
+#modal-root .user-telegram-arrow{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:22px;color:#c6a7d9}
+#modal-root .user-card-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;width:100%;margin-top:16px}
+#modal-root .user-card-actions .btn{box-sizing:border-box;min-width:0;width:100%;white-space:normal;overflow-wrap:anywhere}
