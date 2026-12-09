@@ -185,6 +185,7 @@ async function scheduleAdmin(o){
   notify("Шаблон расписания сохранён.");scheduleAdmin(o);
  };
 }
+}
 async function adminBookings(o){
  let r=await db.from("bookings").select("id,created_at,episode_id,profiles(pseudonym,telegram_username,telegram_id),stories(title),story_episodes(episode_number,title),schedule_slots(start_at)").eq("status","pending").order("created_at");
  if(r.error){o.textContent=r.error.message;return}
