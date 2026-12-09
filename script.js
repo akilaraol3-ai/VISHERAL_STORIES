@@ -29,7 +29,7 @@ function enter(){
  loadStories();show("home")
 }
 async function loadUpcoming(){
- const r=await db.from("bookings").select("id,stories(title,cover_url),story_episodes(episode_number,title),schedule_slots(start_at)").eq("user_id",S.user.id).eq("status","confirmed").gte("schedule_slots.start_at",new Date(Date.now()-3*3600000).toISOString()).order("created_at",{ascending:false}).limit(1);
+ const r=await db.from("bookings").select("id,stories(title,cover_url),story_episodes!bookings_episode_id_fkey(episode_number,title),schedule_slots(start_at)").eq("user_id",S.user.id).eq("status","confirmed").gte("schedule_slots.start_at",new Date(Date.now()-3*3600000).toISOString()).order("created_at",{ascending:false}).limit(1);
  const host=$("#upcoming-content"),b=r.data?.[0];
  if(r.error||!b){if(S.countdownTimer){clearInterval(S.countdownTimer);S.countdownTimer=null}host.innerHTML='<p class="muted">Выбери историю из каталога и найди своё время для прохождения.</p><button class="btn outline" data-page="catalog">Выбрать историю <span class="btn-arrow">›</span></button>';host.querySelector("button").onclick=()=>show("catalog");return}
  const when=b.schedule_slots?.start_at;
@@ -469,7 +469,7 @@ async function scheduleAdmin(o){
 }
 }
 async function adminBookings(o){
- let r=await db.from("bookings").select("id,status,created_at,episode_id,profiles(pseudonym,telegram_username,telegram_id),stories(title),story_episodes(episode_number,title),schedule_slots(start_at),story_sessions(id,status,state)").in("status",["pending","confirmed"]).order("created_at",{ascending:false});
+ let r=await db.from("bookings").select("id,status,created_at,episode_id,profiles(pseudonym,telegram_username,telegram_id),stories(title),story_episodes!bookings_episode_id_fkey(episode_number,title),schedule_slots(start_at),story_sessions(id,status,state)").in("status",["pending","confirmed"]).order("created_at",{ascending:false});
  if(r.error){o.textContent=r.error.message;return}
  o.innerHTML=(r.data||[]).map(b=>{
   let tg=b.profiles?.telegram_username?"https://t.me/"+encodeURIComponent(b.profiles.telegram_username):"tg://user?id="+encodeURIComponent(b.profiles?.telegram_id||"");
