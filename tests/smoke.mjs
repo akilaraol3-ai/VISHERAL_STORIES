@@ -10,6 +10,12 @@ for(const id of ["gate","nickname-form","maintenance-screen","shell","page-home"
 for(const phrase of ["О нас","Как записаться","Правила","Контакты","Истории,","в которых ты"]) assert.ok(html.includes(phrase),"Missing home content: "+phrase);
 for(const feature of ["telegram-auth","verifyOtp","badName","request_booking_episode","story_progress","schedule_templates","review_booking_request_with_reason","set_user_role","user-avatars","deployment-status","countdown","Пользователи","Отзывы"]) assert.ok(js.includes(feature),"Missing core behavior: "+feature);
 assert.match(js,/async function boot/);
+assert.match(html, /id="admin-view" class="admin-view" hidden/);
+assert.match(html, /id="admin-back"[^>]*>← Назад к панели</);
+assert.ok(js.includes('$("#admin-menu").hidden=true;$("#admin-view").hidden=false'));
+assert.ok(js.includes('$("#admin-view").hidden=true;$("#admin-menu").hidden=false'));
+assert.match(css, /\.admin-menu\{display:flex;flex-direction:column/);
+assert.match(css, /\.admin-menu button\{display:flex;[\s\S]*width:100%/);
 assert.match(js,/async function scheduleAdmin/);
 assert.match(js,/async function loadUpcoming/);
 assert.match(css,/--berry:/);
@@ -65,7 +71,7 @@ assert.ok(css.includes(".schedule-empty{display:inline-flex;align-items:center;j
 assert.ok(css.includes('"Cormorant Garamond"') && css.includes('"Manrope"') && html.includes("family=Cormorant+Garamond") && html.includes("family=Manrope"), "Agreed Cormorant Garamond and Manrope typography should be loaded and used");
 assert.ok(css.includes(".home-schedule-heading{display:block;text-align:left"), "Home weekly schedule heading should stay stacked and left aligned");
 
-assert.ok(html.includes("style.css?v=20261209-43"), "Stylesheet cache version should be refreshed");
+assert.ok(html.includes("style.css?v=20261209-44"), "Stylesheet cache version should be refreshed");
 
 assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);
 assert.ok(html.includes('Войти в приложение <span class="btn-arrow" aria-hidden="true">›</span>'), "Player login button must use the shared simple chevron");
