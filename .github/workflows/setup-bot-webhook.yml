@@ -1,9 +1,6 @@
 name: Configure VISHERAL STORIES Telegram webhook
 
 on:
-  push:
-    paths:
-      - ".github/workflows/setup-bot-webhook.yml"
   workflow_dispatch:
 
 permissions:
