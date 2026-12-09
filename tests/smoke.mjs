@@ -24,9 +24,9 @@ assert.doesNotMatch(html, /hero-orbit/);
 assert.doesNotMatch(html, /Истории для тебя|home-stories/);
 assert.match(html, /cherry-mark-svg/);
 assert.match(html, /aria-label="Две вишни"/);
-assert.match(html, /M34 48 C37 34 43 22 51 15/);
-assert.match(html, /M34 43 C22 41 13 49 12 62/);
-assert.match(html, /M51 17 C57 7 70 6 78 11/);
+assert.match(html, /M32 47 C35 34 43 21 51 14/);
+assert.match(html, /M32 43 C24 40 16 47 13 58/);
+assert.match(html, /M51 16 C58 7 70 7 78 12/);
 assert.doesNotMatch(html, /brand-letter/);
 assert.match(js, /function renderScheduleTable/);
 assert.ok(js.includes('host.innerHTML=renderScheduleTable(days,emptyGroups,tz,"data-home-slot")'));
@@ -59,3 +59,8 @@ assert.ok(js.includes('const time="15:00"'), "Schedule editor should save the fi
 
 assert.ok(js.includes('(times||(i===0?"":\'<span class="schedule-empty">Записи нет</span>\'))'), "Monday publication row must not show an empty-state label");
 assert.ok(css.includes('.schedule-empty{display:block;width:100%;text-align:center'), "Empty schedule labels should be centered");
+
+assert.match(css, /\.btn \.btn-arrow::before/);
+assert.match(css, /\.btn \.btn-arrow::after/);
+assert.match(css, /width:34px;height:22px;font-size:0/);
+assert.match(html, /style\.css\?v=20261209-24/);
