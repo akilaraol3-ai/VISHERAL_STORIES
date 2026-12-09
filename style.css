@@ -105,3 +105,8 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 .avatar-image{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;object-position:center;border-radius:50%}
 
 .schedule-note{margin:10px 2px 0;font-size:12px;color:var(--muted)}
+
+
+/* Крупные прямые стрелки у кнопок: справа и по вертикальному центру. */
+.btn{position:relative}
+.btn .btn-arrow{position:absolute;right:15px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;font-size:1.45em;font-weight:500;line-height:1;}
