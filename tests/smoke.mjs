@@ -23,10 +23,10 @@ assert.match(html, /<h1>Истории, в которых ты<br><em>главн
 assert.doesNotMatch(html, /hero-orbit/);
 assert.doesNotMatch(html, /Истории для тебя|home-stories/);
 assert.match(html, /cherry-mark-svg/);
-assert.match(html, /Перевёрнутая пара вишен/);
-assert.match(html, /M31 28 C32 18 39 13 50 10/);
-assert.match(html, /Q29 32 33 27/);
-assert.match(html, /M51 11 C56 3 67 2 76 6/);
+assert.match(html, /aria-label="Вишня"/);
+assert.match(html, /M49 42 C48 31 53 20 64 13/);
+assert.match(html, /C49 39 C45 44 42 47 38 48/);
+assert.match(html, /C58 23 64 9 79 7/);
 assert.doesNotMatch(html, /brand-letter/);
 assert.match(js, /function renderScheduleTable/);
 assert.ok(js.includes('host.innerHTML=renderScheduleTable(days,emptyGroups,tz,"data-home-slot")'));
@@ -46,3 +46,10 @@ assert.match(css, /-webkit-tap-highlight-color:transparent/);
 
 console.log("VISHERAL STORIES new-structure smoke checks passed");
 console.log("Checked JS syntax, "+ids.length+" unique HTML IDs, Telegram gate, pseudonym, navigation, schedule, profile, reviews, staff controls, and seasonal design.");
+
+assert.ok(js.includes('Записи нет'), "Empty schedule cells should say there are no bookings");
+assert.ok(js.includes('автоматически в понедельник в 15:00'), "Schedule should explain its automatic Monday 15:00 publication");
+assert.ok(js.includes('x.title.toLowerCase().includes(q)&&(S.genre==="all"'), "Search should match titles across all genres");
+assert.match(html, /<h2>Расписание<br>недели<\/h2>/);
+assert.doesNotMatch(html, /Обновляется по понедельникам/);
+assert.match(css, /\.btn:has\(\.btn-arrow\)\{padding-right:48px\}/);
