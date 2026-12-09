@@ -46,7 +46,8 @@ for(const genre of ["Комедия","Приключения","Триллер","
 assert.match(js, /avatar-image/);
 assert.doesNotMatch(js, /(?<!\\$)\\$\\([^()\\n]*\\)\\.forEach/, "Collections must use querySelectorAll, not querySelector");
 assert.doesNotMatch(js, /(?<!\\$)\\$\\((?:"[^"]*"|'[^']*')\\)\\.(?:forEach|map|filter|find|some|every|reduce)/, "A single querySelector result must never be treated as a collection");
-assert.ok(js.includes('$(".page").forEach') && js.includes('if(n==="admin"&&!staff())'), "Page navigation must query all pages and guard the admin route");
+assert.ok(js.includes('$$(".page").forEach') && js.includes('if(n==="admin"&&!staff())'), "Page navigation must query all pages and guard the admin route");
+assert.doesNotMatch(js, /(?<!\\$)\\$\\((?:"[^"]*"|'[^']*')\\)\\.(?:forEach|map|filter|find|some|every|reduce)/, "querySelector must not be used as a collection");
 assert.ok(!js.includes('$("[data-page]").forEach') && !js.includes('$(".page").forEach'), "querySelector must not be used as a collection");
 assert.ok(css.includes(".profile-head .avatar{") && css.includes("box-shadow:0 0 12px rgba(232,125,190,.82)") && css.includes("border:0;background:transparent"), "Profile photo should have neon glow without a visible frame");
 assert.match(css, /profile-head \.profile-avatar-image/);
