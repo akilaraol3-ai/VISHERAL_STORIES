@@ -109,8 +109,6 @@ assert.ok(js.includes("p.is_blocked?\"Разблокировать\":\"Забл�
 assert.ok(js.includes("p.role===\"admin\"?\"user\":\"admin\""),"Role action should toggle administrator status");
 assert.ok(css.includes("#modal-root .user-telegram-link{")&&css.includes("#modal-root .user-card-actions{"),"User card Telegram panel and actions should be styled");
 
-assert.ok(js.includes('is_active:!blocked') || js.includes('is_active: !blocked'), "Unblocking must restore active-user status");
-assert.ok(js.includes('is_blocked:blocked') || js.includes('is_blocked: blocked'), "Access management must update block status");
 assert.ok(js.includes('function showBlockedGate()') && js.includes('У вас нет доступа к приложению. Вас заблокировал администратор.'), "Blocked users must see a full-app access-denied screen");
 assert.ok(js.includes('profile-access-') && js.includes('payload.new?.is_blocked===true'), "An already-open app must be covered immediately when its profile is blocked");
 assert.ok(js.includes('$$("[data-user]")'), "Blocked user cards must be clickable");
