@@ -113,3 +113,11 @@ assert.ok(js.includes('function showBlockedGate()') && js.includes('У вас н
 assert.ok(js.includes('profile-access-') && js.includes('payload.new?.is_blocked===true'), "An already-open app must be covered immediately when its profile is blocked");
 assert.ok(js.includes('$$("[data-user]")'), "Blocked user cards must be clickable");
 assert.ok(js.includes('adminSection(next?"blocked":"users")'), "Block and unblock actions must move users between the correct lists");
+
+assert.ok(js.includes('items=[["users","Пользователи"],["stories"'), "Blocked users should be a tab inside Users, not a separate owner-menu section");
+assert.ok(js.includes('Пользователи ("+activeTotal+")'), "Users section heading should show the active-user count");
+assert.ok(js.includes('data-user-tab="active">Активные ('), "Users view should have an Active tab with the active count");
+assert.ok(js.includes('data-user-tab="blocked">Заблокированные ('), "Users view should have a separate Blocked tab");
+assert.ok(js.includes('adminSection("users")'), "Unblocking should return to the combined Users section");
+assert.ok(css.includes(".user-tabs{display:grid;grid-template-columns:1fr 1fr") && css.includes(".user-tab.active{"), "User tabs should have a clear selected state");
+assert.ok(html.includes("style.css?v=20261209-47") && html.includes("script.js?v=20261209-47"), "Users tabs change should refresh cached assets");
