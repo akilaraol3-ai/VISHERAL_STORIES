@@ -11,7 +11,7 @@ const notify=m=>{let e=$("#toast");e.textContent=m;e.classList.add("show");setTi
 const close=()=>$("#modal-root").innerHTML="";
 const modal=h=>{$("#modal-root").innerHTML='<div class="modal-backdrop"><div class="modal">'+h+'</div></div>';$("#modal-root").firstElementChild.onclick=e=>{if(e.target.classList.contains("modal-backdrop"))close()}};
 const staff=()=>["owner","admin"].includes(S.role),zone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||"Europe/Moscow",zoneLabel=z=>({"Europe/Kaliningrad":"Калининград","Europe/Moscow":"Москва","Europe/Samara":"Самара","Asia/Yekaterinburg":"Екатеринбург","Asia/Omsk":"Омск","Asia/Novosibirsk":"Новосибирск","Asia/Krasnoyarsk":"Красноярск","Asia/Irkutsk":"Иркутск","Asia/Yakutsk":"Якутск","Asia/Vladivostok":"Владивосток","Europe/Kyiv":"Киев","Europe/Minsk":"Минск","Asia/Almaty":"Алматы","Asia/Aqtau":"Актау","Asia/Aqtobe":"Актобе","Asia/Atyrau":"Атырау","Asia/Oral":"Уральск"}[z]||z);
-const show=n=>{if(n==="admin"&&!staff()){notify("Панель доступна только владельцу и администраторам.");n="profile"}$(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+n));$$(".bottom-nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===n||(n==="detail"&&x.dataset.page==="catalog")||(n==="schedule"&&x.dataset.page==="catalog")));$("#home-links").hidden=n!=="home";window.scrollTo(0,0);if(n==="home"){loadUpcoming();loadHomeSchedule()}if(n==="profile")profile();if(n==="games")games();if(n==="admin")adminMenu()};
+const show=n=>{if(n==="admin"&&!staff()){notify("Панель доступна только владельцу и администраторам.");n="profile"}$$(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+n));$$(".bottom-nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===n||(n==="detail"&&x.dataset.page==="catalog")||(n==="schedule"&&x.dataset.page==="catalog")));$("#home-links").hidden=n!=="home";window.scrollTo(0,0);if(n==="home"){loadUpcoming();loadHomeSchedule()}if(n==="profile")profile();if(n==="games")games();if(n==="admin")adminMenu()};
 const gate=(h,p)=>{$("#gate-title").innerHTML=h;$("#gate-copy").textContent=p;$("#gate").classList.remove("gate-loading")};
 function showBlockedGate(){$("#shell").hidden=true;$("#maintenance-screen").hidden=true;$("#nickname-form").hidden=true;$("#gate").hidden=false;gate("Доступ<br><em>заблокирован</em>","У вас нет доступа к приложению. Вас заблокировал администратор.");}
 function badName(v){let n=v.toLowerCase().replace(/ё/g,"е").replace(/[^a-zа-я0-9]+/g," ");let blocked=["\\u0445\\u0443\\u0439","\\u043f\\u0438\\u0437\\u0434","\\u0435\\u0431","\\u0431\\u043b\\u044f","\\u0441\\u0443\\u043a","\\u043c\\u0443\\u0434","\\u0433\\u0430\\u043d\\u0434","\\u0448\\u043b\\u044e","\\u0437\\u0430\\u043b\\u0443\\u043f","\\u0434\\u043e\\u043b\\u0431","\\u0443\\u0435\\u0431","\\u043f\\u0438\\u0434\\u043e\\u0440"];return blocked.some(x=>n.includes(JSON.parse('"'+x+'"')))}
@@ -220,11 +220,11 @@ async function storiesAdmin(o){
   }).join(""):'<p class="muted story-empty">Историй пока нет. Создай первую историю.</p>';
   pages.innerHTML=total>1?'<button class="btn outline" id="story-prev" '+(page===1?'disabled':'')+'>Назад</button><span>Страница '+page+' из '+total+'</span><button class="btn outline" id="story-next" '+(page===total?'disabled':'')+'>Далее</button>':'';
   $("#story-prev")?.addEventListener("click",()=>{page--;render()});$("#story-next")?.addEventListener("click",()=>{page++;render()});
-  $("[data-story-open]").forEach(b=>b.onclick=()=>storyEditor(o,b.dataset.storyOpen));
+  $$("[data-story-open]").forEach(b=>b.onclick=()=>storyEditor(o,b.dataset.storyOpen));
  }
  $("#story-filter").onchange=e=>{filter=e.target.value;page=1;render()};
  $("#story-search").oninput=e=>{query=e.target.value.trim().toLocaleLowerCase("ru");page=1;render()};
- $("[data-counter]").forEach(b=>b.onclick=()=>{$("#story-filter").value=b.dataset.counter;filter=b.dataset.counter;page=1;render()});
+ $$("[data-counter]").forEach(b=>b.onclick=()=>{$("#story-filter").value=b.dataset.counter;filter=b.dataset.counter;page=1;render()});
  $("#story-create").onclick=async()=>{
   const x=await db.from("stories").insert({title:"Новая история",description:"",genre:[],status:"draft",completion_status:"in_progress",author_id:S.user.id,ai_mode:"scripted",settings:{age_rating:"",player_role:{is_player_character:true,narration_person:"second_person",neutral_until_gender_known:true}}}).select("*").single();
   if(x.error){notify(x.error.message);return}
@@ -325,7 +325,7 @@ async function storyEditor(o,storyId,focusEpisodeId){
   if(up.error){notify(up.error.message);return}notify("Исходный сценарий сохранён.");
  };
  $("#ed-source-file").onchange=async e=>{const f=e.target.files?.[0];if(!f)return;$("#ed-source").value=await f.text();notify("Текст загружен в редактор. Нажми «Сохранить исходный текст» после проверки.")};
- $("[data-scene-save]").forEach(b=>b.onclick=async()=>{
+ $$("[data-scene-save]").forEach(b=>b.onclick=async()=>{
   const id=b.dataset.sceneSave;const up=await db.from("story_scenes").update({title:$('[data-scene-title="'+id+'"]').value.trim(),opening_text:$('[data-scene-opening="'+id+'"]').value,director_notes:$('[data-scene-notes="'+id+'"]').value,updated_at:new Date().toISOString()}).eq("id",id);
   if(up.error){notify(up.error.message);return}notify("Сцена сохранена.");
  });
@@ -334,7 +334,7 @@ async function storyEditor(o,storyId,focusEpisodeId){
   const up=await db.from("story_scenes").insert({story_id:storyId,episode_id:episode.id,title:"Новая сцена",scene_order:next,opening_text:"",director_notes:"",script_events:[],is_start:false}).select("id").single();
   if(up.error){notify(up.error.message);return}storyEditor(o,storyId,episode.id);
  };
- $("[data-scene-media]").forEach(input=>input.onchange=async()=>{
+ $$("[data-scene-media]").forEach(input=>input.onchange=async()=>{
   const file=input.files?.[0];if(!file)return;const id=input.dataset.sceneMedia;
   try{
    const url=await storyUpload(file,storyId,"scene-media");
@@ -353,7 +353,7 @@ async function storyEditor(o,storyId,focusEpisodeId){
    if(up.error){notify(up.error.message);return}close();storyEditor(o,storyId,episode.id);
   };
  };
- $("[data-character-edit]").forEach(b=>b.onclick=()=>{
+ $$("[data-character-edit]").forEach(b=>b.onclick=()=>{
   const c=characters.find(x=>x.id===b.dataset.characterEdit);if(!c)return;
   const branch=c.voice_profile?.branch_condition||"all_players";
   modal('<h2>Персонаж · '+esc(c.name)+'</h2><label>Имя<input class="field" id="char-name" value="'+esc(c.name)+'"></label><label>Роль<input class="field" id="char-role" value="'+esc(c.role_label||"")+'"></label><label>Внешность<textarea class="field" id="char-appearance">'+esc(c.appearance||"")+'</textarea></label><label>Характер<textarea class="field" id="char-personality">'+esc(c.personality||"")+'</textarea></label><label>Манера речи<textarea class="field" id="char-speech">'+esc(c.speech_style||"")+'</textarea></label><label>Предыстория<textarea class="field" id="char-backstory">'+esc(c.backstory||"")+'</textarea></label><label>Цели<textarea class="field" id="char-goals">'+esc(c.goals||"")+'</textarea></label><label>Ветка<select class="field" id="char-branch"><option value="all_players" '+(branch==="all_players"?"selected":"")+'>Все игроки</option><option value="player_gender=female" '+(branch==="player_gender=female"?"selected":"")+'>Женская ветка</option><option value="player_gender=male" '+(branch==="player_gender=male"?"selected":"")+'>Мужская ветка</option></select></label><div class="modal-actions"><button class="btn outline" id="char-cancel">Отмена</button><button class="btn primary" id="char-save">Сохранить</button></div>');
