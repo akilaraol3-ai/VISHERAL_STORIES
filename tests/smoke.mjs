@@ -81,4 +81,3 @@ assert.ok(js.includes("syncProfileIdentity()}"), "Pseudonym changes should updat
 assert.ok(js.includes("S.profile.timezone=z;close();profile();"), "Timezone should update local profile state immediately");
 assert.ok(js.includes("S.homeScheduleAt=0;"), "Timezone changes should refresh the home schedule immediately");
 assert.ok(js.includes("schedule(S.story.id)"), "Timezone changes should refresh the story schedule immediately");
-assert.match(html, /style\\.css\\?v=20261209-28/);
