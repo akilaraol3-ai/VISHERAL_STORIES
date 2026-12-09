@@ -93,3 +93,5 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 #home-stories{display:none}
 @media(max-width:420px){.schedule-table-row{grid-template-columns:105px minmax(0,1fr);gap:8px;padding:12px 10px}.schedule-date b{font-size:12px}.schedule-publish-note{font-size:10px}.profile-shortcut{gap:7px;padding-right:10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* Interface QA checkpoint: weekly table, berry palette, compact profile and reduced mobile effects. */
