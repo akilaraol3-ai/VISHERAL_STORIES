@@ -265,3 +265,4 @@ function reject(id){modal('<h2>Причина отклонения</h2><textarea
 $$("[data-page]").forEach(b=>b.onclick=()=>show(b.dataset.page));$$(".brand").forEach(b=>b.onclick=()=>show("home"));
 boot().catch(e=>{console.error(e);gate("Не удалось войти<br><em>в приложение</em>",e.message)});
 })
+// Users panel: active and blocked accounts are displayed in separate tabs.
