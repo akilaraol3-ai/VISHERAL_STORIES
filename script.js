@@ -127,12 +127,12 @@ async function games(){
   const completed=item.story.completion_status==="completed"&&all.length>0&&all.every(ep=>done.has(ep.id));
   if((S.tab==="completed")!==completed)continue;
   let extra=completed?'<span class="good">Пройдена ✓</span>':'<span class="muted">В процессе</span>';
-  if(completed&&!review.data){const last=item.bookings.find(x=>x.status==="completed");if(last)extra+='<button class="btn primary" data-review="'+last.id+'">Оставить отзыв</button>'}
+  if(completed&&!review.data){const last=item.bookings.find(x=>x.status==="completed");if(last)extra+='<button class="btn primary" data-review="'+last.id+'" data-title="'+esc(item.story.title)+'">Оставить отзыв</button>'}
   if(review.data)extra+='<span class="good">Отзыв отправлен ✓</span>';
   cards.push(card(item.story)+'<div class="episode-row">'+extra+'</div>');
  }
  $("#my-games-list").innerHTML=cards.join("")||'<p class="muted">Здесь пока пусто.</p>';
- bindStories();$$("[data-review]").forEach(b=>b.onclick=()=>openReview(b.dataset.review));
+ bindStories();$$("[data-review]").forEach(b=>b.onclick=()=>openReview(b.dataset.review,b.dataset.title));
 }
 async function checkPendingReview(){
  if(staff())return;
