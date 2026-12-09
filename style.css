@@ -133,3 +133,11 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 .schedule-publish-note{flex-basis:100%;margin-bottom:4px}
 
 .schedule-empty{display:block;width:100%;text-align:center;align-self:center;margin:auto;padding:10px 8px}
+
+/* Крупные направляющие стрелки: длинная полоса и чёткий наконечник, строго справа и по центру кнопки. */
+.btn:has(.btn-arrow){padding-right:62px}
+.btn .btn-arrow{position:absolute;right:17px;top:50%;transform:translateY(-50%);display:block;width:34px;height:22px;font-size:0;line-height:0;pointer-events:none}
+.btn .btn-arrow::before{content:"";position:absolute;left:0;right:7px;top:50%;height:3px;border-radius:3px;background:currentColor;transform:translateY(-50%)}
+.btn .btn-arrow::after{content:"";position:absolute;right:1px;top:50%;width:12px;height:12px;border-top:3px solid currentColor;border-right:3px solid currentColor;transform:translateY(-50%) rotate(45deg);border-radius:1px}
+.upcoming .btn{padding-right:62px}
+.upcoming .btn .btn-arrow{right:17px}
