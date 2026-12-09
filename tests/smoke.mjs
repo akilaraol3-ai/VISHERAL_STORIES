@@ -7,7 +7,7 @@ new Function(js);
 const ids=[...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x=>x[1]);
 assert.deepEqual(ids.filter((id,i)=>ids.indexOf(id)!==i),[],"Duplicate HTML IDs");
 for(const id of ["gate","nickname-form","maintenance-screen","shell","page-home","page-catalog","page-detail","page-schedule","page-profile","page-games","page-admin","modal-root","toast"]) assert.ok(ids.includes(id),"Missing "+id);
-for(const phrase of ["О нас","Как записаться","Правила","Контакты","Истории, в которых"]) assert.ok(html.includes(phrase),"Missing home content: "+phrase);
+for(const phrase of ["О нас","Как записаться","Правила","Контакты","Истории,","в которых ты"]) assert.ok(html.includes(phrase),"Missing home content: "+phrase);
 for(const feature of ["telegram-auth","verifyOtp","badName","request_booking_episode","story_progress","schedule_templates","review_booking_request_with_reason","set_user_role","user-avatars","deployment-status","countdown","Пользователи","Отзывы"]) assert.ok(js.includes(feature),"Missing core behavior: "+feature);
 assert.match(js,/async function boot/);
 assert.match(js,/async function scheduleAdmin/);
