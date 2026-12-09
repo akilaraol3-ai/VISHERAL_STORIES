@@ -141,3 +141,7 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 .btn .btn-arrow::after{content:"";position:absolute;right:1px;top:50%;width:12px;height:12px;border-top:3px solid currentColor;border-right:3px solid currentColor;transform:translateY(-50%) rotate(45deg);border-radius:1px}
 .upcoming .btn{padding-right:62px}
 .upcoming .btn .btn-arrow{right:17px}
+
+/* Прямая ссылка на бота для входа с обычной страницы сайта. */
+.gate-bot-link{display:inline-flex;align-items:center;justify-content:center;position:relative;width:min(100%,320px);margin:18px auto 0;padding:14px 58px 14px 22px;text-decoration:none}
+.gate-bot-link[hidden]{display:none}
