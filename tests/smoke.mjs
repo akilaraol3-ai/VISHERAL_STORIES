@@ -63,7 +63,7 @@ assert.ok(js.includes('const time="15:00"'), "Schedule editor should save the fi
 assert.ok(js.includes('(times||(i===0?"":\'<span class="schedule-empty">Записи нет</span>\'))'), "Monday publication row must not show an empty-state label");
 assert.ok(css.includes(".schedule-empty{display:block;min-height:20px;min-width:12px}"), "Empty schedule cells should retain their compact layout");
 
-assert.ok(html.includes("style.css?v=20261209-35"), "Stylesheet cache version should be refreshed");
+assert.ok(html.includes("style.css?v=20261209-36"), "Stylesheet cache version should be refreshed");
 
 assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);
 assert.ok(html.includes('Войти в приложение <span class="btn-arrow">→</span>'), "Player login button must use the shared arrow style");
@@ -90,3 +90,5 @@ assert.match(css, /right:14px;top:50%;transform:translateY\(-50%\)/, "Arrow shou
 assert.match(css, /width:21px;height:15px/, "All button arrows should use the same compact size");
 assert.match(css, /clip-path:polygon\(0 39%, 63% 39%, 63% 0, 100% 50%, 63% 100%, 63% 61%, 0 61%\)/, "Arrow should be one connected silhouette");
 assert.match(css, /\.btn \.btn-arrow::after\{content:none\}/, "Separate arrowhead must be disabled");
+
+assert.ok(css.includes(".btn .btn-arrow::after") && css.includes("border-top:1.6px solid currentColor") && css.includes("border-right:1.6px solid currentColor"), "Arrow head should be a thin connected chevron");
