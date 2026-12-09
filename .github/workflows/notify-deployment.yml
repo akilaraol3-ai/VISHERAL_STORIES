@@ -8,6 +8,7 @@ on:
       - "index.html"
       - "script.js"
       - "style.css"
+      - "tests/**"
       - ".github/workflows/notify-deployment.yml"
       - ".github/workflows/booking-reminders.yml"
       - ".github/workflows/setup-bot-webhook.yml"
