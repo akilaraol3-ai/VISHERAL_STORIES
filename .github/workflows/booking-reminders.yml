@@ -18,15 +18,15 @@ jobs:
     steps:
       - name: Check confirmed games and send five-minute reminders
         env:
-          TELEGRAM_BOT_TOKEN: \${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           SUPABASE_URL: https://dmrdicmbqkymxlmyztau.supabase.co
         run: |
           set -euo pipefail
           response="$(curl --fail --silent --show-error \
             --request POST \
-            --header "Authorization: Bearer \${TELEGRAM_BOT_TOKEN}" \
+            --header "Authorization: Bearer ${TELEGRAM_BOT_TOKEN}" \
             --header "Content-Type: application/json" \
             --data '{}' \
-            "\${SUPABASE_URL}/functions/v1/booking-reminders")"
+            "${SUPABASE_URL}/functions/v1/booking-reminders")"
           echo "$response"
           echo "$response" | grep -q '"ok":true'
