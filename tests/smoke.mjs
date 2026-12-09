@@ -66,7 +66,7 @@ assert.ok(css.includes('.schedule-empty{display:block;width:100%;text-align:cent
 assert.match(html, /style\\.css\\?v=20261209-35/);
 
 assert.match(html, /id="gate-bot-link"[^>]*href="https:\/\/t\.me\/VISHERAL_STORIES_bot"/);
-assert.match(html, /Войти в приложение <span class="btn-arrow">→<\\/span>/, "Player login button must use the shared arrow style");
+assert.ok(html.includes('Войти в приложение <span class="btn-arrow">→</span>'), "Player login button must use the shared arrow style");
 assert.match(js, /Перейди в бота VISHERAL STORIES и нажми «Запустить»/);
 assert.match(js, /\$\("#gate-bot-link"\)\.hidden=false/);
 assert.match(css, /\.gate-bot-link\[hidden\]\{display:none\}/);
