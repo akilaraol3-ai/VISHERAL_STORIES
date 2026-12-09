@@ -11,7 +11,7 @@ const notify=m=>{let e=$("#toast");e.textContent=m;e.classList.add("show");setTi
 const close=()=>$("#modal-root").innerHTML="";
 const modal=h=>{$("#modal-root").innerHTML='<div class="modal-backdrop"><div class="modal">'+h+'</div></div>';$("#modal-root").firstElementChild.onclick=e=>{if(e.target.classList.contains("modal-backdrop"))close()}};
 const staff=()=>["owner","admin"].includes(S.role),zone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||"Europe/Moscow",zoneLabel=z=>({"Europe/Kaliningrad":"Калининград","Europe/Moscow":"Москва","Europe/Samara":"Самара","Asia/Yekaterinburg":"Екатеринбург","Asia/Omsk":"Омск","Asia/Novosibirsk":"Новосибирск","Asia/Krasnoyarsk":"Красноярск","Asia/Irkutsk":"Иркутск","Asia/Yakutsk":"Якутск","Asia/Vladivostok":"Владивосток","Europe/Kyiv":"Киев","Europe/Minsk":"Минск","Asia/Almaty":"Алматы","Asia/Aqtau":"Актау","Asia/Aqtobe":"Актобе","Asia/Atyrau":"Атырау","Asia/Oral":"Уральск"}[z]||z);
-const show=n=>{if(n==="admin"&&!staff()){notify("Панель доступна только владельцу и администраторам.");n="profile"}$$(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+n));$$(".bottom-nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===n||(n==="detail"&&x.dataset.page==="catalog")||(n==="schedule"&&x.dataset.page==="catalog")));$("#home-links").hidden=n!=="home";window.scrollTo(0,0);if(n==="home"){loadUpcoming();loadHomeSchedule()}if(n==="profile")profile();if(n==="games")games();if(n==="admin")adminMenu()};
+const show=n=>{if(n==="admin"&&!staff()){notify("Панель доступна только владельцу и администраторам.");n="profile"}$(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+n));$(".bottom-nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===n||(n==="detail"&&x.dataset.page==="catalog")||(n==="schedule"&&x.dataset.page==="catalog")));$(".bottom-nav").hidden=n==="chat";$("#home-links").hidden=n!=="home";window.scrollTo(0,0);if(n==="home"){loadUpcoming();loadHomeSchedule()}if(n==="profile")profile();if(n==="games")games();if(n==="admin")adminMenu()};
 const gate=(h,p)=>{$("#gate-title").innerHTML=h;$("#gate-copy").textContent=p;$("#gate").classList.remove("gate-loading")};
 function showBlockedGate(){$("#shell").hidden=true;$("#maintenance-screen").hidden=true;$("#nickname-form").hidden=true;$("#gate").hidden=false;gate("Доступ<br><em>заблокирован</em>","У вас нет доступа к приложению. Вас заблокировал администратор.");}
 function badName(v){let n=v.toLowerCase().replace(/ё/g,"е").replace(/[^a-zа-я0-9]+/g," ");let blocked=["\\u0445\\u0443\\u0439","\\u043f\\u0438\\u0437\\u0434","\\u0435\\u0431","\\u0431\\u043b\\u044f","\\u0441\\u0443\\u043a","\\u043c\\u0443\\u0434","\\u0433\\u0430\\u043d\\u0434","\\u0448\\u043b\\u044e","\\u0437\\u0430\\u043b\\u0443\\u043f","\\u0434\\u043e\\u043b\\u0431","\\u0443\\u0435\\u0431","\\u043f\\u0438\\u0434\\u043e\\u0440"];return blocked.some(x=>n.includes(JSON.parse('"'+x+'"')))}
@@ -29,12 +29,50 @@ function enter(){
  loadStories();show("home")
 }
 async function loadUpcoming(){
- const r=await db.from("bookings").select("id,stories(title,cover_url),story_episodes(episode_number,title),schedule_slots(start_at)").eq("user_id",S.user.id).eq("status","confirmed").gt("schedule_slots.start_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(1);
+ const r=await db.from("bookings").select("id,stories(title,cover_url),story_episodes(episode_number,title),schedule_slots(start_at)").eq("user_id",S.user.id).eq("status","confirmed").gte("schedule_slots.start_at",new Date(Date.now()-3*3600000).toISOString()).order("created_at",{ascending:false}).limit(1);
  const host=$("#upcoming-content"),b=r.data?.[0];
  if(r.error||!b){if(S.countdownTimer){clearInterval(S.countdownTimer);S.countdownTimer=null}host.innerHTML='<p class="muted">Выбери историю из каталога и найди своё время для прохождения.</p><button class="btn outline" data-page="catalog">Выбрать историю <span class="btn-arrow">›</span></button>';host.querySelector("button").onclick=()=>show("catalog");return}
  const when=b.schedule_slots?.start_at;
- host.innerHTML=(b.stories?.cover_url?'<img src="'+esc(b.stories.cover_url)+'" style="width:100%;height:135px;object-fit:cover;border-radius:15px;margin:8px 0">':"")+'<h2>'+esc(b.stories?.title)+'</h2><p class="muted">'+esc(b.story_episodes?(b.story_episodes.episode_number+". "+b.story_episodes.title):"История")+' · '+(when?new Date(when).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short",timeZone:S.profile.timezone||zone()}):"Время уточняется")+'</p><p id="countdown" class="eyebrow"></p>';
+ const sessionResult=await db.from("story_sessions").select("id,status").eq("booking_id",b.id).maybeSingle();
+ const session=sessionResult.data;
+ host.innerHTML=(b.stories?.cover_url?'<img src="'+esc(b.stories.cover_url)+'" style="width:100%;height:135px;object-fit:cover;border-radius:15px;margin:8px 0">':"")+'<h2>'+esc(b.stories?.title)+'</h2><p class="muted">'+esc(b.story_episodes?(b.story_episodes.episode_number+". "+b.story_episodes.title):"История")+' · '+(when?new Date(when).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short",timeZone:S.profile.timezone||zone()}):"Время уточняется")+'</p><p id="countdown" class="eyebrow"></p>'+(session&&session.status!=="cancelled"?'<button class="btn primary" id="open-story-chat">Открыть игровой чат <span class="btn-arrow">›</span></button>':"");
+ if(session&&session.status!=="cancelled")$("#open-story-chat").onclick=()=>openStoryChat(session.id,b.stories?.title||"История");
  if(when){if(S.countdownTimer)clearInterval(S.countdownTimer);const tick=()=>{const el=$("#countdown");if(!el)return;let d=new Date(when)-new Date();if(d<=0){el.textContent="ВРЕМЯ НАСТАЛО";return}let days=Math.floor(d/86400000),h=Math.floor(d%86400000/3600000),m=Math.floor(d%3600000/60000),s=Math.floor(d%60000/1000);el.textContent="ДО НАЧАЛА: "+(days?days+" д ":"")+h+" ч "+m+" мин "+s+" сек"};tick();S.countdownTimer=setInterval(tick,30000)}
+}
+async function openStoryChat(sessionId,title){
+ S.chatSessionId=sessionId;
+ $("#chat-story-title").textContent=title||"История";
+ $("#chat-messages").innerHTML='<p class="muted">Загружаем историю…</p>';
+ show("chat");
+ try{
+  const started=await db.functions.invoke("story-engine",{body:{action:"start",session_id:sessionId}});
+  if(started.error||started.data?.error)throw Error(started.data?.error||started.error?.message||"Не удалось начать историю.");
+  await refreshStoryChat();
+ }catch(e){$("#chat-messages").innerHTML='<p class="muted">'+esc(e.message)+'</p>';notify(e.message)}
+}
+async function refreshStoryChat(){
+ if(!S.chatSessionId)return;
+ const r=await db.from("story_session_events").select("id,event_type,content,metadata,created_at").eq("session_id",S.chatSessionId).order("created_at",{ascending:true}).limit(250);
+ if(r.error){notify(r.error.message);return}
+ const host=$("#chat-messages"),rows=r.data||[];
+ host.innerHTML=rows.filter(x=>["author_narration","character_message","player_message"].includes(x.event_type)).map(x=>{
+  if(x.event_type==="author_narration")return '<div class="chat-narration">'+esc(x.content)+'</div>';
+  if(x.event_type==="player_message")return '<div class="chat-player"><span>'+esc(x.content)+'</span></div>';
+  return '<div class="chat-character"><small>'+esc(x.metadata?.character_name||"Персонаж")+'</small><span>'+esc(x.content)+'</span></div>';
+ }).join("")||'<p class="muted">История скоро начнётся.</p>';
+ host.scrollTop=host.scrollHeight;
+}
+async function sendStoryChatMessage(){
+ const input=$("#chat-input"),send=$("#chat-send"),value=input.value.trim();
+ if(!value||!S.chatSessionId)return;
+ input.disabled=true;send.disabled=true;
+ try{
+  const r=await db.functions.invoke("story-engine",{body:{action:"player_message",session_id:S.chatSessionId,player_message:value}});
+  if(r.error||r.data?.error)throw Error(r.data?.error||r.error?.message||"Не удалось отправить сообщение.");
+  input.value="";
+  await refreshStoryChat();
+ }catch(e){notify(e.message)}
+ finally{input.disabled=false;send.disabled=false;input.focus()}
 }
 function renderScheduleTable(days,groups,tz,buttonAttr){
  const rows=days.map((d,i)=>{
@@ -444,7 +482,7 @@ function userCard(p){
 }
 async function decision(id,d){let r=await db.rpc("review_booking_request_with_reason",{p_booking_id:id,p_decision:d,p_reason:null});if(r.error){notify(r.error.message);return}await db.functions.invoke("booking-notify",{body:{action:"decision",booking_id:id,decision:d}});adminSection("bookings")}
 function reject(id){modal('<h2>Причина отклонения</h2><textarea id="reason" class="field" rows="3" placeholder="Напиши причину для игрока"></textarea><div class="modal-actions"><button class="btn outline" id="cancel">Отмена</button><button class="btn primary" id="send">Отклонить</button></div>');$("#cancel").onclick=close;$("#send").onclick=async()=>{let reason=$("#reason").value.trim();let r=await db.rpc("review_booking_request_with_reason",{p_booking_id:id,p_decision:"cancelled",p_reason:reason});if(r.error){notify(r.error.message);return}await db.functions.invoke("booking-notify",{body:{action:"decision",booking_id:id,decision:"cancelled",reason}});close();adminSection("bookings")}}
-$$("[data-page]").forEach(b=>b.onclick=()=>show(b.dataset.page));$$(".brand").forEach(b=>b.onclick=()=>show("home"));
+$("#chat-send").onclick=sendStoryChatMessage;$("#chat-input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendStoryChatMessage()}});$("[data-page]").forEach(b=>b.onclick=()=>show(b.dataset.page));$$(".brand").forEach(b=>b.onclick=()=>show("home"));
 boot().catch(e=>{console.error(e);gate("Не удалось войти<br><em>в приложение</em>",e.message)});
 })
 // Users panel: active and blocked accounts are displayed in separate tabs.
