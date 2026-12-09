@@ -271,3 +271,8 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
  .story-editor-grid{grid-template-columns:1fr 1fr}
  .story-editor-footer{flex-direction:row;align-items:center;justify-content:space-between}
 }
+
+/* Keep the home weekly schedule section visible independently of slot availability. */
+#page-home .home-schedule-block{display:block!important;visibility:visible!important;opacity:1!important}
+#page-home #home-schedule{display:block!important;visibility:visible!important;min-height:120px}
+#page-home #home-schedule .schedule-table{display:grid!important}
