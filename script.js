@@ -88,7 +88,7 @@ async function refreshStoryChat(){
   if(x.event_type==="author_narration")return '<div class="chat-narration">'+esc(x.content)+'</div>';
   if(x.event_type==="player_message")return '<div class="chat-player"><span>'+esc(x.content)+'</span></div>';
   if(x.event_type==="media_message"){const media=x.metadata?.media_type==="video"?'<video controls playsinline src="'+esc(x.metadata?.media_url||"")+'"></video>':'<img loading="lazy" src="'+esc(x.metadata?.media_url||"")+'" alt="">';return '<div class="chat-media">'+media+(x.metadata?.caption?'<p>'+esc(x.metadata.caption)+'</p>':"")+'</div>'}
-  return '<div class="chat-character"><small>'+esc(x.metadata?.character_name||"Персонаж")+'</small><span>'+esc(x.content)+'</span></div>';
+  return '<div class="chat-character">'+(x.metadata?.character_avatar_url?'<img class="chat-character-avatar" src="'+esc(x.metadata.character_avatar_url)+'" alt="">':"")+'<div><small>'+esc(x.metadata?.character_name||"Персонаж")+'</small><span>'+esc(x.content)+'</span></div></div>';
  }).join("")||'<p class="muted">История скоро начнётся.</p>';
  host.scrollTop=host.scrollHeight;
  if(future.length){
@@ -106,7 +106,7 @@ async function refreshStoryChat(){
   const currentChoices=(choices||[]).filter(x=>Number(x.conditions?.checkpoint_index??firstCheckpoint)===checkpointIndex);
   if(currentChoices.length){
    const dock=document.createElement("div");dock.id="story-choice-dock";dock.className="story-choice-dock";
-   dock.innerHTML='<p class="muted">Выбери, как поступить дальше</p>'+currentChoices.map(c=>'<button class="btn outline" data-story-choice="'+esc(c.id)+'">'+esc(c.label)+'</button>').join("");
+   dock.innerHTML='<details open><summary>Выбери, как поступить дальше</summary>'+currentChoices.map(c=>'<button class="btn outline" data-story-choice="'+esc(c.id)+'">'+esc(c.label)+'</button>').join("")+'</details>';
    host.appendChild(dock);host.scrollTop=host.scrollHeight;
    dock.querySelectorAll("[data-story-choice]").forEach(button=>button.onclick=async()=>{
     dock.querySelectorAll("button").forEach(x=>x.disabled=true);
