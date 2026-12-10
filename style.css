@@ -288,3 +288,7 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 .story-choice-dock{position:sticky;bottom:8px;z-index:4;display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid rgba(255,255,255,.14);border-radius:16px;background:rgba(24,24,31,.96);backdrop-filter:blur(14px)}
 .story-choice-dock>button{width:100%;white-space:normal;text-align:left}
 .story-event-row{padding:12px;margin:10px 0;border:1px solid rgba(255,255,255,.12);border-radius:14px}
+
+.chat-character{display:flex;align-items:flex-start;gap:8px}
+.chat-character-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover}
+.story-choice-dock details>summary{cursor:pointer;font-weight:600;margin-bottom:8px}
