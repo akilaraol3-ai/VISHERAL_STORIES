@@ -98,10 +98,14 @@ async function refreshStoryChat(){
  const {data:session}=await db.from("story_sessions").select("state,current_scene_id").eq("id",S.chatSessionId).maybeSingle();
  const oldDock=$("#story-choice-dock");if(oldDock)oldDock.remove();
  if(S.chatViewer!=="owner"&&session?.state?.story_started===true&&session?.state?.script_waiting_for_player===true&&session?.state?.script_waiting_reason==="checkpoint"&&session.current_scene_id){
-  const {data:choices}=await db.from("story_scene_choices").select("id,label,choice_order").eq("scene_id",session.current_scene_id).eq("is_visible",true).order("choice_order");
-  if(choices?.length){
+  const {data:choices}=await db.from("story_scene_choices").select("id,label,choice_order,conditions").eq("scene_id",session.current_scene_id).eq("is_visible",true).order("choice_order");
+  const checkpointIndex=Math.max(0,Number(session.state?.script_cursor||0)-1);
+  const {data:sceneRow}=await db.from("story_scenes").select("script_events").eq("id",session.current_scene_id).maybeSingle();
+  const firstCheckpoint=(sceneRow?.script_events||[]).findIndex(x=>x?.type==="player_checkpoint");
+  const currentChoices=(choices||[]).filter(x=>Number(x.conditions?.checkpoint_index??firstCheckpoint)===checkpointIndex);
+  if(currentChoices.length){
    const dock=document.createElement("div");dock.id="story-choice-dock";dock.className="story-choice-dock";
-   dock.innerHTML='<p class="muted">Выбери, как поступить дальше</p>'+choices.map(c=>'<button class="btn outline" data-story-choice="'+esc(c.id)+'">'+esc(c.label)+'</button>').join("");
+   dock.innerHTML='<p class="muted">Выбери, как поступить дальше</p>'+currentChoices.map(c=>'<button class="btn outline" data-story-choice="'+esc(c.id)+'">'+esc(c.label)+'</button>').join("");
    host.appendChild(dock);host.scrollTop=host.scrollHeight;
    dock.querySelectorAll("[data-story-choice]").forEach(button=>button.onclick=async()=>{
     dock.querySelectorAll("button").forEach(x=>x.disabled=true);
