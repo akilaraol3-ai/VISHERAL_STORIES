@@ -83,60 +83,91 @@ async function openStoryChat(sessionId,title,viewer="player"){
 }
 async function refreshStoryChat(){
  if(!S.chatSessionId)return;
- const r=await db.from("story_session_events").select("id,event_type,content,metadata,created_at").eq("session_id",S.chatSessionId).order("created_at",{ascending:true}).limit(1000);
- if(r.error){notify(r.error.message);return}
- if(S.storyPlaybackTimer){clearTimeout(S.storyPlaybackTimer);S.storyPlaybackTimer=null}
- const host=$("#chat-messages"),allRows=r.data||[],now=Date.now();
- const visible=allRows.filter(x=>["author_narration","character_message","player_message","media_message"].includes(x.event_type)&&new Date(x.created_at).getTime()<=now);
- const future=allRows.filter(x=>["author_narration","character_message","player_message","media_message"].includes(x.event_type)&&new Date(x.created_at).getTime()>now);
- host.innerHTML=visible.map(x=>{
-  if(x.event_type==="author_narration")return '<div class="chat-narration">'+esc(x.content)+'</div>';
-  if(x.event_type==="player_message")return '<div class="chat-player"><span>'+esc(x.content)+'</span></div>';
-  if(x.event_type==="media_message"){const media=x.metadata?.media_type==="video"?'<video controls playsinline src="'+esc(x.metadata?.media_url||"")+'"></video>':'<img loading="lazy" src="'+esc(x.metadata?.media_url||"")+'" alt="">';return '<div class="chat-media">'+media+(x.metadata?.caption?'<p>'+esc(x.metadata.caption)+'</p>':"")+'</div>'}
-  return '<div class="chat-character">'+(x.metadata?.character_avatar_url?'<img class="chat-character-avatar" src="'+esc(x.metadata.character_avatar_url)+'" alt="">':"")+'<div><small>'+esc(x.metadata?.character_name||"Персонаж")+'</small><span>'+esc(x.content)+'</span></div></div>';
- }).join("")||'<p class="muted">История скоро начнётся.</p>';
- host.scrollTop=host.scrollHeight;
- if(future.length){
-  const nextAt=Math.min(...future.map(x=>new Date(x.created_at).getTime()));
-  S.storyPlaybackTimer=setTimeout(()=>refreshStoryChat(),Math.max(250,nextAt-Date.now()+80));
-  return;
- }
- const {data:session}=await db.from("story_sessions").select("state,current_scene_id").eq("id",S.chatSessionId).maybeSingle();
- const oldDock=$("#story-choice-dock");if(oldDock)oldDock.remove();
- const oldStart=$("#story-start-prompt");if(oldStart)oldStart.remove();
- if(S.chatViewer!=="owner"&&session?.state?.story_started!==true){
-  const prompt=document.createElement("div");prompt.id="story-start-prompt";prompt.className="chat-start-prompt";
-  if(session?.state?.owner_started===true){
-   prompt.innerHTML='<p class="eyebrow">ВСЁ ГОТОВО</p><h3>Твоя история ждёт тебя</h3><p>Когда будешь готов(а), нажми кнопку — и сценарий начнётся.</p><button type="button" class="btn primary" id="player-start-story">Начать историю <span class="btn-arrow">›</span></button>';
-   prompt.querySelector("#player-start-story").onclick=async()=>{
-    const button=prompt.querySelector("#player-start-story");button.disabled=true;button.textContent="Запускаем историю…";
-    const result=await db.functions.invoke("story-engine",{body:{action:"start",session_id:S.chatSessionId}});
-    if(result.error||result.data?.error){notify(result.data?.error||result.error?.message||"Не удалось начать историю.");button.disabled=false;button.innerHTML='Начать историю <span class="btn-arrow">›</span>';return}
-    prompt.remove();
-    await refreshStoryChat();
-   };
+ if(S.storyChatRefreshing){S.storyChatRefreshQueued=true;return}
+ S.storyChatRefreshing=true;
+ try{
+  const sessionId=S.chatSessionId;
+  const host=$("#chat-messages");
+  const oldDock=$("#story-choice-dock");if(oldDock)oldDock.remove();
+  const r=await db.from("story_session_events").select("id,event_type,content,metadata,created_at").eq("session_id",sessionId).order("created_at",{ascending:true}).limit(1000);
+  if(r.error){notify(r.error.message);return}
+  if(S.storyPlaybackTimer){clearTimeout(S.storyPlaybackTimer);S.storyPlaybackTimer=null}
+  const allRows=r.data||[],now=Date.now();
+  const relationshipRows=allRows.filter(x=>x.metadata?.source==="relationship_update"&&new Date(x.created_at).getTime()<=now);
+  if(!S.storyRelationshipSeen)S.storyRelationshipSeen=new Set();
+  if(!S.storyRelationshipReady){
+   relationshipRows.forEach(x=>S.storyRelationshipSeen.add(x.id));
+   S.storyRelationshipReady=true;
   }else{
-   prompt.innerHTML='<p class="eyebrow">ЧАТ ГОТОВИТСЯ</p><h3>Скоро начнём</h3><p>Владелец откроет игровой чат за 5 минут до назначенного времени. После этого здесь появится кнопка «Начать историю».</p>';
-  }
-  host.appendChild(prompt);host.scrollTop=host.scrollHeight;
- }
- if(S.chatViewer!=="owner"&&session?.state?.story_started===true&&session?.state?.script_waiting_for_player===true&&session?.state?.script_waiting_reason==="checkpoint"&&session.current_scene_id){
-  const {data:choices}=await db.from("story_scene_choices").select("id,label,choice_order,conditions").eq("scene_id",session.current_scene_id).eq("is_visible",true).order("choice_order");
-  const checkpointIndex=Math.max(0,Number(session.state?.script_cursor||0)-1);
-  const {data:sceneRow}=await db.from("story_scenes").select("script_events").eq("id",session.current_scene_id).maybeSingle();
-  const firstCheckpoint=(sceneRow?.script_events||[]).findIndex(x=>x?.type==="player_checkpoint");
-  const currentChoices=(choices||[]).filter(x=>Number(x.conditions?.checkpoint_index??firstCheckpoint)===checkpointIndex);
-  if(currentChoices.length){
-   const dock=document.createElement("div");dock.id="story-choice-dock";dock.className="story-choice-dock";
-   dock.innerHTML='<details open><summary>Выбери, как поступить дальше</summary>'+currentChoices.map(c=>'<button class="btn outline" data-story-choice="'+esc(c.id)+'">'+esc(c.label)+'</button>').join("")+'</details>';
-   host.appendChild(dock);host.scrollTop=host.scrollHeight;
-   dock.querySelectorAll("[data-story-choice]").forEach(button=>button.onclick=async()=>{
-    dock.querySelectorAll("button").forEach(x=>x.disabled=true);
-    const result=await db.functions.invoke("story-engine",{body:{action:"choose",session_id:S.chatSessionId,choice_id:button.dataset.storyChoice}});
-    if(result.error||result.data?.error){notify(result.data?.error||result.error?.message||"Не удалось сохранить выбор.");dock.querySelectorAll("button").forEach(x=>x.disabled=false);return}
-    await refreshStoryChat();
+   relationshipRows.filter(x=>!S.storyRelationshipSeen.has(x.id)).forEach(x=>{
+    S.storyRelationshipSeen.add(x.id);
+    const toast=document.createElement("div");toast.className="story-relationship-toast";toast.textContent=x.content;
+    document.body.appendChild(toast);
+    requestAnimationFrame(()=>toast.classList.add("show"));
+    setTimeout(()=>{toast.classList.remove("show");setTimeout(()=>toast.remove(),350)},3400);
    });
   }
+  const visible=allRows.filter(x=>["author_narration","character_message","player_message","media_message"].includes(x.event_type)&&x.metadata?.source!=="relationship_update"&&new Date(x.created_at).getTime()<=now);
+  const future=allRows.filter(x=>["author_narration","character_message","player_message","media_message"].includes(x.event_type)&&x.metadata?.source!=="relationship_update"&&new Date(x.created_at).getTime()>now);
+  host.innerHTML=visible.map(x=>{
+   if(x.event_type==="author_narration")return '<div class="chat-narration">'+esc(x.content)+'</div>';
+   if(x.event_type==="player_message")return '<div class="chat-player"><span>'+esc(x.content)+'</span></div>';
+   if(x.event_type==="media_message"){const media=x.metadata?.media_type==="video"?'<video controls playsinline src="'+esc(x.metadata?.media_url||"")+'"></video>':'<img loading="lazy" src="'+esc(x.metadata?.media_url||"")+'" alt="">';return '<div class="chat-media">'+media+(x.metadata?.caption?'<p>'+esc(x.metadata.caption)+'</p>':"")+'</div>'}
+   return '<div class="chat-character">'+(x.metadata?.character_avatar_url?'<img class="chat-character-avatar" src="'+esc(x.metadata.character_avatar_url)+'" alt="">':"")+'<div><small>'+esc(x.metadata?.character_name||"Персонаж")+'</small><span>'+esc(x.content)+'</span></div></div>';
+  }).join("")||'<p class="muted">История скоро начнётся.</p>';
+  host.scrollTop=host.scrollHeight;
+  if(future.length){
+   const nextAt=Math.min(...future.map(x=>new Date(x.created_at).getTime()));
+   S.storyPlaybackTimer=setTimeout(()=>refreshStoryChat(),Math.max(250,nextAt-Date.now()+80));
+   return;
+  }
+  const {data:session}=await db.from("story_sessions").select("state,current_scene_id").eq("id",sessionId).maybeSingle();
+  if(S.chatSessionId!==sessionId)return;
+  const oldStart=$("#story-start-prompt");if(oldStart)oldStart.remove();
+  if(S.chatViewer!=="owner"&&session?.state?.story_started!==true){
+   const prompt=document.createElement("div");prompt.id="story-start-prompt";prompt.className="chat-start-prompt";
+   if(session?.state?.owner_started===true){
+    prompt.innerHTML='<p class="eyebrow">ВСЁ ГОТОВО</p><h3>Твоя история ждёт тебя</h3><p>Когда будешь готов(а), нажми кнопку — и сценарий начнётся.</p><button type="button" class="btn primary" id="player-start-story">Начать историю <span class="btn-arrow">›</span></button>';
+    prompt.querySelector("#player-start-story").onclick=async()=>{
+     const button=prompt.querySelector("#player-start-story");button.disabled=true;button.textContent="Запускаем историю…";
+     const result=await db.functions.invoke("story-engine",{body:{action:"start",session_id:S.chatSessionId}});
+     if(result.error||result.data?.error){notify(result.data?.error||result.error?.message||"Не удалось начать историю.");button.disabled=false;button.innerHTML='Начать историю <span class="btn-arrow">›</span>';return}
+     prompt.remove();await refreshStoryChat();
+    };
+   }else{
+    prompt.innerHTML='<p class="eyebrow">ЧАТ ГОТОВИТСЯ</p><h3>Скоро начнём</h3><p>Владелец откроет игровой чат за 5 минут до назначенного времени. После этого здесь появится кнопка «Начать историю».</p>';
+   }
+   host.appendChild(prompt);host.scrollTop=host.scrollHeight;
+  }
+  if(S.chatViewer!=="owner"&&session?.state?.story_started===true&&session?.state?.script_waiting_for_player===true&&session?.state?.script_waiting_reason==="end"&&session.current_scene_id){
+   const {data:scene}=await db.from("story_scenes").select("next_scene_id").eq("id",session.current_scene_id).maybeSingle();
+   if(scene?.next_scene_id){
+    const result=await db.functions.invoke("story-engine",{body:{action:"continue",session_id:sessionId}});
+    if(!result.error&&!result.data?.error){await refreshStoryChat();return}
+    notify(result.data?.error||result.error?.message||"Не удалось продолжить следующую сцену.");
+   }
+  }
+  if(S.chatViewer!=="owner"&&session?.state?.story_started===true&&session?.state?.script_waiting_for_player===true&&session?.state?.script_waiting_reason==="checkpoint"&&session.current_scene_id){
+   const {data:choices}=await db.from("story_scene_choices").select("id,label,choice_order,conditions").eq("scene_id",session.current_scene_id).eq("is_visible",true).order("choice_order");
+   const checkpointIndex=Math.max(0,Number(session.state?.script_cursor||0)-1);
+   const {data:sceneRow}=await db.from("story_scenes").select("script_events").eq("id",session.current_scene_id).maybeSingle();
+   const firstCheckpoint=(sceneRow?.script_events||[]).findIndex(x=>x?.type==="player_checkpoint");
+   const currentChoices=(choices||[]).filter(x=>Number(x.conditions?.checkpoint_index??firstCheckpoint)===checkpointIndex);
+   if(currentChoices.length){
+    const dock=document.createElement("div");dock.id="story-choice-dock";dock.className="story-choice-dock";
+    dock.innerHTML='<div class="story-choice-title">Что ответить?</div>'+currentChoices.map(c=>'<button class="btn outline" data-story-choice="'+esc(c.id)+'">'+esc(c.label)+'</button>').join("");
+    host.appendChild(dock);host.scrollTop=host.scrollHeight;
+    dock.querySelectorAll("[data-story-choice]").forEach(button=>button.onclick=async()=>{
+     dock.querySelectorAll("button").forEach(x=>x.disabled=true);
+     const result=await db.functions.invoke("story-engine",{body:{action:"choose",session_id:S.chatSessionId,choice_id:button.dataset.storyChoice}});
+     if(result.error||result.data?.error){notify(result.data?.error||result.error?.message||"Не удалось сохранить выбор.");dock.querySelectorAll("button").forEach(x=>x.disabled=false);return}
+     dock.remove();await refreshStoryChat();
+    });
+   }
+  }
+ }finally{
+  S.storyChatRefreshing=false;
+  if(S.storyChatRefreshQueued){S.storyChatRefreshQueued=false;queueMicrotask(()=>refreshStoryChat())}
  }
 }
 async function sendStoryChatMessage(){
