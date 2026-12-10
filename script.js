@@ -78,7 +78,7 @@ async function openStoryChat(sessionId,title,viewer="player"){
 }
 async function refreshStoryChat(){
  if(!S.chatSessionId)return;
- const r=await db.from("story_session_events").select("id,event_type,content,metadata,created_at").eq("session_id",S.chatSessionId).order("created_at",{ascending:true}).limit(250);
+ const r=await db.from("story_session_events").select("id,event_type,content,metadata,created_at").eq("session_id",S.chatSessionId).order("created_at",{ascending:true}).limit(1000);
  if(r.error){notify(r.error.message);return}
  if(S.storyPlaybackTimer){clearTimeout(S.storyPlaybackTimer);S.storyPlaybackTimer=null}
  const host=$("#chat-messages"),allRows=r.data||[],now=Date.now();
