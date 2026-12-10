@@ -1,7 +1,8 @@
 document.addEventListener("DOMContentLoaded",()=>{
 "use strict";
 const URL="https://dmrdicmbqkymxlmyztau.supabase.co",KEY="sb_publishable_DYp1cVFq26YDwg0OYJlBZQ_A29DK0mS";
-const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}}),tg=window.Telegram?.WebApp;
+const tg=window.Telegram?.WebApp,telegramAccountId=String(tg?.initDataUnsafe?.user?.id||"unknown");
+const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"vish_auth_"+telegramAccountId}});
 tg?.ready();tg?.expand();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const S={user:null,profile:null,role:"user",stories:[],story:null,slots:[],genre:"all",tab:"active",ratings:{},countdownTimer:null,upcomingTimer:null,storyPlaybackTimer:null,homeScheduleAt:0,upcomingAt:0,accessChannel:null};
