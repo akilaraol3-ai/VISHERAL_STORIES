@@ -452,7 +452,8 @@ async function storyEditor(o,storyId,focusEpisodeId){
  function readEvents(id){
   return $('[data-event-row^="'+id+'-"]').map(row=>{
    const i=Number(row.dataset.eventRow.slice(37));
-   return {type:$('[data-ev-type="'+id+'-'+i+'"]').value,speaker:$('[data-ev-speaker="'+id+'-'+i+'"]').value.trim(),content:$('[data-ev-content="'+id+'-'+i+'"]').value,pause_after:$('[data-ev-pause="'+id+'-'+i+'"]').checked};
+   const original=(scenes.find(x=>x.id===id)?.script_events||[])[i]||{};
+   return {...original,type:$('[data-ev-type="'+id+'-'+i+'"]').value,speaker:$('[data-ev-speaker="'+id+'-'+i+'"]').value.trim(),content:$('[data-ev-content="'+id+'-'+i+'"]').value,pause_after:$('[data-ev-pause="'+id+'-'+i+'"]').checked};
   });
  }
  async function saveEvents(id,events){
