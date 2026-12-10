@@ -338,17 +338,15 @@ async function storyEditor(o,storyId,focusEpisodeId){
  if(!episodes.length){notify("У истории пока нет серий.");storiesAdmin(o);return}
  const settings=story.settings||{};
  const episode=episodes.find(e=>e.id===focusEpisodeId)||episodes[0];
- const [sceneRes]=await Promise.all([db.from("story_scenes").select("*").eq("episode_id",episode.id).order("scene_order")]);
- if(sceneRes.error){o.textContent=sceneRes.error.message;return}
- const scenes=sceneRes.data||[];
- $("#admin-view-heading").textContent=story.title;
- o.innerHTML='<div class="story-editor">'+
- '<button class="back-link" id="story-editor-back">← К списку историй</button>'+
- '<div class="story-editor-top"><div><p class="eyebrow">КРЕАТОР ИСТОРИЙ</p><h2>'+esc(story.title)+'</h2><p class="muted">Черновик · изменения сохраняются отдельно от публикации</p></div><span class="story-status is-draft">Черновик</span></div>'+
- '<section class="story-editor-section"><h3>1. Основная информация</h3><div class="story-editor-grid">'+
- '<label>Название<input class="field" id="ed-title" value="'+esc(story.title)+'"></label>'+
- '<label>Жанры<input class="field" id="ed-genre" value="'+esc((story.genre||[]).join(", "))+'" placeholder="Мистика, романтика, хоррор"></label>'+
- '<label>Возрастное ограничение<select class="field" id="ed-age"><option value="">Не выбрано</option>'+["0+","6+","12+","16+","18+"].map(v=>'<option '+(settings.age_rating===v?'selected':'')+'>'+v+'</option>').join("")+'</select></label>'+
+ const [sceneRes,choiceRes]=await Promise.all([db.from("story_scenes").select("*").eq("episode_id",episode.id).order("scene_order"),db.from("story_scene_choices").select("*")]);
+ if(sceneRes.error||choiceRes.error){o.textContent=(sceneRes.error||choiceRes.error).message;return}
+ const scenes=sceneRes.data||[],allChoices=choiceRes.data||[],choicesByScene=Object.fromEntries(scenes.map(sc=>{
+ const ev=Array.isArray(sc.script_events)?sc.script_events:[];
+ const eventRows=ev.map((x,i)=>'<div class="story-event-row" data-event-row="'+sc.id+'-'+i+'"><label>Тип<select class="field" data-ev-type="'+sc.id+'-'+i+'"><option value="author_narration" '+(x.type==="author_narration"?"selected":"")+'>Повествование</option><option value="character_message" '+(x.type==="character_message"?"selected":"")+'>Реплика персонажа</option><option value="player_checkpoint" '+(x.type==="player_checkpoint"?"selected":"")+'>Точка выбора игрока</option></select></label><label>Персонаж / говорящий<input class="field" data-ev-speaker="'+sc.id+'-'+i+'" value="'+esc(x.speaker||"")+'"></label><label>Текст<textarea class="field" rows="3" data-ev-content="'+sc.id+'-'+i+'">'+esc(x.content||"")+'</textarea></label><label><input type="checkbox" data-ev-pause="'+sc.id+'-'+i+'" '+(x.pause_after?"checked":"")+'> Пауза после события</label><div class="modal-actions"><button class="btn outline" data-ev-up="'+sc.id+'-'+i+'" '+(i===0?"disabled":"")+'>↑</button><button class="btn outline" data-ev-down="'+sc.id+'-'+i+'" '+(i===ev.length-1?"disabled":"")+'>↓</button><button class="btn outline" data-ev-delete="'+sc.id+'-'+i+'">Удалить</button></div></div>').join("");
+ const ch=choicesByScene[sc.id]||[];
+ const choiceRows=ch.map(c=>'<div class="story-branch-card"><b>'+esc(c.label)+'</b><span>Переход: '+esc(scenes.find(x=>x.id===c.next_scene_id)?.title||"Не задан")+'</span><div class="modal-actions"><button class="btn outline" data-choice-edit="'+c.id+'">Изменить</button><button class="btn outline" data-choice-delete="'+c.id+'">Удалить</button></div></div>').join("");
+ return '<details class="story-scene-card"><summary>Сцена '+sc.scene_order+' · '+esc(sc.title)+' <small> · '+ev.length+' событий</small></summary><label>Название сцены<input class="field" data-scene-title="'+sc.id+'" value="'+esc(sc.title)+'"></label><label>Начало сцены<textarea class="field" rows="2" data-scene-opening="'+sc.id+'">'+esc(sc.opening_text||"")+'</textarea></label><label>Заметки для игрового движка<textarea class="field" rows="3" data-scene-notes="'+sc.id+'">'+esc(sc.director_notes||"")+'</textarea></label><button class="btn outline" data-scene-save="'+sc.id+'">Сохранить сцену</button><section class="story-editor-section"><h4>Порядок событий</h4><p class="muted">Меняй тип, текст и порядок событий; точка выбора останавливает историю до решения игрока.</p>'+eventRows+'<button class="btn outline" data-event-add="'+sc.id+'">＋ Добавить событие</button><button class="btn primary" data-event-save="'+sc.id+'">Сохранить события</button></section><section class="story-editor-section"><h4>Выборы и переходы</h4><p class="muted">Разные варианты могут вести в одну сцену — ветки могут сходиться.</p>'+choiceRows+'<button class="btn outline" data-choice-add="'+sc.id+'">＋ Добавить выбор</button></section><div class="story-scene-media"><label>Добавить фото или видео в эту сцену<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime" data-scene-media="'+sc.id+'"></label><input class="field" data-media-caption="'+sc.id+'" placeholder="Подпись (необязательно)"><input class="field" type="number" min="0" data-media-after="'+sc.id+'" placeholder="После события № (0 — в начале)"></div></details>';
+}).join("")+'</select></label>'+
  '<label>Примерная продолжительность одной серии, минут<input class="field" id="ed-duration" type="number" min="1" value="'+(story.duration_minutes||"")+'"></label>'+
  '<label>Статус истории<select class="field" id="ed-completion"><option value="in_progress" '+(story.completion_status!=="completed"?"selected":"")+'>В процессе</option><option value="completed" '+(story.completion_status==="completed"?"selected":"")+'>Завершена</option></select></label>'+
  '<label>Цена в Telegram Stars<input class="field" id="ed-price" type="number" min="0" step="1" value="'+Number(story.price_amount||0)+'"></label>'+
@@ -401,6 +399,30 @@ async function storyEditor(o,storyId,focusEpisodeId){
   const id=b.dataset.sceneSave;const up=await db.from("story_scenes").update({title:$('[data-scene-title="'+id+'"]').value.trim(),opening_text:$('[data-scene-opening="'+id+'"]').value,director_notes:$('[data-scene-notes="'+id+'"]').value,updated_at:new Date().toISOString()}).eq("id",id);
   if(up.error){notify(up.error.message);return}notify("Сцена сохранена.");
  });
+
+ function readEvents(id){
+  return $('[data-event-row^="'+id+'-"]').map(row=>{
+   const i=Number(row.dataset.eventRow.slice(37));
+   return {type:$('[data-ev-type="'+id+'-'+i+'"]').value,speaker:$('[data-ev-speaker="'+id+'-'+i+'"]').value.trim(),content:$('[data-ev-content="'+id+'-'+i+'"]').value,pause_after:$('[data-ev-pause="'+id+'-'+i+'"]').checked};
+  });
+ }
+ async function saveEvents(id,events){
+  const r=await db.from("story_scenes").update({script_events:events.map((x,i)=>({...x,sequence_index:i})),updated_at:new Date().toISOString()}).eq("id",id);
+  if(r.error){notify("Не удалось сохранить события: "+r.error.message);return false}return true;
+ }
+ $("[data-event-save]").forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.eventSave;if(await saveEvents(id,readEvents(id))){notify("События сохранены.");storyEditor(o,storyId,episode.id)}});
+ $("[data-event-add]").forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.eventAdd,events=readEvents(id);events.push({type:"author_narration",speaker:"",content:"",pause_after:false});if(await saveEvents(id,events))storyEditor(o,storyId,episode.id)});
+ $("[data-ev-delete]").forEach(btn=>btn.onclick=async()=>{const t=btn.dataset.evDelete,id=t.slice(0,36),i=Number(t.slice(37)),events=readEvents(id);events.splice(i,1);if(await saveEvents(id,events))storyEditor(o,storyId,episode.id)});
+ $("[data-ev-up],[data-ev-down]").forEach(btn=>btn.onclick=async()=>{const t=btn.dataset.evUp||btn.dataset.evDown,id=t.slice(0,36),i=Number(t.slice(37)),events=readEvents(id),k=btn.hasAttribute("data-ev-up")?i-1:i+1;if(k<0||k>=events.length)return;[events[i],events[k]]=[events[k],events[i]];if(await saveEvents(id,events))storyEditor(o,storyId,episode.id)});
+ function editChoice(sceneId,c){
+  c=c||{label:"",next_scene_id:"",conditions:{},effects:{}};
+  const targets='<option value="">Без перехода</option>'+scenes.map(x=>'<option value="'+x.id+'" '+(x.id===c.next_scene_id?"selected":"")+'>'+esc(x.title)+'</option>').join("");
+  modal('<h2>Выбор игрока</h2><label>Текст варианта<textarea class="field" id="choice-label">'+esc(c.label)+'</textarea></label><label>Следующая сцена<select class="field" id="choice-target">'+targets+'</select></label><label>Условия показа (JSON)<textarea class="field" id="choice-conditions">'+esc(JSON.stringify(c.conditions||{}))+'</textarea></label><label>Последствия (JSON)<textarea class="field" id="choice-effects">'+esc(JSON.stringify(c.effects||{}))+'</textarea></label><div class="modal-actions"><button class="btn outline" id="choice-cancel">Отмена</button><button class="btn primary" id="choice-save">Сохранить</button></div>');
+  $("#choice-cancel").onclick=close;$("#choice-save").onclick=async()=>{let conditions,effects;try{conditions=JSON.parse($("#choice-conditions").value||"{}");effects=JSON.parse($("#choice-effects").value||"{}")}catch(e){notify("Проверь JSON условий и последствий.");return}const label=$("#choice-label").value.trim();if(!label){notify("Добавь текст выбора.");return}const payload={scene_id:sceneId,label,next_scene_id:$("#choice-target").value||null,conditions,effects,is_visible:true,choice_order:(choicesByScene[sceneId]||[]).length+1};const r=c.id?await db.from("story_scene_choices").update(payload).eq("id",c.id):await db.from("story_scene_choices").insert(payload);if(r.error){notify("Не удалось сохранить выбор: "+r.error.message);return}close();storyEditor(o,storyId,episode.id)};
+ }
+ $("[data-choice-add]").forEach(btn=>btn.onclick=()=>editChoice(btn.dataset.choiceAdd,null));
+ $("[data-choice-edit]").forEach(btn=>btn.onclick=()=>{const c=allChoices.find(x=>x.id===btn.dataset.choiceEdit);if(c)editChoice(c.scene_id,c)});
+ $("[data-choice-delete]").forEach(btn=>btn.onclick=async()=>{const r=await db.from("story_scene_choices").delete().eq("id",btn.dataset.choiceDelete);if(r.error){notify("Не удалось удалить выбор: "+r.error.message);return}storyEditor(o,storyId,episode.id)});
  $("#ed-add-scene").onclick=async()=>{
   const next=(scenes.reduce((m,x)=>Math.max(m,x.scene_order||0),0))+1;
   const up=await db.from("story_scenes").insert({story_id:storyId,episode_id:episode.id,title:"Новая сцена",scene_order:next,opening_text:"",director_notes:"",script_events:[],is_start:false}).select("id").single();
