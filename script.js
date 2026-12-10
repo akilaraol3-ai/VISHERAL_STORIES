@@ -4,7 +4,7 @@ const URL="https://dmrdicmbqkymxlmyztau.supabase.co",KEY="sb_publishable_DYp1cVF
 const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}}),tg=window.Telegram?.WebApp;
 tg?.ready();tg?.expand();
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const S={user:null,profile:null,role:"user",stories:[],story:null,slots:[],genre:"all",tab:"active",ratings:{},countdownTimer:null,upcomingTimer:null,homeScheduleAt:0,upcomingAt:0,accessChannel:null};
+const S={user:null,profile:null,role:"user",stories:[],story:null,slots:[],genre:"all",tab:"active",ratings:{},countdownTimer:null,upcomingTimer:null,storyPlaybackTimer:null,homeScheduleAt:0,upcomingAt:0,accessChannel:null};
 function weekDates(tz){const p=new Intl.DateTimeFormat("en-US",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(p.map(x=>[x.type,x.value]));const base=new Date(Date.UTC(Number(v.year),Number(v.month)-1,Number(v.day)));const dow=base.getUTCDay()||7;base.setUTCDate(base.getUTCDate()-dow+1);return Array.from({length:7},(_,i)=>new Date(Date.UTC(base.getUTCFullYear(),base.getUTCMonth(),base.getUTCDate()+i)))}function dayLabel(d){return d.toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"})}
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const notify=m=>{let e=$("#toast");e.textContent=m;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2800)};
@@ -57,6 +57,7 @@ async function loadUpcoming(){
  if(when&&new Date(when).getTime()>now){if(S.countdownTimer)cancelAnimationFrame(S.countdownTimer);let lastSecond=-1;const tick=()=>{const el=$("#countdown");if(!el){S.countdownTimer=null;return}const remaining=new Date(when).getTime()-Date.now();if(remaining<=0){el.textContent=started?"ИСТОРИЯ НАЧАЛАСЬ":"ВРЕМЯ НАСТАЛО";S.countdownTimer=null;return}const totalSeconds=Math.ceil(remaining/1000);if(totalSeconds!==lastSecond){lastSecond=totalSeconds;const days=Math.floor(totalSeconds/86400),h=Math.floor(totalSeconds%86400/3600),m=Math.floor(totalSeconds%3600/60),s=totalSeconds%60;const value=totalSeconds<60?s+" сек":(days?days+" д ":"")+h+" ч "+m+" мин "+s+" сек";el.textContent="ДО НАЧАЛА: "+value}S.countdownTimer=requestAnimationFrame(tick)};tick()}else if(S.countdownTimer){cancelAnimationFrame(S.countdownTimer);S.countdownTimer=null}
 }
 async function openStoryChat(sessionId,title,viewer="player"){
+ if(S.storyPlaybackTimer){clearTimeout(S.storyPlaybackTimer);S.storyPlaybackTimer=null}
  S.chatSessionId=sessionId;S.chatViewer=viewer;
  $("#chat-story-title").textContent=title||"История";
  $("#chat-messages").innerHTML='<p class="muted">Загружаем историю…</p>';
@@ -79,13 +80,20 @@ async function refreshStoryChat(){
  if(!S.chatSessionId)return;
  const r=await db.from("story_session_events").select("id,event_type,content,metadata,created_at").eq("session_id",S.chatSessionId).order("created_at",{ascending:true}).limit(250);
  if(r.error){notify(r.error.message);return}
- const host=$("#chat-messages"),rows=r.data||[];
- host.innerHTML=rows.filter(x=>["author_narration","character_message","player_message"].includes(x.event_type)).map(x=>{
+ if(S.storyPlaybackTimer){clearTimeout(S.storyPlaybackTimer);S.storyPlaybackTimer=null}
+ const host=$("#chat-messages"),allRows=r.data||[],now=Date.now();
+ const visible=allRows.filter(x=>["author_narration","character_message","player_message"].includes(x.event_type)&&new Date(x.created_at).getTime()<=now);
+ const future=allRows.filter(x=>["author_narration","character_message","player_message"].includes(x.event_type)&&new Date(x.created_at).getTime()>now);
+ host.innerHTML=visible.map(x=>{
   if(x.event_type==="author_narration")return '<div class="chat-narration">'+esc(x.content)+'</div>';
   if(x.event_type==="player_message")return '<div class="chat-player"><span>'+esc(x.content)+'</span></div>';
   return '<div class="chat-character"><small>'+esc(x.metadata?.character_name||"Персонаж")+'</small><span>'+esc(x.content)+'</span></div>';
  }).join("")||'<p class="muted">История скоро начнётся.</p>';
  host.scrollTop=host.scrollHeight;
+ if(future.length){
+  const nextAt=Math.min(...future.map(x=>new Date(x.created_at).getTime()));
+  S.storyPlaybackTimer=setTimeout(()=>refreshStoryChat(),Math.max(250,nextAt-Date.now()+80));
+ }
 }
 async function sendStoryChatMessage(){
  const input=$("#chat-input"),send=$("#chat-send"),value=input.value.trim();
