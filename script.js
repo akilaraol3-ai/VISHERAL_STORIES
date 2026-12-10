@@ -43,14 +43,17 @@ async function loadUpcoming(){
   const active=!!candidateSession&&candidateSession.status==="active"&&candidateSession.state?.owner_started===true;
   if(future||active){b=candidate;session=candidateSession;break}
  }
- if(!b){if(S.countdownTimer){cancelAnimationFrame(S.countdownTimer);S.countdownTimer=null}host.innerHTML='<p class="muted">Выбери историю из каталога и найди своё время для прохождения.</p><button class="btn outline" data-page="catalog">Выбрать историю <span class="btn-arrow">›</span></button>';host.querySelector("button").onclick=()=>show("catalog");return}
+ if(!b){const ownerCard=$("#upcoming-card");if(ownerCard)ownerCard.hidden=staffView;if(S.countdownTimer){cancelAnimationFrame(S.countdownTimer);S.countdownTimer=null}host.innerHTML='<p class="muted">Выбери историю из каталога и найди своё время для прохождения.</p><button class="btn outline" data-page="catalog">Выбрать историю <span class="btn-arrow">›</span></button>';host.querySelector("button").onclick=()=>show("catalog");return}
  const when=b._start;
+ const startMs=new Date(when).getTime();
+ const ownerCard=$("#upcoming-card");
+ if(ownerCard)ownerCard.hidden=staffView&&startMs-now>5*60*1000;
  const started=!!session?.state?.owner_started,ready=!!session?.state?.preload_ready;
  const title=b.stories?.title||"История";
  let action="";
  if(session&&session.status!=="cancelled"){
   if(staffView)action=ready?'<button class="btn primary" id="open-story-chat">'+"Открыть чат"+' <span class="btn-arrow">›</span></button>':'<p class="muted">Чат и сценарий подготовятся автоматически за 5 минут до начала. После подготовки здесь появится кнопка «Начать историю».</p>';
-  else action=started?'<button class="btn primary" id="open-story-chat">Начать прохождение <span class="btn-arrow">›</span></button>':'<p class="muted">Чат подготовится за 5 минут до начала. После того как владелец откроет чат, появится кнопка «Начать прохождение».</p>';
+  else action=started?'<button class="btn primary" id="open-story-chat">Открыть чат <span class="btn-arrow">›</span></button>':'<p class="muted">За 5 минут до начала владелец откроет игровой чат. После этого здесь появится кнопка «Открыть чат», а в чате — «Начать историю».</p>';
  }else action='<p class="muted">Подготавливаем игровой чат.</p>';
  host.innerHTML=(b.stories?.cover_url?'<img src="'+esc(b.stories.cover_url)+'" style="width:100%;height:135px;object-fit:cover;border-radius:15px;margin:8px 0">':"")+'<h2>'+esc(title)+'</h2><p class="muted">'+esc("История")+' · '+(when?new Date(when).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short",timeZone:S.profile.timezone||zone()}):"Время уточняется")+'</p><p id="countdown" class="eyebrow"></p>'+action;
  if(session&&ready&&((staffView&&!started)||(!staffView&&started)))$("#open-story-chat").onclick=()=>openStoryChat(session.id,title,staffView?"owner":"player");
@@ -66,14 +69,14 @@ async function openStoryChat(sessionId,title,viewer="player"){
  try{
   if(S.storyEventChannel)await db.removeChannel(S.storyEventChannel);
   if(viewer==="owner"){
-   const started=await db.functions.invoke("story-engine",{body:{action:"owner_open",session_id:sessionId}});
-   if(started.error||started.data?.error)throw Error(started.data?.error||started.error?.message||"Не удалось запустить историю.");
-  }else{
-   const started=await db.functions.invoke("story-engine",{body:{action:"start",session_id:sessionId}});
-   if(started.error||started.data?.error)throw Error(started.data?.error||started.error?.message||"История ещё не запущена владельцем.");
+   const opened=await db.functions.invoke("story-engine",{body:{action:"owner_open",session_id:sessionId}});
+   if(opened.error||opened.data?.error)throw Error(opened.data?.error||opened.error?.message||"Не удалось открыть игровой чат.");
   }
   await refreshStoryChat();
-  S.storyEventChannel=db.channel("story-events-"+sessionId).on("postgres_changes",{event:"INSERT",schema:"public",table:"story_session_events",filter:"session_id=eq."+sessionId},()=>refreshStoryChat()).subscribe();
+  S.storyEventChannel=db.channel("story-events-"+sessionId)
+   .on("postgres_changes",{event:"INSERT",schema:"public",table:"story_session_events",filter:"session_id=eq."+sessionId},()=>refreshStoryChat())
+   .on("postgres_changes",{event:"UPDATE",schema:"public",table:"story_sessions",filter:"id=eq."+sessionId},()=>refreshStoryChat())
+   .subscribe();
  }catch(e){$("#chat-messages").innerHTML='<p class="muted">'+esc(e.message)+'</p>';notify(e.message)}
 }
 async function refreshStoryChat(){
@@ -98,6 +101,22 @@ async function refreshStoryChat(){
  }
  const {data:session}=await db.from("story_sessions").select("state,current_scene_id").eq("id",S.chatSessionId).maybeSingle();
  const oldDock=$("#story-choice-dock");if(oldDock)oldDock.remove();
+ const oldStart=$("#story-start-prompt");if(oldStart)oldStart.remove();
+ if(S.chatViewer!=="owner"&&session?.state?.story_started!==true){
+  const prompt=document.createElement("div");prompt.id="story-start-prompt";prompt.className="chat-start-prompt";
+  if(session?.state?.owner_started===true){
+   prompt.innerHTML='<p class="eyebrow">ВСЁ ГОТОВО</p><h3>Твоя история ждёт тебя</h3><p>Когда будешь готов(а), нажми кнопку — и сценарий начнётся.</p><button type="button" class="btn primary" id="player-start-story">Начать историю <span class="btn-arrow">›</span></button>';
+   prompt.querySelector("#player-start-story").onclick=async()=>{
+    const button=prompt.querySelector("#player-start-story");button.disabled=true;button.textContent="Запускаем историю…";
+    const result=await db.functions.invoke("story-engine",{body:{action:"start",session_id:S.chatSessionId}});
+    if(result.error||result.data?.error){notify(result.data?.error||result.error?.message||"Не удалось начать историю.");button.disabled=false;button.innerHTML='Начать историю <span class="btn-arrow">›</span>';return}
+    await refreshStoryChat();
+   };
+  }else{
+   prompt.innerHTML='<p class="eyebrow">ЧАТ ГОТОВИТСЯ</p><h3>Скоро начнём</h3><p>Владелец откроет игровой чат за 5 минут до назначенного времени. После этого здесь появится кнопка «Начать историю».</p>';
+  }
+  host.appendChild(prompt);host.scrollTop=host.scrollHeight;
+ }
  if(S.chatViewer!=="owner"&&session?.state?.story_started===true&&session?.state?.script_waiting_for_player===true&&session?.state?.script_waiting_reason==="checkpoint"&&session.current_scene_id){
   const {data:choices}=await db.from("story_scene_choices").select("id,label,choice_order,conditions").eq("scene_id",session.current_scene_id).eq("is_visible",true).order("choice_order");
   const checkpointIndex=Math.max(0,Number(session.state?.script_cursor||0)-1);
