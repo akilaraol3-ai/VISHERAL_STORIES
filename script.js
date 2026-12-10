@@ -49,8 +49,8 @@ async function loadUpcoming(){
  const title=b.stories?.title||"История";
  let action="";
  if(session&&session.status!=="cancelled"){
-  if(staffView)action=ready?'<button class="btn primary" id="open-story-chat">'+(started?"Открыть чат":"Начать историю")+' <span class="btn-arrow">›</span></button>':'<p class="muted">Чат и сценарий подготовятся автоматически за 5 минут до начала. После подготовки здесь появится кнопка «Начать историю».</p>';
-  else action=started?'<button class="btn primary" id="open-story-chat">Начать историю <span class="btn-arrow">›</span></button>':'<p class="muted">Чат подготовится за 5 минут до начала. После запуска владельцем появится кнопка «Начать историю».</p>';
+  if(staffView)action=ready?'<button class="btn primary" id="open-story-chat">'+"Открыть чат"+' <span class="btn-arrow">›</span></button>':'<p class="muted">Чат и сценарий подготовятся автоматически за 5 минут до начала. После подготовки здесь появится кнопка «Начать историю».</p>';
+  else action=started?'<button class="btn primary" id="open-story-chat">Начать прохождение <span class="btn-arrow">›</span></button>':'<p class="muted">Чат подготовится за 5 минут до начала. После того как владелец откроет чат, появится кнопка «Начать прохождение».</p>';
  }else action='<p class="muted">Подготавливаем игровой чат.</p>';
  host.innerHTML=(b.stories?.cover_url?'<img src="'+esc(b.stories.cover_url)+'" style="width:100%;height:135px;object-fit:cover;border-radius:15px;margin:8px 0">':"")+'<h2>'+esc(title)+'</h2><p class="muted">'+esc(b.story_episodes?(b.story_episodes.episode_number+". "+b.story_episodes.title):"История")+' · '+(when?new Date(when).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short",timeZone:S.profile.timezone||zone()}):"Время уточняется")+'</p><p id="countdown" class="eyebrow"></p>'+action;
  if(session&&ready&&((staffView&&!started)||(!staffView&&started)))$("#open-story-chat").onclick=()=>openStoryChat(session.id,title,staffView?"owner":"player");
@@ -65,7 +65,7 @@ async function openStoryChat(sessionId,title,viewer="player"){
  try{
   if(S.storyEventChannel)await db.removeChannel(S.storyEventChannel);
   if(viewer==="owner"){
-   const started=await db.functions.invoke("story-engine",{body:{action:"owner_start",session_id:sessionId}});
+   const started=await db.functions.invoke("story-engine",{body:{action:"owner_open",session_id:sessionId}});
    if(started.error||started.data?.error)throw Error(started.data?.error||started.error?.message||"Не удалось запустить историю.");
   }else{
    const started=await db.functions.invoke("story-engine",{body:{action:"start",session_id:sessionId}});
