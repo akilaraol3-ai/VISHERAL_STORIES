@@ -56,7 +56,7 @@ async function loadUpcoming(){
  if(session&&ready&&((staffView&&!started)||(!staffView&&started)))$("#open-story-chat").onclick=()=>openStoryChat(session.id,title,staffView?"owner":"player");
  if(when&&new Date(when).getTime()>now){if(S.countdownTimer)cancelAnimationFrame(S.countdownTimer);let lastSecond=-1;const tick=()=>{const el=$("#countdown");if(!el){S.countdownTimer=null;return}const remaining=new Date(when).getTime()-Date.now();if(remaining<=0){el.textContent=started?"ИСТОРИЯ НАЧАЛАСЬ":"ВРЕМЯ НАСТАЛО";S.countdownTimer=null;return}const totalSeconds=Math.ceil(remaining/1000);if(totalSeconds!==lastSecond){lastSecond=totalSeconds;const days=Math.floor(totalSeconds/86400),h=Math.floor(totalSeconds%86400/3600),m=Math.floor(totalSeconds%3600/60),s=totalSeconds%60;const value=totalSeconds<60?s+" сек":(days?days+" д ":"")+h+" ч "+m+" мин "+s+" сек";el.textContent="ДО НАЧАЛА: "+value}S.countdownTimer=requestAnimationFrame(tick)};tick()}else if(S.countdownTimer){cancelAnimationFrame(S.countdownTimer);S.countdownTimer=null}
 }
-async async function openStoryChat(sessionId,title,viewer="player"){
+async function openStoryChat(sessionId,title,viewer="player"){
  if(S.storyPlaybackTimer){clearTimeout(S.storyPlaybackTimer);S.storyPlaybackTimer=null}
  S.chatSessionId=sessionId;S.chatViewer=viewer;
  $("#chat-story-title").textContent=title||"История";
