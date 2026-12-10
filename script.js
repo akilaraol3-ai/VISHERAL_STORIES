@@ -489,7 +489,7 @@ async function storyEditor(o,storyId,focusEpisodeId){
    const row=scenes.find(x=>x.id===id);const events=[...(row.script_events||[])];
    events.push({type:"media_message",media_type:file.type.startsWith("video/")?"video":"image",media_url:url,caption:$('[data-media-caption="'+id+'"]').value.trim(),trigger_after_sequence_index:Number($('[data-media-after="'+id+'"]').value||0),speaker:"media",pause_after:false,sequence_index:events.length});
    const up=await db.from("story_scenes").update({script_events:events,updated_at:new Date().toISOString()}).eq("id",id);
-   if(up.error)throw up.error;notify("Медиа добавлено в структуру сцены. Игровая отправка будет подключена к движку.");
+   if(up.error)throw up.error;notify("Медиа добавлено в сценарий и будет показано в чате во время прохождения.");
   }catch(err){notify("Не удалось добавить медиа: "+err.message)}
  });
  $("#ed-add-character").onclick=()=>{
