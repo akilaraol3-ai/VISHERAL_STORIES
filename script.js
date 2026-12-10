@@ -111,6 +111,7 @@ async function refreshStoryChat(){
     const button=prompt.querySelector("#player-start-story");button.disabled=true;button.textContent="Запускаем историю…";
     const result=await db.functions.invoke("story-engine",{body:{action:"start",session_id:S.chatSessionId}});
     if(result.error||result.data?.error){notify(result.data?.error||result.error?.message||"Не удалось начать историю.");button.disabled=false;button.innerHTML='Начать историю <span class="btn-arrow">›</span>';return}
+    prompt.remove();
     await refreshStoryChat();
    };
   }else{
