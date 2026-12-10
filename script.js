@@ -11,7 +11,7 @@ const notify=m=>{let e=$("#toast");e.textContent=m;e.classList.add("show");setTi
 const close=()=>$("#modal-root").innerHTML="";
 const modal=h=>{$("#modal-root").innerHTML='<div class="modal-backdrop"><div class="modal">'+h+'</div></div>';$("#modal-root").firstElementChild.onclick=e=>{if(e.target.classList.contains("modal-backdrop"))close()}};
 const staff=()=>["owner","admin"].includes(S.role),zone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||"Europe/Moscow",zoneLabel=z=>({"Europe/Kaliningrad":"Калининград","Europe/Moscow":"Москва","Europe/Samara":"Самара","Asia/Yekaterinburg":"Екатеринбург","Asia/Omsk":"Омск","Asia/Novosibirsk":"Новосибирск","Asia/Krasnoyarsk":"Красноярск","Asia/Irkutsk":"Иркутск","Asia/Yakutsk":"Якутск","Asia/Vladivostok":"Владивосток","Europe/Kyiv":"Киев","Europe/Minsk":"Минск","Asia/Almaty":"Алматы","Asia/Aqtau":"Актау","Asia/Aqtobe":"Актобе","Asia/Atyrau":"Атырау","Asia/Oral":"Уральск"}[z]||z);
-const show=n=>{if(n==="admin"&&!staff()){notify("Панель доступна только владельцу и администраторам.");n="profile"}$$(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+n));$$(".bottom-nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===n||(n==="detail"&&x.dataset.page==="catalog")||(n==="schedule"&&x.dataset.page==="catalog")));$(".bottom-nav").hidden=n==="chat";$("#home-links").hidden=n!=="home";window.scrollTo(0,0);if(n==="home"){loadUpcoming();loadHomeSchedule()}if(n==="profile")profile();if(n==="games")games();if(n==="admin")adminMenu()};
+const show=n=>{if(n!=="chat"&&S.storyChatPollTimer){clearInterval(S.storyChatPollTimer);S.storyChatPollTimer=null}if(n==="admin"&&!staff()){notify("Панель доступна только владельцу и администраторам.");n="profile"}$$(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+n));$$(".bottom-nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===n||(n==="detail"&&x.dataset.page==="catalog")||(n==="schedule"&&x.dataset.page==="catalog")));$(".bottom-nav").hidden=n==="chat";$("#home-links").hidden=n!=="home";window.scrollTo(0,0);if(n==="home"){loadUpcoming();loadHomeSchedule()}if(n==="profile")profile();if(n==="games")games();if(n==="admin")adminMenu()};
 const gate=(h,p)=>{$("#gate-title").innerHTML=h;$("#gate-copy").textContent=p;$("#gate").classList.remove("gate-loading")};
 function showBlockedGate(){$("#shell").hidden=true;$("#maintenance-screen").hidden=true;$("#nickname-form").hidden=true;$("#gate").hidden=false;gate("Доступ<br><em>заблокирован</em>","У вас нет доступа к приложению. Вас заблокировал администратор.");}
 function badName(v){let n=v.toLowerCase().replace(/ё/g,"е").replace(/[^a-zа-я0-9]+/g," ");let blocked=["\\u0445\\u0443\\u0439","\\u043f\\u0438\\u0437\\u0434","\\u0435\\u0431","\\u0431\\u043b\\u044f","\\u0441\\u0443\\u043a","\\u043c\\u0443\\u0434","\\u0433\\u0430\\u043d\\u0434","\\u0448\\u043b\\u044e","\\u0437\\u0430\\u043b\\u0443\\u043f","\\u0434\\u043e\\u043b\\u0431","\\u0443\\u0435\\u0431","\\u043f\\u0438\\u0434\\u043e\\u0440"];return blocked.some(x=>n.includes(JSON.parse('"'+x+'"')))}
@@ -61,6 +61,7 @@ async function loadUpcoming(){
 }
 async function openStoryChat(sessionId,title,viewer="player"){
  if(S.storyPlaybackTimer){clearTimeout(S.storyPlaybackTimer);S.storyPlaybackTimer=null}
+ if(S.storyChatPollTimer){clearInterval(S.storyChatPollTimer);S.storyChatPollTimer=null}
  S.chatSessionId=sessionId;S.chatViewer=viewer;
  $("#chat-story-title").textContent=title||"История";
  $("#chat-messages").innerHTML='<p class="muted">Загружаем историю…</p>';
@@ -75,8 +76,8 @@ async function openStoryChat(sessionId,title,viewer="player"){
   await refreshStoryChat();
   S.storyEventChannel=db.channel("story-events-"+sessionId)
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"story_session_events",filter:"session_id=eq."+sessionId},()=>refreshStoryChat())
-   .on("postgres_changes",{event:"UPDATE",schema:"public",table:"story_sessions",filter:"id=eq."+sessionId},()=>refreshStoryChat())
    .subscribe();
+  S.storyChatPollTimer=setInterval(()=>{if(S.chatSessionId===sessionId&&$("#page-chat")?.classList.contains("active"))refreshStoryChat()},5000);
  }catch(e){$("#chat-messages").innerHTML='<p class="muted">'+esc(e.message)+'</p>';notify(e.message)}
 }
 async function refreshStoryChat(){
