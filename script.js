@@ -61,7 +61,7 @@ async function openStoryChat(sessionId,title,viewer="player"){
  S.chatSessionId=sessionId;S.chatViewer=viewer;
  $("#chat-story-title").textContent=title||"История";
  $("#chat-messages").innerHTML='<p class="muted">Загружаем историю…</p>';
- $("#chat-composer").hidden=viewer==="owner";
+ $("#chat-composer").hidden=true;
  show("chat");
  try{
   if(S.storyEventChannel)await db.removeChannel(S.storyEventChannel);
@@ -93,6 +93,23 @@ async function refreshStoryChat(){
  if(future.length){
   const nextAt=Math.min(...future.map(x=>new Date(x.created_at).getTime()));
   S.storyPlaybackTimer=setTimeout(()=>refreshStoryChat(),Math.max(250,nextAt-Date.now()+80));
+  return;
+ }
+ const {data:session}=await db.from("story_sessions").select("state,current_scene_id").eq("id",S.chatSessionId).maybeSingle();
+ const oldDock=$("#story-choice-dock");if(oldDock)oldDock.remove();
+ if(S.chatViewer!=="owner"&&session?.state?.story_started===true&&session?.state?.script_waiting_for_player===true&&session.current_scene_id){
+  const {data:choices}=await db.from("story_scene_choices").select("id,label,choice_order").eq("scene_id",session.current_scene_id).eq("is_visible",true).order("choice_order");
+  if(choices?.length){
+   const dock=document.createElement("div");dock.id="story-choice-dock";dock.className="story-choice-dock";
+   dock.innerHTML='<p class="muted">Выбери, как поступить дальше</p>'+choices.map(c=>'<button class="btn outline" data-story-choice="'+esc(c.id)+'">'+esc(c.label)+'</button>').join("");
+   host.appendChild(dock);host.scrollTop=host.scrollHeight;
+   dock.querySelectorAll("[data-story-choice]").forEach(button=>button.onclick=async()=>{
+    dock.querySelectorAll("button").forEach(x=>x.disabled=true);
+    const result=await db.functions.invoke("story-engine",{body:{action:"choose",session_id:S.chatSessionId,choice_id:button.dataset.storyChoice}});
+    if(result.error||result.data?.error){notify(result.data?.error||result.error?.message||"Не удалось сохранить выбор.");dock.querySelectorAll("button").forEach(x=>x.disabled=false);return}
+    await refreshStoryChat();
+   });
+  }
  }
 }
 async function sendStoryChatMessage(){
