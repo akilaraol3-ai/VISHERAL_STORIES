@@ -382,8 +382,36 @@ async function storyEditor(o,storyId,focusEpisodeId){
  '</div><button class="btn outline" id="ed-add-scene">＋ Добавить сцену</button></section>'+
  '<section class="story-editor-section"><h3>5. Исходный сценарий</h3><p class="muted">Исходный текст хранится отдельно. Редактирование здесь не меняет уже выделенные сцены, пока ты отдельно их не сохранишь.</p><label>Сценарий<select class="field" id="ed-source-episode">'+episodes.map(e=>'<option value="'+e.id+'" '+(e.id===episode.id?"selected":"")+'>Сценарий</option>').join("")+'</select></label><textarea class="field story-source-text" id="ed-source" rows="18">'+esc(episode.content||"")+'</textarea><label class="story-upload-label">Загрузить текстовый файл<input type="file" id="ed-source-file" accept=".txt,.md,text/plain,text/markdown"></label><button class="btn primary" id="ed-save-source">Сохранить исходный текст</button></section>'+
  '<section class="story-editor-section"><h3>6. Логика игрока и романтические ветки</h3><p class="muted">Игрок — главная роль. Псевдоним берётся из профиля, грамматический род — из подтверждённого профиля или устойчивых языковых сигналов. Пока род неизвестен, повествование использует нейтральные формулировки.</p><div class="story-branch-card"><b>Игрок женского пола</b><span>Романтическая ветка: Ной</span></div><div class="story-branch-card"><b>Игрок мужского пола</b><span>Романтическая ветка: Мия (альтернативный NPC)</span></div><p class="muted">Сами ветки и динамические формы обращения будут подключаться к игровому движку отдельно; здесь сохраняются авторские настройки и структура.</p></section>'+
- '<div class="story-editor-footer"><span class="muted">Публикация отключена. История остаётся черновиком.</span><button class="btn outline" id="ed-back-list">Вернуться к историям</button></div></div>';
- $("#story-editor-back").onclick=()=>storiesAdmin(o);$("#ed-back-list").onclick=()=>storiesAdmin(o);
+ '<div class="story-editor-footer"><span class="muted">'+(settings.test_copy?'Тестовая копия: публикация заблокирована.':story.status==="published"?'История уже опубликована. Изменения не затрагивают её автоматически.':'Перед публикацией проверь сцены, события и выборы.')+'</span><button class="btn primary" id="ed-publish" '+(settings.test_copy||story.status==="published"?'disabled':'')+'>Опубликовать историю</button><button class="btn outline" id="ed-back-list">Вернуться к историям</button></div></div>';
+ $("#ed-publish")?.addEventListener("click",async()=>{
+  if(settings.test_copy){notify("Тестовую копию нельзя публиковать.");return}
+  if(story.status==="published"){notify("Опубликованная история защищена от повторной публикации из этого редактора.");return}
+  const [freshScenes,freshChoices,freshChars]=await Promise.all([
+   db.from("story_scenes").select("id,title,is_start,script_events").eq("episode_id",episode.id).order("scene_order"),
+   db.from("story_scene_choices").select("scene_id,next_scene_id,is_visible").eq("is_visible",true),
+   db.from("story_characters").select("id").eq("story_id",storyId).eq("is_active",true)
+  ]);
+  const error=freshScenes.error||freshChoices.error||freshChars.error;if(error){notify("Не удалось проверить историю: "+error.message);return}
+  const list=freshScenes.data||[],activeChoices=freshChoices.data||[],activeChars=freshChars.data||[];
+  if(!list.length||!list.some(x=>x.is_start)){notify("Нужна хотя бы одна стартовая сцена.");return}
+  if(!activeChars.length){notify("Добавь хотя бы одного активного персонажа.");return}
+  for(const sc of list){
+   const events=Array.isArray(sc.script_events)?sc.script_events:[];
+   if(!events.length){notify("В сцене «"+sc.title+"» пока нет событий.");return}
+   if(events.some(x=>x.type==="player_checkpoint")&&!activeChoices.some(x=>x.scene_id===sc.id)){notify("В сцене «"+sc.title+"» есть точка выбора без вариантов.");return}
+   for(const c of activeChoices.filter(x=>x.scene_id===sc.id&&x.next_scene_id)){
+    if(!list.some(x=>x.id===c.next_scene_id)){
+     const target=await db.from("story_scenes").select("id").eq("id",c.next_scene_id).maybeSingle();
+     if(target.error||!target.data){notify("У одного из вариантов указан несуществующий переход.");return}
+    }
+   }
+  }
+  const epUpdate=await db.from("story_episodes").update({status:"published",updated_at:new Date().toISOString()}).eq("id",episode.id);
+  if(epUpdate.error){notify("Не удалось опубликовать сценарий: "+epUpdate.error.message);return}
+  const storyUpdate=await db.from("stories").update({status:"published",updated_at:new Date().toISOString()}).eq("id",storyId).eq("status","draft");
+  if(storyUpdate.error){notify("Сценарий сохранён, но история не опубликована: "+storyUpdate.error.message);return}
+  notify("История опубликована.");storiesAdmin(o);
+ }); $("#story-editor-back").onclick=()=>storiesAdmin(o);$("#ed-back-list").onclick=()=>storiesAdmin(o);
  $("#ed-episode").onchange=e=>storyEditor(o,storyId,e.target.value);
  $("#ed-source-episode").onchange=e=>storyEditor(o,storyId,e.target.value);
  async function uploadInto(inputId,targetId,kind){
