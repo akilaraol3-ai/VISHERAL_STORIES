@@ -82,11 +82,12 @@ async function refreshStoryChat(){
  if(r.error){notify(r.error.message);return}
  if(S.storyPlaybackTimer){clearTimeout(S.storyPlaybackTimer);S.storyPlaybackTimer=null}
  const host=$("#chat-messages"),allRows=r.data||[],now=Date.now();
- const visible=allRows.filter(x=>["author_narration","character_message","player_message"].includes(x.event_type)&&new Date(x.created_at).getTime()<=now);
- const future=allRows.filter(x=>["author_narration","character_message","player_message"].includes(x.event_type)&&new Date(x.created_at).getTime()>now);
+ const visible=allRows.filter(x=>["author_narration","character_message","player_message","media_message"].includes(x.event_type)&&new Date(x.created_at).getTime()<=now);
+ const future=allRows.filter(x=>["author_narration","character_message","player_message","media_message"].includes(x.event_type)&&new Date(x.created_at).getTime()>now);
  host.innerHTML=visible.map(x=>{
   if(x.event_type==="author_narration")return '<div class="chat-narration">'+esc(x.content)+'</div>';
   if(x.event_type==="player_message")return '<div class="chat-player"><span>'+esc(x.content)+'</span></div>';
+  if(x.event_type==="media_message"){const media=x.metadata?.media_type==="video"?'<video controls playsinline src="'+esc(x.metadata?.media_url||"")+'"></video>':'<img loading="lazy" src="'+esc(x.metadata?.media_url||"")+'" alt="">';return '<div class="chat-media">'+media+(x.metadata?.caption?'<p>'+esc(x.metadata.caption)+'</p>':"")+'</div>'}
   return '<div class="chat-character"><small>'+esc(x.metadata?.character_name||"Персонаж")+'</small><span>'+esc(x.content)+'</span></div>';
  }).join("")||'<p class="muted">История скоро начнётся.</p>';
  host.scrollTop=host.scrollHeight;
