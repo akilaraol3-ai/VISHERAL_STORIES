@@ -292,3 +292,5 @@ body[data-season="winter"] .story-card::before,body[data-season="winter"] .day-c
 .chat-character{display:flex;align-items:flex-start;gap:8px}
 .chat-character-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover}
 .story-choice-dock details>summary{cursor:pointer;font-weight:600;margin-bottom:8px}
+
+.chat-start-prompt{align-self:center;width:min(100%,440px);margin:18px auto;padding:22px;border:1px solid rgba(213,138,166,.28);border-radius:20px;background:linear-gradient(145deg,rgba(112,83,133,.22),rgba(255,255,255,.055));text-align:center}.chat-start-prompt h3{margin:5px 0 8px;font-family:'Cormorant Garamond',serif;font-size:27px;font-weight:600}.chat-start-prompt p:not(.eyebrow){color:var(--muted);font-size:13px;line-height:1.65;margin:8px 0 16px}.chat-start-prompt .btn{width:100%;justify-content:center}
