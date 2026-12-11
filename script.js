@@ -301,7 +301,55 @@ async function refreshCompletedCount(){
  if($("#completed-count"))$("#completed-count").textContent=String(count);
 }
 async function games(){
- if(staff()){$(".tabs").hidden=true;$("#my-games-list").innerHTML='<button class="btn outline owner-week-archive" id="weekly-story-archive">Архив историй за неделю <span class="btn-arrow">›</span></button><p class="muted">Здесь будут храниться истории прошедшей недели.</p>';$("#weekly-story-archive").onclick=()=>notify("Архив историй за неделю подключим на следующем этапе.");return}else{$(".tabs").hidden=false}
+ if(staff()){
+  $("#page-games .page-heading h1").innerHTML="Мои <em>истории</em>";
+  if($("#page-games .page-heading .eyebrow"))$("#page-games .page-heading .eyebrow").textContent="ИСТОРИИ ИГРОКОВ";
+  $(".tabs").hidden=true;
+  const r=await db.from("bookings").select("id,user_id,status,story_id,episode_id,created_at,profiles!bookings_user_profile_fkey(pseudonym,username,telegram_id,telegram_username),stories(title),story_episodes!bookings_episode_id_fkey(episode_number,title),schedule_slots!bookings_slot_id_fkey(start_at),story_sessions(id,status,story_memory,created_at,state)").order("created_at",{ascending:false}).limit(500);
+  const host=$("#my-games-list");
+  if(r.error){host.innerHTML='<p class="muted">Не удалось загрузить архив: '+esc(r.error.message)+'</p>';return}
+  const rows=(r.data||[]).map(x=>({ ...x,
+   _profile:Array.isArray(x.profiles)?x.profiles[0]:x.profiles,
+   _story:Array.isArray(x.stories)?x.stories[0]:x.stories,
+   _episode:Array.isArray(x.story_episodes)?x.story_episodes[0]:x.story_episodes,
+   _slot:Array.isArray(x.schedule_slots)?x.schedule_slots[0]:x.schedule_slots,
+   _sessions:Array.isArray(x.story_sessions)?x.story_sessions:[]
+  }));
+  const now=Date.now();
+  const next=rows.filter(x=>x.status==="confirmed"&&x._slot?.start_at&&new Date(x._slot.start_at).getTime()>=now).sort((a,b)=>new Date(a._slot.start_at)-new Date(b._slot.start_at))[0];
+  let nextHtml='<section class="owner-next-booking"><div class="owner-next-head"><span class="eyebrow">БЛИЖАЙШАЯ ЗАПИСЬ</span><span class="owner-next-status">Ожидание записи</span></div><p class="muted">Здесь автоматически появится ближайшая подтверждённая запись.</p></section>';
+  if(next){
+   const p=next._profile||{},ep=next._episode;
+   const prev=rows.filter(x=>x.user_id===next.user_id&&x.story_id===next.story_id&&x.status==="completed"&&x._episode).sort((x,y)=>Number(x._episode.episode_number)-Number(y._episode.episode_number));
+   const uniquePrev=[...new Map(prev.map(x=>[x.episode_id,x._episode])).values()];
+   const tgLink=p.telegram_username?"https://t.me/"+encodeURIComponent(String(p.telegram_username).replace(/^@/,"")):(p.telegram_id?"tg://user?id="+encodeURIComponent(p.telegram_id):"");
+   nextHtml='<section class="owner-next-booking"><div class="owner-next-head"><span class="eyebrow">БЛИЖАЙШАЯ ЗАПИСЬ</span><span class="owner-next-status">Подготовиться</span></div><h2>'+esc(p.pseudonym||p.username||"Игрок")+'</h2><p class="muted">'+(p.telegram_username?"@"+esc(p.telegram_username):"Telegram ID: "+esc(p.telegram_id||"не привязан"))+'</p><div class="owner-next-details"><b>'+esc(next._story?.title||"История")+'</b><span>'+(ep?"Серия "+ep.episode_number+" · "+esc(ep.title):"Серия не указана")+'</span><span>'+new Date(next._slot.start_at).toLocaleString("ru-RU",{timeZone:"Europe/Moscow",dateStyle:"long",timeStyle:"short"})+" · Москва"+'</span></div><div class="owner-next-prepare"><b>Что подготовить</b><p>'+(uniquePrev.length?"Перечитать серии: "+uniquePrev.map(x=>x.episode_number+". "+esc(x.title)).join(", ")+".":"Это первое прохождение игрока по этой истории.")+'</p></div><div class="owner-next-actions">'+(tgLink?'<a class="btn outline" href="'+esc(tgLink)+'" target="_blank" rel="noopener">Открыть Telegram игрока</a>':"")+'<button class="btn primary" id="owner-next-history">Предыдущие переписки</button></div></section>';
+  }
+  const players=new Map();
+  rows.forEach(x=>{if(!x._profile||!x._story)return;if(!players.has(x.user_id))players.set(x.user_id,{profile:x._profile,rows:[]});players.get(x.user_id).rows.push(x)});
+  const playerHtml=[...players.entries()].map(([uid,item])=>{
+   const p=item.profile,groups=new Map();
+   item.rows.forEach(x=>{if(!groups.has(x.story_id))groups.set(x.story_id,{title:x._story.title,rows:[]});groups.get(x.story_id).rows.push(x)});
+   const history=[...groups.values()].map(g=>{
+    const episodes=g.rows.filter(x=>x._episode||x._sessions.length).sort((a,b)=>Number(a._episode?.episode_number||0)-Number(b._episode?.episode_number||0));
+    const buttons=episodes.map(x=>{
+     const session=x._sessions[0],label=x._episode?("Серия "+x._episode.episode_number+" · "+x._episode.title):"Переписка";
+     return session?'<button class="owner-archive-episode" data-archive-session="'+esc(session.id)+'" data-archive-label="'+esc(g.title+" — "+label)+'">'+esc(label)+' <span>Открыть переписку ›</span></button>':'<span class="muted owner-archive-missing">'+esc(label)+' · переписка не создана</span>';
+    }).join("");
+    return '<div class="owner-archive-story"><b>'+esc(g.title)+'</b><div class="owner-archive-episodes">'+(buttons||'<span class="muted">Пока нет серий.</span>')+'</div></div>';
+   }).join("");
+   const link=p.telegram_username?"https://t.me/"+encodeURIComponent(String(p.telegram_username).replace(/^@/,"")):(p.telegram_id?"tg://user?id="+encodeURIComponent(p.telegram_id):"");
+   return '<article class="owner-player-card"><div class="owner-player-head"><div><b>'+esc(p.pseudonym||p.username||"Игрок")+'</b><small>'+(p.telegram_username?"@"+esc(p.telegram_username):"Telegram ID: "+esc(p.telegram_id||"не привязан"))+'</small></div>'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">Telegram ↗</a>':"")+'</div>'+history+'</article>';
+  }).join("");
+  host.innerHTML=nextHtml+'<div class="owner-archive-heading"><h2>Истории игроков</h2><span>'+players.size+' игроков</span></div>'+(playerHtml||'<p class="muted">Пока нет игроков с игровыми записями.</p>');
+  $$("[data-archive-session]").forEach(btn=>btn.onclick=()=>openArchivedSession(btn.dataset.archiveSession,btn.dataset.archiveLabel));
+  const nextBtn=$("#owner-next-history");
+  if(nextBtn)nextBtn.onclick=()=>{const prior=next&&rows.filter(x=>x.user_id===next.user_id&&x.story_id===next.story_id&&x.status==="completed"&&x._sessions.length).sort((x,y)=>new Date(y.created_at)-new Date(x.created_at))[0];if(prior)openArchivedSession(prior._sessions[0].id,(next._story?.title||"История")+" — предыдущая серия");else notify("Предыдущих переписок пока нет.")};
+  return;
+ }
+ $("#page-games .page-heading h1").innerHTML="Мои <em>игры</em>";
+ if($("#page-games .page-heading .eyebrow"))$("#page-games .page-heading .eyebrow").textContent="ТВОИ ИСТОРИИ";
+ $(".tabs").hidden=false;
  let r=await db.from("bookings").select("id,status,story_id,created_at,stories(id,title,description,genre,duration_minutes,cover_url,completion_status)").eq("user_id",S.user.id).in("status",["pending","confirmed","completed"]).order("created_at",{ascending:false});
  if(r.error){$("#my-games-list").innerHTML='<p class="muted">Не удалось загрузить истории.</p>';return}
  const groups=new Map();
@@ -326,6 +374,22 @@ async function games(){
  $("#my-games-list").innerHTML=cards.join("")||'<p class="muted">Здесь пока пусто.</p>';
  bindStories();$$("[data-review]").forEach(b=>b.onclick=()=>openReview(b.dataset.review,b.dataset.title));
  if(promptReview)openReview(promptReview.id,promptReview.title);
+}
+async function openArchivedSession(sessionId,label){
+ modal('<div class="archive-transcript"><div class="archive-transcript-head"><h2>'+esc(label||"Архив переписки")+'</h2><button type="button" class="icon-button" id="archive-transcript-close">×</button></div><div id="archive-transcript-body"><p class="muted">Загружаем переписку…</p></div></div>');
+ $("#archive-transcript-close").onclick=close;
+ const body=$("#archive-transcript-body");
+ const r=await db.from("story_session_events").select("id,event_type,content,metadata,created_at").eq("session_id",sessionId).order("created_at",{ascending:true}).limit(2000);
+ if(r.error){body.innerHTML='<p class="muted">Не удалось загрузить переписку: '+esc(r.error.message)+'</p>';return}
+ body.innerHTML=(r.data||[]).map(x=>{
+  if(x.metadata?.source==="relationship_update")return '<div class="archive-transcript-note">'+esc(x.content)+'</div>';
+  if(x.event_type==="author_narration")return '<div class="chat-narration">'+esc(x.content)+'</div>';
+  if(x.event_type==="player_message")return '<div class="chat-player"><span>'+esc(x.content)+'</span></div>';
+  if(x.event_type==="character_message")return '<div class="chat-character">'+(x.metadata?.character_avatar_url?'<img class="chat-character-avatar" src="'+esc(x.metadata.character_avatar_url)+'" alt="">':"")+'<div><small>'+esc(x.metadata?.character_name||"Персонаж")+'</small><span>'+esc(x.content)+'</span></div></div>';
+  if(x.event_type==="media_message"){const media=x.metadata?.media_type==="video"?'<video controls playsinline src="'+esc(x.metadata?.media_url||"")+'"></video>':'<img loading="lazy" src="'+esc(x.metadata?.media_url||"")+'" alt="">';return '<div class="chat-media">'+media+(x.metadata?.caption?'<p>'+esc(x.metadata.caption)+'</p>':"")+'</div>'}
+  if(x.event_type==="choice_made")return '<div class="archive-transcript-note">Выбор: '+esc(x.content)+'</div>';
+  return "";
+ }).join("")||'<p class="muted">В этой серии пока нет сообщений.</p>';
 }
 function openReview(bookingId,storyTitle){
  let rating=5;
