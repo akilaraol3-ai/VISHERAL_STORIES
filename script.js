@@ -41,24 +41,24 @@ async function loadUpcoming(){
   const sr=await db.from("story_sessions").select("id,status,state").eq("booking_id",candidate.id).maybeSingle();
   const candidateSession=sr.data;
   const future=new Date(candidate._start).getTime()>=now;
-  const active=!!candidateSession&&candidateSession.status==="active"&&candidateSession.state?.owner_started===true;
-  if(future||active){b=candidate;session=candidateSession;break}
+  const active=!!candidateSession&&candidateSession.status==="active"&&candidateSession.state?.story_started===true;
+  if(future||active||(candidateSession&&!["completed","cancelled"].includes(candidateSession.status))){b=candidate;session=candidateSession;break}
  }
  if(!b){const ownerCard=$("#upcoming-card");if(ownerCard)ownerCard.hidden=staffView;if(S.countdownTimer){cancelAnimationFrame(S.countdownTimer);S.countdownTimer=null}host.innerHTML='<p class="muted">Выбери историю из каталога и найди своё время для прохождения.</p><button class="btn outline" data-page="catalog">Выбрать историю <span class="btn-arrow">›</span></button>';host.querySelector("button").onclick=()=>show("catalog");return}
  const when=b._start;
  const startMs=new Date(when).getTime();
  const ownerCard=$("#upcoming-card");
- if(ownerCard)ownerCard.hidden=staffView&&startMs-now>5*60*1000;
+ if(ownerCard)ownerCard.hidden=staffView&&startMs-now>10*60*1000;
  const started=!!session?.state?.owner_started,ready=!!session?.state?.preload_ready;
  const title=b.stories?.title||"История";
  let action="";
  if(session&&session.status!=="cancelled"){
   if(staffView)action=ready?'<button class="btn primary" id="open-story-chat">'+"Открыть чат"+' <span class="btn-arrow">›</span></button>':'<p class="muted">Чат и сценарий подготовятся автоматически за 5 минут до начала. После подготовки здесь появится кнопка «Начать историю».</p>';
-  else action=started?'<button class="btn primary" id="open-story-chat">Открыть чат <span class="btn-arrow">›</span></button>':'<p class="muted">За 5 минут до начала владелец откроет игровой чат. После этого здесь появится кнопка «Открыть чат», а в чате — «Начать историю».</p>';
+  else action=startMs<=now?'<button class="btn primary" id="open-story-chat">Начать прохождение <span class="btn-arrow">›</span></button>':'<p class="muted">Кнопка «Начать прохождение» появится в назначенное время.</p>';
  }else action='<p class="muted">Подготавливаем игровой чат.</p>';
  host.innerHTML=(b.stories?.cover_url?'<img src="'+esc(b.stories.cover_url)+'" style="width:100%;height:135px;object-fit:cover;border-radius:15px;margin:8px 0">':"")+'<h2>'+esc(title)+'</h2><p class="muted">'+esc("История")+' · '+(when?new Date(when).toLocaleString("ru-RU",{dateStyle:"long",timeStyle:"short",timeZone:S.profile.timezone||zone()}):"Время уточняется")+'</p><p id="countdown" class="eyebrow"></p>'+action;
- if(session&&ready&&((staffView&&!started)||(!staffView&&started)))$("#open-story-chat").onclick=()=>openStoryChat(session.id,title,staffView?"owner":"player");
- if(when&&new Date(when).getTime()>now){if(S.countdownTimer)cancelAnimationFrame(S.countdownTimer);let lastSecond=-1;const tick=()=>{const el=$("#countdown");if(!el){S.countdownTimer=null;return}const remaining=new Date(when).getTime()-Date.now();if(remaining<=0){el.textContent=started?"ИСТОРИЯ НАЧАЛАСЬ":"ВРЕМЯ НАСТАЛО";S.countdownTimer=null;return}const totalSeconds=Math.ceil(remaining/1000);if(totalSeconds!==lastSecond){lastSecond=totalSeconds;const days=Math.floor(totalSeconds/86400),h=Math.floor(totalSeconds%86400/3600),m=Math.floor(totalSeconds%3600/60),s=totalSeconds%60;const value=totalSeconds<60?s+" сек":(days?days+" д ":"")+h+" ч "+m+" мин "+s+" сек";el.textContent="ДО НАЧАЛА: "+value}S.countdownTimer=requestAnimationFrame(tick)};tick()}else if(S.countdownTimer){cancelAnimationFrame(S.countdownTimer);S.countdownTimer=null}
+ if(session&&((staffView&&ready)||(!staffView&&startMs<=now)))$("#open-story-chat").onclick=()=>openStoryChat(session.id,title,staffView?"owner":"player");
+ if(when&&new Date(when).getTime()>now){if(S.countdownTimer)cancelAnimationFrame(S.countdownTimer);let lastSecond=-1;const tick=()=>{const el=$("#countdown");if(!el){S.countdownTimer=null;return}const remaining=new Date(when).getTime()-Date.now();if(remaining<=0){el.textContent=started?"ИСТОРИЯ НАЧАЛАСЬ":"ВРЕМЯ НАСТУПИЛО";S.countdownTimer=null;loadUpcoming();return}const totalSeconds=Math.ceil(remaining/1000);if(totalSeconds!==lastSecond){lastSecond=totalSeconds;const days=Math.floor(totalSeconds/86400),h=Math.floor(totalSeconds%86400/3600),m=Math.floor(totalSeconds%3600/60),s=totalSeconds%60;const value=totalSeconds<60?s+" сек":(days?days+" д ":"")+h+" ч "+m+" мин "+s+" сек";el.textContent="ДО НАЧАЛА: "+value}S.countdownTimer=requestAnimationFrame(tick)};tick()}else if(S.countdownTimer){cancelAnimationFrame(S.countdownTimer);S.countdownTimer=null}
 }
 async function openStoryChat(sessionId,title,viewer="player"){
  if(S.storyPlaybackTimer){clearTimeout(S.storyPlaybackTimer);S.storyPlaybackTimer=null}
@@ -121,12 +121,13 @@ async function refreshStoryChat(){
    S.storyPlaybackTimer=setTimeout(()=>refreshStoryChat(),Math.max(250,nextAt-Date.now()+80));
    return;
   }
-  const {data:session}=await db.from("story_sessions").select("state,current_scene_id").eq("id",sessionId).maybeSingle();
+  const {data:session}=await db.from("story_sessions").select("state,current_scene_id,booking_id").eq("id",sessionId).maybeSingle();
   if(S.chatSessionId!==sessionId)return;
+  if(session?.booking_id){const {data:bookingTime}=await db.from("bookings").select("schedule_slots!bookings_slot_id_fkey(start_at)").eq("id",session.booking_id).maybeSingle();const slot=Array.isArray(bookingTime?.schedule_slots)?bookingTime.schedule_slots[0]:bookingTime?.schedule_slots;session.booking_start_at=slot?.start_at||null;}
   const oldStart=$("#story-start-prompt");if(oldStart)oldStart.remove();
   if(S.chatViewer!=="owner"&&session?.state?.story_started!==true){
    const prompt=document.createElement("div");prompt.id="story-start-prompt";prompt.className="chat-start-prompt";
-   if(session?.state?.owner_started===true){
+   if(session?.booking_start_at&&new Date(session.booking_start_at).getTime()<=Date.now()){
     prompt.innerHTML='<p class="eyebrow">ВСЁ ГОТОВО</p><h3>Твоя история ждёт тебя</h3><p>Когда будешь готов(а), нажми кнопку — и сценарий начнётся.</p><button type="button" class="btn primary" id="player-start-story">Начать историю <span class="btn-arrow">›</span></button>';
     prompt.querySelector("#player-start-story").onclick=async()=>{
      const button=prompt.querySelector("#player-start-story");button.disabled=true;button.textContent="Запускаем историю…";
@@ -135,7 +136,7 @@ async function refreshStoryChat(){
      prompt.remove();await refreshStoryChat();
     };
    }else{
-    prompt.innerHTML='<p class="eyebrow">ЧАТ ГОТОВИТСЯ</p><h3>Скоро начнём</h3><p>Владелец откроет игровой чат за 5 минут до назначенного времени. После этого здесь появится кнопка «Начать историю».</p>';
+    prompt.innerHTML='<p class="eyebrow">ЧАТ ГОТОВИТСЯ</p><h3>Скоро начнём</h3><p>Кнопка «Начать прохождение» появится в назначенное время.</p>';
    }
    host.appendChild(prompt);host.scrollTop=host.scrollHeight;
   }
